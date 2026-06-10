@@ -1,3 +1,4 @@
+import org.gradle.kotlin.dsl.debugImplementation
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -11,13 +12,17 @@ kotlin {
         jvmTarget = JvmTarget.JVM_11
     }
 }
+
 dependencies {
     implementation(projects.shared)
-
     implementation(libs.androidx.activity.compose)
-
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
+    debugImplementation(libs.pluto)
+    releaseImplementation(libs.pluto.no.op)
+    debugImplementation(libs.bundle.core)
+    releaseImplementation(libs.bundle.core.no.op)
+    debugImplementation(libs.leak.canary)
 }
 
 android {
