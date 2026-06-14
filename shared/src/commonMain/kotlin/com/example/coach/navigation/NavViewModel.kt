@@ -9,7 +9,7 @@ import org.koin.core.annotation.KoinViewModel
 @KoinViewModel
 class NavViewModel: ViewModel() {
 
-    var backStack by mutableStateOf<List<Routes>>(listOf(Routes.Home))
+    var backStack by mutableStateOf<List<Routes>>(listOf(Routes.Landing))
         private set
 
     fun navigateTo(route: Routes) {

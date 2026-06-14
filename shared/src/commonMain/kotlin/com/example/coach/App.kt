@@ -11,23 +11,100 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.example.coach.di.appModule
 import com.example.coach.feature.home.ui.HomeScreen
+import com.example.coach.feature.onboarding.LandingContract
+import com.example.coach.feature.onboarding.LandingScreen
+import com.example.coach.feature.onboarding.LandingViewModel
+import com.example.coach.feature.onboarding.MobileVerificationContract
+import com.example.coach.feature.onboarding.MobileVerificationScreen
+import com.example.coach.feature.onboarding.MobileVerificationViewModel
+import com.example.coach.feature.onboarding.WelcomeContract
+import com.example.coach.feature.onboarding.WelcomeScreen
+import com.example.coach.feature.onboarding.WelcomeViewModel
 import com.example.coach.navigation.NavViewModel
 import com.example.coach.navigation.Routes
 import org.koin.compose.KoinApplication
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.dsl.koinConfiguration
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 
 @Composable
 fun App() {
     KoinApplication(
         configuration = koinConfiguration(declaration = { modules(appModule) }),
         content = {
-            val viewModel: NavViewModel = koinViewModel()
+            val navViewModel: NavViewModel = koinViewModel()
             NavDisplay(
                 modifier = Modifier.systemBarsPadding().navigationBarsPadding(),
-                backStack = viewModel.backStack,
-                onBack = { viewModel.pop() },
+                backStack = navViewModel.backStack,
+                onBack = { navViewModel.pop() },
                 entryProvider = entryProvider {
+                    entry<Routes.Landing> {
+                        val landingViewModel: LandingViewModel = koinViewModel()
+                        val state by landingViewModel.state.collectAsState()
+
+                        LandingScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                when (intent) {
+                                    LandingContract.Intent.GetStartedClicked -> {
+                                        navViewModel.navigateTo(Routes.Welcome)
+                                    }
+                                    else -> landingViewModel.handleIntent(intent)
+                                }
+                            }
+                        )
+                    }
+                    entry<Routes.Welcome> {
+                        val welcomeViewModel: WelcomeViewModel = koinViewModel()
+                        val state by welcomeViewModel.state.collectAsState()
+
+                        LaunchedEffect(welcomeViewModel) {
+                            welcomeViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    WelcomeContract.Effect.NavigateToCoachRegistration,
+                                    WelcomeContract.Effect.NavigateToCoacheeRegistration -> {
+                                        navViewModel.navigateTo(Routes.MobileVerification)
+                                    }
+                                    WelcomeContract.Effect.NavigateToGuestHome -> {
+                                        navViewModel.navigateTo(Routes.Home)
+                                    }
+                                }
+                            }
+                        }
+
+                        WelcomeScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                welcomeViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.MobileVerification> {
+                        val mobileViewModel: MobileVerificationViewModel = koinViewModel()
+                        val state by mobileViewModel.state.collectAsState()
+
+                        LaunchedEffect(mobileViewModel) {
+                            mobileViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    is MobileVerificationContract.Effect.MapsToOtp -> {
+                                        navViewModel.navigateTo(Routes.Home) // Mock to Home for now
+                                    }
+                                    is MobileVerificationContract.Effect.ShowSnackbar -> {
+                                        // Handle snackbar
+                                    }
+                                }
+                            }
+                        }
+
+                        MobileVerificationScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                mobileViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
                     entry<Routes.Home> {
                         HomeScreen()
                     }

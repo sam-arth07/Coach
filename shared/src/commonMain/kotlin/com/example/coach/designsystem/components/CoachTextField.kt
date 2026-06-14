@@ -58,7 +58,7 @@ fun CoachTextField(
     errorMessage: String? = null,
     enabled: Boolean = true,
     variant: CoachTextFieldVariant = CoachTextFieldVariant.Outlined,
-    leadingIcon: ImageVector? = null,
+    leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
     isPassword: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -104,7 +104,7 @@ fun CoachTextField(
                     visualTransformation = visualTransformation,
                     keyboardOptions = keyboardOptions,
                     singleLine = singleLine,
-                    leadingIcon = leadingIcon?.let { { Icon(imageVector = it, contentDescription = null) } },
+                    leadingIcon = leadingIcon,
                     trailingIcon = actualTrailingIcon,
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = Color.Transparent,
@@ -135,7 +135,7 @@ fun CoachTextField(
                     enabled = enabled,
                     visualTransformation = visualTransformation,
                     keyboardOptions = keyboardOptions, singleLine = singleLine,
-                    leadingIcon = leadingIcon?.let { { Icon(imageVector = it, contentDescription = null) } },
+                    leadingIcon = leadingIcon,
                     trailingIcon = actualTrailingIcon,
                     shape = CoachTheme.shapes.medium,
                     colors = OutlinedTextFieldDefaults.colors(

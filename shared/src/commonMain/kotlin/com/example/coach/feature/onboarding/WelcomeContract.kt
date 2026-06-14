@@ -1,0 +1,26 @@
+package com.example.coach.feature.onboarding
+
+/**
+ * MVI Contract for the Welcome Onboarding Screen.
+ */
+interface WelcomeContract {
+    data class State(
+        val isLoading: Boolean = false,
+        val error: String? = null,
+        val title: String = "Welcome to COACH",
+        val subtitle: String = "Chose how you want to get started"
+    )
+
+    sealed interface Intent {
+        data object OnCoachClicked : Intent
+        data object OnCoacheeClicked : Intent
+        data object OnGuestClicked : Intent
+        data object Refresh : Intent
+    }
+
+    sealed interface Effect {
+        data object NavigateToCoachRegistration : Effect
+        data object NavigateToCoacheeRegistration : Effect
+        data object NavigateToGuestHome : Effect
+    }
+}

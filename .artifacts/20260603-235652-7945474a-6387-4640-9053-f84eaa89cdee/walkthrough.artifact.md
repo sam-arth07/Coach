@@ -1,64 +1,117 @@
-# Coach Design System Walkthrough
+# Coach Project: Comprehensive Architecture & Design System Guide
 
-I have architected and implemented a professional-grade, scalable Design System for the Coach project. This system is built using Compose Multiplatform (CMP) best practices, focusing on statelessness, token-based theming, and extensive reusability.
+This document serves as the primary technical reference and onboarding guide for the **Coach** project. It details the architecture, design system, and feature implementation patterns.
 
-## 🎨 Theme Foundation
+---
 
-The theme is built on a robust token system provided via `CompositionLocal`, supporting both Light and Dark modes.
+## 🏗️ Project Architecture
 
-### Color Palette (Rationalized from onboarding references)
-| Role | Color (Light) | Rationale |
-| :--- | :--- | :--- |
-| `Brand_Primary` | `#101828` | Main action color (Dark Charcoal/Navy) |
-| `Background_Main`| `#F9FAFB` | App background |
-| `Text_Primary` | `#101828` | High contrast title text |
-| `Text_Secondary` | `#475467` | Descriptive/Body text |
-| `Input_Border` | `#D0D5DD` | Standard boundary for form elements |
+The project follows **Compose Multiplatform (CMP)** best practices, targeting Android, iOS, and Desktop from a single `commonMain` source set.
 
-### Tokens
-- **Typography**: Scale including `Display`, `Headline`, `Title`, `Body`, and `Label`.
-- **Spacing**: Systematic scale from `extraSmall` (4.dp) to `huge` (48.dp).
-- **Shapes**: Consistent corner radius tokens from `small` to `pill`.
+### 1. MVI Pattern (Model-View-Intent)
+All features are implemented using a strict MVI architecture for predictability and testability:
+- **Contract**: Defines the immutable `State`, user `Intent`s, and one-off `Effect`s.
+- **ViewModel**: A `StateFlow`-based state holder that reduces `Intent`s into `State` changes.
+- **Screen**: A 100% declarative UI that hoists its state and emits intents.
 
-## 🚀 Advanced Components Expansion
+### 2. Core Infrastructure
+- **[`CoachBaseScreen`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/CoachBaseScreen.kt)**: The mandatory root wrapper for every screen. It provides:
+    - **Global Theme Handling**: Automatically toggles Light/Dark mode via `CoachTheme`.
+    - **Standardized Backgrounds**: Uses the `backgroundMain` token.
+    - **Loading/Error States**: Built-in full-screen loading overlays and `CoachErrorScreen` integration.
+- **[`coachShimmer`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/CoachShimmer.kt)**: A custom modifier for high-quality skeleton loading animations, avoiding Material3 defaults.
 
-I have expanded the Coach Design System with a suite of advanced, production-ready components. These components maintain strict token adherence and state hoisting principles.
+---
 
-### 1. Advanced Selection & Inputs
-- **`CoachTriStateCheckbox`**: Supports Checked, Unchecked, and Indeterminate states for complex task management.
-- **`CoachRadioGroup`**: A type-safe selection group for choosing between multiple options.
-- **`CoachToggleSwitch`**: A custom-animated switch with high visual fidelity.
-- **`CoachSlider`**: A token-styled slider for range and numeric selection.
+## 🎨 Coach Design System
 
-### 2. Layout & Navigation
-- **`CoachSeparator`**: Token-based dividing lines with orientation support.
-- **`CoachTabGroup`**: A customized `TabRow` with an animated `brandPrimary` indicator.
-- **`CoachDisclosure`**: A fluid accordion/expandable container for collapsible content.
-- **`CoachScrollbar`**: A cross-platform visual scroll indicator overlay.
+A custom-built, token-based design system provided via `CompositionLocal`. **Direct use of Material3 UI components is forbidden**; only tokens and `designsystem` components should be used.
 
-### 3. Feedback & Overlays
-- **`CoachProgressIndicator`**: Deterministic and indeterminate variants for circular and linear progress.
-- **`CoachTooltip`**: Contextual help boxes for hover and long-press interactions.
-- **`CoachModalBottomSheet`**: A high-level overlay for complex interaction flows, correctly integrated with system theme tokens.
-- **`CoachBottomSheet`**: A persistent or simple slot-based bottom surface.
+### 1. Design Tokens
+- **Colors**: Rationalized from Figma (e.g., `Brand_Primary` #101828). Includes semantic tokens for Surface, Text, Feedback, and Inputs.
+- **Typography**: A systematic scale (Display, Headline, Title, Body, Label) using semi-bold and medium weights for a professional identity.
+- **Spacing**: A 4dp-based grid (extraSmall=4.dp to huge=48.dp).
+- **Shapes**: Consistent corner radius tokens (small to pill).
 
-## 📱 Complex Integration Showcase
+### 2. Component Arsenal
+Located in [`shared/src/commonMain/kotlin/com/example/coach/designsystem/components/`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/):
 
-The [HomeScreen.kt](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/home/ui/HomeScreen.kt) has been updated to demonstrate these advanced components working in harmony.
+#### Buttons & Actions
+- **`CoachButton`**: Supports `Filled`, `Outlined`, and `Text` variants with integrated `loading` states.
+- **`CoachSwipeableButton`**: A specialized component for high-stakes confirmations ("Swipe to Confirm").
 
-```kotlin
-// Example: Integration of TabGroup, Disclosure, and ModalBottomSheet
-CoachTabGroup(selectedTabIndex = index, onTabSelected = { index = it }, tabs = tabs)
+#### Inputs
+- **`CoachTextField`**: Highly configurable wrapper for `Standard` and `Outlined` variants, `Password` masking, and `Search` icons.
 
-CoachDisclosure(
-    expanded = isExpanded,
-    onToggle = { isExpanded = !isExpanded },
-    headerContent = { Text("FAQ") },
-    bodyContent = { Text("Details...") }
-)
-```
+#### Selection Controls
+- **`CoachCheckbox`**: Standard selection.
+- **`CoachTriStateCheckbox`**: Handles Checked, Unchecked, and Indeterminate states.
+- **`CoachRadioGroup`**: Type-safe group selection.
+- **`CoachSwitch`**: Custom-styled toggle with smooth animations.
+- **`CoachSlider`**: Token-styled range selection.
 
-## ✅ Verification Summary
-- **Icon Compatibility**: Resolved issues with standard Material Icons by utilizing the project's existing FontAwesome library for a consistent look.
-- **Advanced State Hoisting**: Verified that complex overlays (e.g., `ModalBottomSheet`) correctly hoist their `SheetState` for total call-site control.
-- **Token Extension**: Added `divider` and `iconPrimary` tokens to the theme foundation to support more nuanced UI designs.
+#### Layout & Navigation
+- **`CoachTabGroup`**: Customized `TabRow` with animated indicators.
+- **`CoachDisclosure`**: Fluid accordion/expandable container.
+- **`CoachSeparator`**: Horizontal/Vertical dividing lines using the `divider` token.
+- **`CoachScrollbar`**: Cross-platform visual scroll indicator.
+
+#### Information Display
+- **`CoachCard`**: Elevated, Outlined, and Filled variants.
+- **`CoachAvatar`**: Circular profile container.
+- **`CoachBadge`**: Notification dots and counts.
+- **`CoachProgressIndicator`**: Circular and Linear variants (determinate & indeterminate).
+
+#### Overlays & Feedback
+- **`CoachModalBottomSheet`**: High-level overlay for complex interaction flows.
+- **`CoachBottomSheet`**: Persistent or simple slot-based surface.
+- **`CoachDialog`**: Standardized alert and confirmation modals.
+- **`CoachTooltip`**: Contextual help boxes.
+
+---
+
+## 🧭 Navigation & DI
+
+- **Navigation**: Built on `Navigation3`. Routes are defined in [`Routes.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/navigation/Routes.kt).
+- **Dependency Injection**: Powered by Koin. The [`appModule`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/di/AppModule.kt) serves as the single source of truth for ViewModel registration.
+
+---
+
+## 🚀 Implemented Features
+
+### Onboarding Flow (`feature/onboarding`)
+
+#### 1. Landing Screen
+The initial user entry point, implemented pixel-perfectly from Figma.
+- **Key Logic**: Transitions the user from the brand splash to the "Welcome" choice screen.
+- **MVI Contract**: [`LandingContract.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/LandingContract.kt).
+
+#### 2. Welcome Screen
+The first interactive screen where users choose their role (Coach, Coachee, or Guest).
+- **Layout**: Features the brand logo, a clear call-to-action, and three standardized buttons.
+- **Components**: Utilizes `Filled` variants for Coach/Coachee registration and an `Outlined` variant for Guest access.
+- **MVI Contract**: [`WelcomeContract.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/WelcomeContract.kt).
+- **Navigation**: Effectively routes the user to the corresponding flow based on their selection.
+
+#### 3. Mobile Verification Screen
+The second onboarding step focusing on identity verification via mobile number.
+- **Layout**: Centered brand logo, bold verification title, and numeric input field.
+- **Components**:
+    - **[`CoachTextField`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/CoachTextField.kt)**: Outlined variant with a custom leading emoji (🇮🇳) and numeric keyboard optimization.
+    - **[`CoachCheckbox`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/CoachSelection.kt)**: Integrated with a custom `AnnotatedString` for legal link handling.
+    - **[`CoachButton`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/CoachButton.kt)**: "Send OTP" action dynamically enabled via validation logic.
+- **MVI Architecture**:
+    - **Contract**: [`MobileVerificationContract.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/MobileVerificationContract.kt).
+    - **ViewModel**: [`MobileVerificationViewModel.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/MobileVerificationViewModel.kt) (handles 10-digit numeric validation and Terms acceptance).
+- **Navigation**: Integrated via `Routes.MobileVerification`.
+
+### Design System Showcase (`feature/home`)
+A comprehensive dashboard in [`HomeScreen.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/home/ui/HomeScreen.kt) that integrates every component in the library. This serves as both a live documentation and a verification tool for UI consistency.
+
+---
+
+## ✅ Technical Standards
+1.  **Platform Agnostic**: 100% Kotlin code in `commonMain`.
+2.  **Statelessness**: All components hoist state via callbacks and immutable parameters.
+3.  **Token Strictness**: No hardcoded Dp or Color values in feature code.
+4.  **Iconography**: Utilizes `FontAwesome` via `com.composables.icons` for cross-platform reliability.

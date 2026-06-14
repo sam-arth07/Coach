@@ -31,24 +31,24 @@ import com.example.coach.designsystem.theme.CoachTheme
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen() {
-    CoachTheme {
-        // State management
-        var textValue by remember { mutableStateOf("") }
-        var passwordValue by remember { mutableStateOf("") }
-        var isChecked by remember { mutableStateOf(false) }
-        var isSwitched by remember { mutableStateOf(false) }
-        var isLoading by remember { mutableStateOf(false) }
-        var showDialog by remember { mutableStateOf(false) }
-        var selectedTabIndex by remember { mutableStateOf(0) }
-        var isDisclosureExpanded by remember { mutableStateOf(false) }
-        var showModalSheet by remember { mutableStateOf(false) }
-        
-        var triState by remember { mutableStateOf(ToggleableState.Indeterminate) }
-        var radioOption by remember { mutableStateOf("Coach") }
-        var sliderValue by remember { mutableStateOf(0.5f) }
+    // State management
+    var textValue by remember { mutableStateOf("") }
+    var passwordValue by remember { mutableStateOf("") }
+    var isChecked by remember { mutableStateOf(false) }
+    var isSwitched by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
+    var showDialog by remember { mutableStateOf(false) }
+    var selectedTabIndex by remember { mutableStateOf(0) }
+    var isDisclosureExpanded by remember { mutableStateOf(false) }
+    var showModalSheet by remember { mutableStateOf(false) }
 
-        val scrollState = rememberScrollState()
+    var triState by remember { mutableStateOf(ToggleableState.Indeterminate) }
+    var radioOption by remember { mutableStateOf("Coach") }
+    var sliderValue by remember { mutableStateOf(0.5f) }
 
+    val scrollState = rememberScrollState()
+
+    CoachBaseScreen { padding ->
         Scaffold(
             containerColor = CoachTheme.colors.backgroundMain,
             topBar = {
@@ -65,12 +65,12 @@ fun HomeScreen() {
                     )
                 )
             }
-        ) { padding ->
+        ) { scaffoldPadding ->
             Box(modifier = Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(padding)
+                        .padding(scaffoldPadding)
                         .padding(horizontal = CoachTheme.spacing.medium)
                         .verticalScroll(scrollState),
                     verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.large)
@@ -180,13 +180,13 @@ fun HomeScreen() {
                             },
                             label = "Course Progress Status"
                         )
-                        
+
                         CoachRadioGroup(
                             options = listOf("Coach", "Coachee", "Guest"),
                             selectedOption = radioOption,
                             onOptionSelected = { radioOption = it }
                         )
-                        
+
                         Text(
                             text = "Usage Progress",
                             style = CoachTheme.typography.labelSmall,
@@ -276,9 +276,9 @@ fun HomeScreen() {
                     ) {
                         Text("Verify Identity", style = CoachTheme.typography.headlineMedium)
                         Text("Please complete the following steps to verify your identity.", style = CoachTheme.typography.bodyLarge)
-                        
+
                         CoachCircularProgress(modifier = Modifier.align(Alignment.CenterHorizontally))
-                        
+
                         CoachButton(
                             text = "Dismiss",
                             onClick = { showModalSheet = false },
