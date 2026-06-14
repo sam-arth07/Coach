@@ -45,16 +45,15 @@ fun WelcomeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                // Logo Placeholder
-                Box(
-                    modifier = Modifier
-                        .size(160.dp)
-                        .padding(bottom = CoachTheme.spacing.extraLarge),
-                    contentAlignment = Alignment.Center
+                // Logo Section
+                CoachShimmerBox(
+                    isLoading = state.isLoading,
+                    modifier = Modifier.size(160.dp)
                 ) {
-                    if (state.isLoading) {
-                        Box(Modifier.fillMaxSize().coachShimmer())
-                    } else {
+                    Box(
+                        modifier = Modifier.size(160.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text(
                             text = "COACH",
                             style = CoachTheme.typography.displayLarge,
@@ -65,21 +64,29 @@ fun WelcomeScreen(
 
                 Spacer(modifier = Modifier.height(CoachTheme.spacing.extraLarge))
 
-                Text(
-                    text = state.title,
-                    style = CoachTheme.typography.titleLarge,
-                    color = CoachTheme.colors.textPrimary,
-                    modifier = if (state.isLoading) Modifier.coachShimmer() else Modifier
-                )
+                CoachShimmerBox(
+                    isLoading = state.isLoading,
+                    modifier = Modifier.fillMaxWidth(0.7f).height(28.dp)
+                ) {
+                    Text(
+                        text = state.title,
+                        style = CoachTheme.typography.titleLarge,
+                        color = CoachTheme.colors.textPrimary
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(CoachTheme.spacing.small))
 
-                Text(
-                    text = state.subtitle,
-                    style = CoachTheme.typography.bodyLarge,
-                    color = CoachTheme.colors.textSecondary,
-                    modifier = if (state.isLoading) Modifier.coachShimmer() else Modifier
-                )
+                CoachShimmerBox(
+                    isLoading = state.isLoading,
+                    modifier = Modifier.fillMaxWidth(0.5f).height(20.dp)
+                ) {
+                    Text(
+                        text = state.subtitle,
+                        style = CoachTheme.typography.bodyLarge,
+                        color = CoachTheme.colors.textSecondary
+                    )
+                }
             }
 
             // Button Action Section

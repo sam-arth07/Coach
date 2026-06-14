@@ -27,8 +27,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.composables.icons.fontawesome.FontAwesome
-import com.composables.icons.fontawesome.regular.Hospital
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.ArrowRight
 import com.example.coach.designsystem.theme.CoachTheme
 import kotlin.math.roundToInt
 
@@ -109,7 +109,7 @@ fun CoachSwipeableButton(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painter = rememberVectorPainter(FontAwesome.Regular.Hospital),
+                painter = rememberVectorPainter(Lucide.ArrowRight),
                 contentDescription = null,
                 tint = if (enabled) CoachTheme.colors.brandPrimary else CoachTheme.colors.textDisabled,
                 modifier = Modifier.size(24.dp)

@@ -18,8 +18,10 @@ All features are implemented using a strict MVI architecture for predictability 
 - **[`CoachBaseScreen`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/CoachBaseScreen.kt)**: The mandatory root wrapper for every screen. It provides:
     - **Global Theme Handling**: Automatically toggles Light/Dark mode via `CoachTheme`.
     - **Standardized Backgrounds**: Uses the `backgroundMain` token.
-    - **Loading/Error States**: Built-in full-screen loading overlays and `CoachErrorScreen` integration.
-- **[`coachShimmer`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/CoachShimmer.kt)**: A custom modifier for high-quality skeleton loading animations, avoiding Material3 defaults.
+    - **Default Loading**: Shows a global centered circular progress indicator by default.
+    - **Skeleton Support**: Can switch to skeleton shimmers via the `showShimmer` parameter only when explicitly mentioned.
+    - **Error States**: Integrated `CoachErrorScreen` for consistent fail handling.
+- **[`CoachShimmerBox`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/CoachShimmer.kt)**: A layout component that masks content with a shimmer block during loading, ensuring actual content is invisible until ready.
 
 ---
 
@@ -114,4 +116,4 @@ A comprehensive dashboard in [`HomeScreen.kt`](file:///C:/Users/Samarth/Desktop/
 1.  **Platform Agnostic**: 100% Kotlin code in `commonMain`.
 2.  **Statelessness**: All components hoist state via callbacks and immutable parameters.
 3.  **Token Strictness**: No hardcoded Dp or Color values in feature code.
-4.  **Iconography**: Utilizes `FontAwesome` via `com.composables.icons` for cross-platform reliability.
+4.  **Iconography**: Utilizes **`Lucide`** via `com.composables.icons` for cross-platform reliability and runtime stability.

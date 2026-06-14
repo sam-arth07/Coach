@@ -12,10 +12,14 @@ import com.example.coach.designsystem.theme.CoachTheme
  * Step 1: Core Infrastructure
  * Base screen wrapper for the Coach project.
  * Handles Global Theme, backgrounds, safe areas, and generic loading/error states.
+ * 
+ * @param isLoading Global loading state. If true, shows a centered indicator ONLY if [showShimmer] is false.
+ * @param showShimmer If true, the individual screen components will handle their own shimmers.
  */
 @Composable
 fun CoachBaseScreen(
     isLoading: Boolean = false,
+    showShimmer: Boolean = false,
     error: String? = null,
     onRetry: () -> Unit = {},
     topBar: @Composable () -> Unit = {},
@@ -33,8 +37,8 @@ fun CoachBaseScreen(
                 Box(modifier = Modifier.fillMaxSize()) {
                     content(PaddingValues(CoachTheme.spacing.medium))
 
-                    if (isLoading) {
-                        // Simple full-screen loading overlay
+                    // Only show global loading if we are NOT showing skeleton shimmers
+                    if (isLoading && !showShimmer) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()

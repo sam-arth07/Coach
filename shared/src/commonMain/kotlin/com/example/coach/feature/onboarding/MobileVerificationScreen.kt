@@ -47,38 +47,49 @@ fun MobileVerificationScreen(
                     .padding(top = CoachTheme.spacing.extraLarge),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Mock Logo
-                Box(
-                    modifier = Modifier
-                        .size(160.dp)
-                        .padding(bottom = CoachTheme.spacing.large),
-                    contentAlignment = Alignment.Center
+                // Logo Section
+                CoachShimmerBox(
+                    isLoading = state.isLoading,
+                    modifier = Modifier.size(160.dp)
                 ) {
-                    Text(
-                        text = "COACH",
-                        style = CoachTheme.typography.displayLarge,
-                        color = CoachTheme.colors.textPrimary
-                    )
+                    Box(
+                        modifier = Modifier.size(160.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "COACH",
+                            style = CoachTheme.typography.displayLarge,
+                            color = CoachTheme.colors.textPrimary
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(CoachTheme.spacing.huge))
 
-                Text(
-                    text = "Let's Get You Verified",
-                    style = CoachTheme.typography.headlineMedium,
-                    color = CoachTheme.colors.textPrimary,
-                    modifier = if (state.isLoading) Modifier.coachShimmer() else Modifier
-                )
+                CoachShimmerBox(
+                    isLoading = state.isLoading,
+                    modifier = Modifier.fillMaxWidth(0.8f).height(32.dp)
+                ) {
+                    Text(
+                        text = "Let's Get You Verified",
+                        style = CoachTheme.typography.headlineMedium,
+                        color = CoachTheme.colors.textPrimary
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(CoachTheme.spacing.small))
 
-                Text(
-                    text = "Enter your 10-digit mobile number\nto continue.",
-                    style = CoachTheme.typography.bodyLarge,
-                    color = CoachTheme.colors.textSecondary,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = if (state.isLoading) Modifier.coachShimmer() else Modifier
-                )
+                CoachShimmerBox(
+                    isLoading = state.isLoading,
+                    modifier = Modifier.fillMaxWidth(0.6f).height(48.dp)
+                ) {
+                    Text(
+                        text = "Enter your 10-digit mobile number\nto continue.",
+                        style = CoachTheme.typography.bodyLarge,
+                        color = CoachTheme.colors.textSecondary,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(CoachTheme.spacing.extraLarge))

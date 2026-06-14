@@ -42,38 +42,48 @@ fun LandingScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                // Mock Logo Container
-                Box(
-                    modifier = Modifier
-                        .size(160.dp)
-                        .coachShimmer()
-                        .padding(bottom = CoachTheme.spacing.extraLarge),
-                    contentAlignment = Alignment.Center
+                // Logo Section
+                CoachShimmerBox(
+                    isLoading = state.isLoading,
+                    modifier = Modifier.size(160.dp)
                 ) {
-                    Text(
-                        text = "COACH",
-                        style = CoachTheme.typography.displayLarge,
-                        color = CoachTheme.colors.textPrimary
-                    )
+                    Box(
+                        modifier = Modifier.size(160.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "COACH",
+                            style = CoachTheme.typography.displayLarge,
+                            color = CoachTheme.colors.textPrimary
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(CoachTheme.spacing.extraLarge))
 
-                Text(
-                    text = state.title,
-                    style = CoachTheme.typography.headlineMedium,
-                    color = CoachTheme.colors.textPrimary,
-                    modifier = if (state.isLoading) Modifier.coachShimmer() else Modifier
-                )
+                CoachShimmerBox(
+                    isLoading = state.isLoading,
+                    modifier = Modifier.fillMaxWidth(0.7f).height(32.dp)
+                ) {
+                    Text(
+                        text = state.title,
+                        style = CoachTheme.typography.headlineMedium,
+                        color = CoachTheme.colors.textPrimary
+                    )
+                }
                 
                 Spacer(modifier = Modifier.height(CoachTheme.spacing.small))
 
-                Text(
-                    text = state.subtitle,
-                    style = CoachTheme.typography.bodyLarge,
-                    color = CoachTheme.colors.textPrimary,
-                    modifier = if (state.isLoading) Modifier.coachShimmer() else Modifier
-                )
+                CoachShimmerBox(
+                    isLoading = state.isLoading,
+                    modifier = Modifier.fillMaxWidth(0.5f).height(24.dp)
+                ) {
+                    Text(
+                        text = state.subtitle,
+                        style = CoachTheme.typography.bodyLarge,
+                        color = CoachTheme.colors.textPrimary
+                    )
+                }
             }
 
             // Bottom Section: Action Button
