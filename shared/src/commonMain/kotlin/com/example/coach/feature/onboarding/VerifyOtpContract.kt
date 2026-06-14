@@ -1,0 +1,28 @@
+package com.example.coach.feature.onboarding
+
+/**
+ * MVI Contract for the OTP Verification Screen.
+ */
+interface VerifyOtpContract {
+    data class State(
+        val phoneNumber: String = "+91 98989XXXXX",
+        val otpCode: String = "",
+        val timerText: String = "00:30s",
+        val isResendEnabled: Boolean = false,
+        val isVerifyEnabled: Boolean = false,
+        val isLoading: Boolean = false,
+        val error: String? = null
+    )
+
+    sealed interface Intent {
+        data class OnOtpChange(val otp: String) : Intent
+        data object OnResendClick : Intent
+        data object OnVerifyClick : Intent
+        data object Refresh : Intent
+    }
+
+    sealed interface Effect {
+        data object MapsToVerificationSuccess : Effect
+        data class ShowSnackbar(val message: String) : Effect
+    }
+}

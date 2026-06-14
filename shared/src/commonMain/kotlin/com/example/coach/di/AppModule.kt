@@ -3,6 +3,7 @@ package com.example.coach.di
 import com.example.coach.feature.home.viewmodel.HomeScreenViewModel
 import com.example.coach.feature.onboarding.LandingViewModel
 import com.example.coach.feature.onboarding.MobileVerificationViewModel
+import com.example.coach.feature.onboarding.VerifyOtpViewModel
 import com.example.coach.feature.onboarding.WelcomeViewModel
 import com.example.coach.navigation.NavViewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -13,5 +14,6 @@ val appModule = module {
     viewModelOf(::LandingViewModel)
     viewModelOf(::WelcomeViewModel)
     viewModelOf(::MobileVerificationViewModel)
+    viewModelOf(::VerifyOtpViewModel)
     viewModelOf(::HomeScreenViewModel)
 }

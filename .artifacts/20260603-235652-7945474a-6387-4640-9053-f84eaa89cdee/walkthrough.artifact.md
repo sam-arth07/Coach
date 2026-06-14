@@ -105,7 +105,19 @@ The second onboarding step focusing on identity verification via mobile number.
 - **MVI Architecture**:
     - **Contract**: [`MobileVerificationContract.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/MobileVerificationContract.kt).
     - **ViewModel**: [`MobileVerificationViewModel.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/MobileVerificationViewModel.kt) (handles 10-digit numeric validation and Terms acceptance).
-- **Navigation**: Integrated via `Routes.MobileVerification`.
+- **Navigation**: Transitions to the OTP Verification screen upon successful number submission.
+
+#### 4. OTP Verification Screen
+The final verification step where users enter the 6-digit code sent to their mobile device.
+- **Layout**: High-fidelity reproduction of `image_2.png` with a focused, minimal aesthetic.
+- **Key Components**:
+    - **`CoachOtpInput`**: A custom, stateless composable rendering 6 discrete numeric boxes with rounded corners and themed borders.
+    - **Countdown Timer**: A coroutine-powered `timerText` that prevents OTP resend spam and updates the UI in real-time.
+    - **Resend Action**: A context-aware text link that transitions from a countdown state to a clickable brand-colored action.
+- **MVI Architecture**:
+    - **Contract**: [`VerifyOtpContract.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/VerifyOtpContract.kt).
+    - **ViewModel**: [`VerifyOtpViewModel.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/VerifyOtpViewModel.kt) (manages the 30s countdown logic and 6-digit validation).
+- **Navigation**: Transitions to the main dashboard (`Home`) upon successful code verification.
 
 ### Design System Showcase (`feature/home`)
 A comprehensive dashboard in [`HomeScreen.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/home/ui/HomeScreen.kt) that integrates every component in the library. This serves as both a live documentation and a verification tool for UI consistency.

@@ -17,6 +17,9 @@ import com.example.coach.feature.onboarding.LandingViewModel
 import com.example.coach.feature.onboarding.MobileVerificationContract
 import com.example.coach.feature.onboarding.MobileVerificationScreen
 import com.example.coach.feature.onboarding.MobileVerificationViewModel
+import com.example.coach.feature.onboarding.VerifyOtpContract
+import com.example.coach.feature.onboarding.VerifyOtpScreen
+import com.example.coach.feature.onboarding.VerifyOtpViewModel
 import com.example.coach.feature.onboarding.WelcomeContract
 import com.example.coach.feature.onboarding.WelcomeScreen
 import com.example.coach.feature.onboarding.WelcomeViewModel
@@ -89,7 +92,7 @@ fun App() {
                             mobileViewModel.effect.collect { effect ->
                                 when (effect) {
                                     is MobileVerificationContract.Effect.MapsToOtp -> {
-                                        navViewModel.navigateTo(Routes.Home) // Mock to Home for now
+                                        navViewModel.navigateTo(Routes.VerifyOtp(effect.number))
                                     }
                                     is MobileVerificationContract.Effect.ShowSnackbar -> {
                                         // Handle snackbar
@@ -102,6 +105,30 @@ fun App() {
                             state = state,
                             onIntent = { intent ->
                                 mobileViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.VerifyOtp> {
+                        val verifyOtpViewModel: VerifyOtpViewModel = koinViewModel()
+                        val state by verifyOtpViewModel.state.collectAsState()
+
+                        LaunchedEffect(verifyOtpViewModel) {
+                            verifyOtpViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    VerifyOtpContract.Effect.MapsToVerificationSuccess -> {
+                                        navViewModel.navigateTo(Routes.Home)
+                                    }
+                                    is VerifyOtpContract.Effect.ShowSnackbar -> {
+                                        // Show message
+                                    }
+                                }
+                            }
+                        }
+
+                        VerifyOtpScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                verifyOtpViewModel.handleIntent(intent)
                             }
                         )
                     }
