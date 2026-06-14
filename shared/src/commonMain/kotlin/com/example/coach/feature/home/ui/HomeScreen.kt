@@ -1,6 +1,7 @@
 package com.example.coach.feature.home.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.example.coach.designsystem.components.*
 import com.example.coach.designsystem.theme.CoachTheme
@@ -30,12 +32,22 @@ import com.example.coach.designsystem.theme.CoachTheme
 @Composable
 fun HomeScreen() {
     CoachTheme {
+        // State management
         var textValue by remember { mutableStateOf("") }
         var passwordValue by remember { mutableStateOf("") }
         var isChecked by remember { mutableStateOf(false) }
         var isSwitched by remember { mutableStateOf(false) }
         var isLoading by remember { mutableStateOf(false) }
         var showDialog by remember { mutableStateOf(false) }
+        var selectedTabIndex by remember { mutableStateOf(0) }
+        var isDisclosureExpanded by remember { mutableStateOf(false) }
+        var showModalSheet by remember { mutableStateOf(false) }
+        
+        var triState by remember { mutableStateOf(ToggleableState.Indeterminate) }
+        var radioOption by remember { mutableStateOf("Coach") }
+        var sliderValue by remember { mutableStateOf(0.5f) }
+
+        val scrollState = rememberScrollState()
 
         Scaffold(
             containerColor = CoachTheme.colors.backgroundMain,
@@ -54,121 +66,191 @@ fun HomeScreen() {
                 )
             }
         ) { padding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = CoachTheme.spacing.medium)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.large)
-            ) {
-                Spacer(Modifier.height(CoachTheme.spacing.small))
+            Box(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(horizontal = CoachTheme.spacing.medium)
+                        .verticalScroll(scrollState),
+                    verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.large)
+                ) {
+                    Spacer(Modifier.height(CoachTheme.spacing.small))
 
-                // Typography & Theme Section
-                CoachCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(CoachTheme.spacing.medium)) {
-                        Text(
-                            text = "Learn Anything. Anywhere.",
-                            style = CoachTheme.typography.titleLarge,
-                            color = CoachTheme.colors.textPrimary
+                    // Typography & Theme Section
+                    CoachCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(CoachTheme.spacing.medium)) {
+                            Text(
+                                text = "Learn Anything. Anywhere.",
+                                style = CoachTheme.typography.titleLarge,
+                                color = CoachTheme.colors.textPrimary
+                            )
+                            Text(
+                                text = "A professional, trusted, and clean identity.",
+                                style = CoachTheme.typography.bodyMedium,
+                                color = CoachTheme.colors.textSecondary
+                            )
+                        }
+                    }
+
+                    // TabGroup Integration
+                    SectionTitle("Navigation")
+                    CoachTabGroup(
+                        selectedTabIndex = selectedTabIndex,
+                        onTabSelected = { selectedTabIndex = it },
+                        tabs = listOf("Dashboard", "Courses", "Settings")
+                    )
+
+                    // Buttons Section
+                    SectionTitle("Buttons & Variants")
+                    Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+                        CoachTooltip(text = "Toggle loading state") {
+                            CoachButton(
+                                text = "Primary Action",
+                                onClick = { isLoading = !isLoading },
+                                loading = isLoading,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        CoachButton(
+                            text = "Secondary Action",
+                            onClick = { },
+                            variant = CoachButtonVariant.Outlined,
+                            modifier = Modifier.fillMaxWidth()
                         )
+                        CoachButton(
+                            text = "Ghost Action",
+                            onClick = { },
+                            variant = CoachButtonVariant.Text,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    // Swipeable Action
+                    SectionTitle("High-Stakes Action")
+                    CoachSwipeableButton(
+                        text = "Swipe to Confirm",
+                        onSwipeComplete = { showDialog = true }
+                    )
+
+                    // Inputs Section
+                    SectionTitle("Text Inputs")
+                    CoachTextField(
+                        value = textValue,
+                        onValueChange = { textValue = it },
+                        label = "Mobile Number",
+                        placeholder = "Enter 10-digit mobile number",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    CoachTextField(
+                        value = passwordValue,
+                        onValueChange = { passwordValue = it },
+                        label = "Password",
+                        isPassword = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    // Selection Section
+                    SectionTitle("Selection Controls & Progress")
+                    Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CoachCheckbox(
+                                checked = isChecked,
+                                onCheckedChange = { isChecked = it },
+                                label = "I agree to Terms"
+                            )
+                            CoachSwitch(
+                                checked = isSwitched,
+                                onCheckedChange = { isSwitched = it }
+                            )
+                        }
+
+                        CoachTriStateCheckbox(
+                            state = triState,
+                            onClick = {
+                                triState = when (triState) {
+                                    ToggleableState.On -> ToggleableState.Off
+                                    ToggleableState.Off -> ToggleableState.Indeterminate
+                                    ToggleableState.Indeterminate -> ToggleableState.On
+                                }
+                            },
+                            label = "Course Progress Status"
+                        )
+                        
+                        CoachRadioGroup(
+                            options = listOf("Coach", "Coachee", "Guest"),
+                            selectedOption = radioOption,
+                            onOptionSelected = { radioOption = it }
+                        )
+                        
                         Text(
-                            text = "A professional, trusted, and clean identity.",
-                            style = CoachTheme.typography.bodyMedium,
+                            text = "Usage Progress",
+                            style = CoachTheme.typography.labelSmall,
                             color = CoachTheme.colors.textSecondary
                         )
+                        CoachLinearProgress(progress = sliderValue, modifier = Modifier.fillMaxWidth())
+                        CoachSlider(value = sliderValue, onValueChange = { sliderValue = it })
                     }
-                }
 
-                // Buttons Section
-                SectionTitle("Buttons & Variants")
-                Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+                    CoachSeparator(modifier = Modifier.padding(vertical = CoachTheme.spacing.small))
+
+                    // Disclosure / Accordion Integration
+                    SectionTitle("Disclosure & Overlays")
+                    CoachDisclosure(
+                        expanded = isDisclosureExpanded,
+                        onToggle = { isDisclosureExpanded = !isDisclosureExpanded },
+                        headerContent = {
+                            Text("Frequently Asked Questions", style = CoachTheme.typography.titleMedium)
+                        },
+                        bodyContent = {
+                            Text(
+                                "The Coach design system is built to be modular and scalable across Android, iOS, and Desktop platforms.",
+                                style = CoachTheme.typography.bodyMedium
+                            )
+                        }
+                    )
+
                     CoachButton(
-                        text = "Primary Action",
-                        onClick = { isLoading = !isLoading },
-                        loading = isLoading,
+                        text = "Open Modal Sheet",
+                        onClick = { showModalSheet = true },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    CoachButton(
-                        text = "Secondary Action",
-                        onClick = { },
-                        variant = CoachButtonVariant.Outlined,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    CoachButton(
-                        text = "Ghost Action",
-                        onClick = { },
-                        variant = CoachButtonVariant.Text,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
 
-                // Swipeable Action
-                SectionTitle("High-Stakes Action")
-                CoachSwipeableButton(
-                    text = "Swipe to Confirm",
-                    onSwipeComplete = { showDialog = true }
-                )
-
-                // Inputs Section
-                SectionTitle("Text Inputs")
-                CoachTextField(
-                    value = textValue,
-                    onValueChange = { textValue = it },
-                    label = "Mobile Number",
-                    placeholder = "Enter 10-digit mobile number",
-                    modifier = Modifier.fillMaxWidth()
-                )
-                CoachTextField(
-                    value = passwordValue,
-                    onValueChange = { passwordValue = it },
-                    label = "Password",
-                    isPassword = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                // Selection Section
-                SectionTitle("Selection Controls")
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CoachCheckbox(
-                        checked = isChecked,
-                        onCheckedChange = { isChecked = it },
-                        label = "I agree to Terms"
-                    )
-                    CoachSwitch(
-                        checked = isSwitched,
-                        onCheckedChange = { isSwitched = it }
-                    )
-                }
-
-                // Display Section
-                SectionTitle("Information Display")
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CoachAvatar()
-                    Column {
-                        Text(
-                            text = "John Doe",
-                            style = CoachTheme.typography.titleMedium,
-                            color = CoachTheme.colors.textPrimary
-                        )
-                        CoachDivider(modifier = Modifier.padding(vertical = 4.dp).fillMaxWidth())
-                        Text(
-                            text = "Premium Member",
-                            style = CoachTheme.typography.labelSmall,
-                            color = CoachTheme.colors.brandPrimary
-                        )
+                    // Display Section
+                    SectionTitle("Information Display")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CoachAvatar()
+                        Column {
+                            Text(
+                                text = "John Doe",
+                                style = CoachTheme.typography.titleMedium,
+                                color = CoachTheme.colors.textPrimary
+                            )
+                            CoachDivider(modifier = Modifier.padding(vertical = 4.dp).fillMaxWidth())
+                            Text(
+                                text = "Premium Member",
+                                style = CoachTheme.typography.labelSmall,
+                                color = CoachTheme.colors.brandPrimary
+                            )
+                        }
                     }
+
+                    Spacer(Modifier.height(CoachTheme.spacing.huge))
                 }
 
-                Spacer(Modifier.height(CoachTheme.spacing.huge))
+                // Cross-platform scrollbar overlay
+                CoachScrollbar(
+                    scrollState = scrollState,
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(padding)
+                )
             }
 
             if (showDialog) {
@@ -179,6 +261,31 @@ fun HomeScreen() {
                     confirmButtonText = "Awesome",
                     onConfirm = { }
                 )
+            }
+
+            // Modal Bottom Sheet Integration
+            if (showModalSheet) {
+                CoachModalBottomSheet(
+                    onDismissRequest = { showModalSheet = false }
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(CoachTheme.spacing.large),
+                        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
+                    ) {
+                        Text("Verify Identity", style = CoachTheme.typography.headlineMedium)
+                        Text("Please complete the following steps to verify your identity.", style = CoachTheme.typography.bodyLarge)
+                        
+                        CoachCircularProgress(modifier = Modifier.align(Alignment.CenterHorizontally))
+                        
+                        CoachButton(
+                            text = "Dismiss",
+                            onClick = { showModalSheet = false },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
             }
         }
     }

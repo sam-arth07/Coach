@@ -37,6 +37,8 @@ data class CoachColors(
     val textError: Color,
     val inputBorder: Color,
     val inputBorderFocused: Color,
+    val divider: Color,
+    val iconPrimary: Color,
     val feedbackSuccess: Color,
     val feedbackError: Color,
     val isLight: Boolean
@@ -55,6 +57,8 @@ val LightCoachColors = CoachColors(
     textError = Color(0xFFD92D20),
     inputBorder = Color(0xFFD0D5DD),
     inputBorderFocused = Color(0xFF101828),
+    divider = Color(0xFFEAECF0),
+    iconPrimary = Color(0xFF101828),
     feedbackSuccess = Color(0xFF039855),
     feedbackError = Color(0xFFD92D20),
     isLight = true
@@ -73,6 +77,8 @@ val DarkCoachColors = CoachColors(
     textError = Color(0xFFF04438),
     inputBorder = Color(0xFF344054),
     inputBorderFocused = Color(0xFFFFFFFF),
+    divider = Color(0xFF1D2939),
+    iconPrimary = Color(0xFFFFFFFF),
     feedbackSuccess = Color(0xFF12B76A),
     feedbackError = Color(0xFFF04438),
     isLight = false
