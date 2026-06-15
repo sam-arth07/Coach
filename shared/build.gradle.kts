@@ -20,7 +20,7 @@ kotlin {
         }
     }
     
-    jvm()
+//    jvm()
     
     androidLibrary {
        namespace = "com.example.coach.shared"
@@ -61,6 +61,10 @@ kotlin {
 
             implementation(libs.jetbrains.navigation3.ui)
             implementation(libs.kotlinx.serialization.json)
+
+            // Peekaboo for Camera & Gallery
+            implementation(libs.peekaboo.ui)
+            implementation(libs.peekaboo.image.picker)
 
             api("com.composables:icons-bootstrap-fill-cmp:2.2.1")
             api("com.composables:icons-bootstrap-outline-cmp:2.2.1")

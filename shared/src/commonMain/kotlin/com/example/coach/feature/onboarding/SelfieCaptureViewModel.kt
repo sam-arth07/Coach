@@ -1,0 +1,71 @@
+package com.example.coach.feature.onboarding
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * ViewModel for the Selfie Capture Screen implementing MVI with Peekaboo integration.
+ */
+class SelfieCaptureViewModel : ViewModel() {
+
+    private val _state = MutableStateFlow(SelfieCaptureContract.State())
+    val state = _state.asStateFlow()
+
+    private val _effect = MutableSharedFlow<SelfieCaptureContract.Effect>()
+    val effect = _effect.asSharedFlow()
+
+    fun handleIntent(intent: SelfieCaptureContract.Intent) {
+        when (intent) {
+            SelfieCaptureContract.Intent.OnCaptureSelfieClick,
+            SelfieCaptureContract.Intent.OnUploadFromGalleryClick -> {
+                // Launchers are handled at the UI layer (Composable)
+                // ViewModel just prepares state if needed
+                _state.update { it.copy(isLoading = true, error = null) }
+            }
+            is SelfieCaptureContract.Intent.OnImageCaptured -> {
+                processCapturedImage(intent.bytes)
+            }
+            SelfieCaptureContract.Intent.OnCaptureCancelled -> {
+                _state.update { it.copy(isLoading = false) }
+                viewModelScope.launch {
+                    _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Capture cancelled", isError = true))
+                }
+            }
+            is SelfieCaptureContract.Intent.OnCaptureError -> {
+                _state.update { it.copy(isLoading = false, error = intent.message) }
+                viewModelScope.launch {
+                    _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar(intent.message, isError = true))
+                }
+            }
+            SelfieCaptureContract.Intent.Refresh -> {
+                _state.update { it.copy(isLoading = false, error = null) }
+            }
+        }
+    }
+
+    private fun processCapturedImage(bytes: ByteArray) {
+        viewModelScope.launch {
+            _state.update { it.copy(isLoading = true) }
+            
+            // Simulate secure processing/upload
+            delay(1500)
+            
+            _state.update { 
+                it.copy(
+                    capturedPhotoBytes = bytes,
+                    isLoading = false 
+                ) 
+            }
+            
+            _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Selfie uploaded successfully!"))
+            _effect.emit(SelfieCaptureContract.Effect.CompleteOnboarding)
+        }
+    }
+}

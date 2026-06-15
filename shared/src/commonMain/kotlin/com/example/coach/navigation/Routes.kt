@@ -16,5 +16,7 @@ sealed interface Routes: NavKey {
     @Serializable
     data object VerificationSuccess: Routes
     @Serializable
+    data object SelfieCapture: Routes
+    @Serializable
     data object Home: Routes
 }

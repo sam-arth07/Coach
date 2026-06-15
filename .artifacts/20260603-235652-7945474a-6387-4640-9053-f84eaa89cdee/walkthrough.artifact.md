@@ -21,7 +21,9 @@ All features are implemented using a strict MVI architecture for predictability 
     - **Standardized Backgrounds**: Uses the `backgroundMain` token.
     - **Default Loading**: Shows a global centered circular progress indicator by default.
     - **Skeleton Support**: Can switch to skeleton shimmers via the `showShimmer` parameter only when explicitly mentioned.
+    - **Global Snackbar Host**: Automatically displays notifications triggered via `CoachSnackbarManager` at the bottom of the screen.
     - **Error States**: Integrated `CoachErrorScreen` for consistent fail handling.
+- **[`CoachSnackbarManager`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/CoachSnackbar.kt)**: A centralized state holder for triggering themed snackbar notifications from anywhere in the app (ViewModels or Screens).
 - **[`CoachShimmerBox`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/CoachShimmer.kt)**: A layout component (implemented as a stable `object`) that masks content with a shimmer block during loading, ensuring actual content is invisible until ready.
 
 ---
@@ -129,8 +131,20 @@ A polished confirmation screen signaling the end of the identity verification fl
     - **Footer**: A centered "DigiLocker" verification notice using the `labelSmall` token for a non-intrusive legal confirmation.
 - **MVI Architecture**:
     - **Contract**: [`VerificationSuccessContract.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/VerificationSuccessContract.kt).
-    - **ViewModel**: [`VerificationSuccessViewModel.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/VerificationSuccessViewModel.kt) (handles final state transitions and dashboard navigation).
-- **Navigation**: Transitions the user to the main Dashboard flow.
+    - **ViewModel**: [`VerificationSuccessViewModel.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/VerificationSuccessViewModel.kt) (handles final state transitions).
+- **Navigation**: Transitions to the Selfie Capture screen.
+
+#### 6. Selfie Capture Screen
+The final onboarding step where users take a quick selfie or upload from their gallery to confirm their identity.
+- **Peekaboo Integration**: Utilizes the `Peekaboo` library for cross-platform camera and image picker access directly in `commonMain`.
+- **Key Components**:
+    - **[`CoachShimmerBox`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/CoachShimmer.kt)**: Provides a professional skeleton loading state for the title, subtitle, and large avatar container.
+    - **Circular Image Container**: A large (280dp) container with a themed border. Decodes `ByteArray` into `ImageBitmap` platform-agnosticly via Skia.
+    - **Dynamic Footer**: A custom clickable text implementation for gallery uploads, triggering the `rememberImagePickerLauncher`.
+- **MVI Architecture**:
+    - **Contract**: [`SelfieCaptureContract.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/SelfieCaptureContract.kt).
+    - **ViewModel**: [`SelfieCaptureViewModel.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/SelfieCaptureViewModel.kt) (processes raw image bytes and manages side-effects like completion).
+- **Navigation**: Transitions the user to the Dashboard upon successful capture.
 
 ### Design System Showcase (`feature/home`)
 A comprehensive dashboard in [`HomeScreen.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/home/ui/HomeScreen.kt) that integrates every component in the library. This serves as both a live documentation and a verification tool for UI consistency.

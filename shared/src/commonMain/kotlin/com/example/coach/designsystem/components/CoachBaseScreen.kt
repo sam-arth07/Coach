@@ -50,6 +50,14 @@ object CoachBaseScreen {
                         }
                     }
                 }
+
+                // Centralized Snackbar Hosting
+                CoachSnackbar(
+                    hostState = CoachSnackbarManager.hostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = CoachTheme.spacing.medium)
+                )
             }
         }
     }

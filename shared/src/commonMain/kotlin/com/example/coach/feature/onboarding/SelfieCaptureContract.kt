@@ -1,0 +1,29 @@
+package com.example.coach.feature.onboarding
+
+/**
+ * MVI Contract for the Selfie Capture Screen.
+ */
+interface SelfieCaptureContract {
+    data class State(
+        val capturedPhotoBytes: ByteArray? = null,
+        val isLoading: Boolean = false,
+        val error: String? = null,
+        val title: String = "Take a Quick Selfie",
+        val subtitle: String = "We'll match this with your verified Aadhaar photo to confirm your identity."
+    )
+
+    sealed interface Intent {
+        data object OnCaptureSelfieClick : Intent
+        data object OnUploadFromGalleryClick : Intent
+        data class OnImageCaptured(val bytes: ByteArray) : Intent
+        data object OnCaptureCancelled : Intent
+        data class OnCaptureError(val message: String) : Intent
+        data object Refresh : Intent
+    }
+
+    sealed interface Effect {
+        data class ShowSnackbar(val message: String, val isError: Boolean = false) : Effect
+        data object CompleteOnboarding : Effect
+        data object MapsToPermissions : Effect
+    }
+}

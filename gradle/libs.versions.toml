@@ -26,8 +26,12 @@ compose-multiplatform-lifecycle = "2.10.0"
 compose-multiplatform-navigation3-browser = "1.1.0"
 material3Version = "1.4.0"
 composeunstyled = "2.6.0"
+peekaboo = "0.5.2"
 
 [libraries]
+peekaboo-ui = { module = "io.github.onseok:peekaboo-ui", version.ref = "peekaboo" }
+peekaboo-image-picker = { module = "io.github.onseok:peekaboo-image-picker", version.ref = "peekaboo" }
+
 composeunstyled-platformtheme = { module = "com.composables:composeunstyled-platformtheme", version.ref = "composeunstyled" }
 composeunstyled-text-field = { module = "com.composables:composeunstyled-text-field", version.ref = "composeunstyled" }
 composeunstyled-button = { module = "com.composables:composeunstyled-button", version.ref = "composeunstyled" }
