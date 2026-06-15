@@ -27,8 +27,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.ArrowRight
+import com.composables.icons.feather.Feather
+import com.composables.icons.feather.ArrowRight
 import com.example.coach.designsystem.theme.CoachTheme
 import kotlin.math.roundToInt
 
@@ -109,7 +109,7 @@ fun CoachSwipeableButton(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painter = rememberVectorPainter(Lucide.ArrowRight),
+                imageVector = Feather.ArrowRight,
                 contentDescription = null,
                 tint = if (enabled) CoachTheme.colors.brandPrimary else CoachTheme.colors.textDisabled,
                 modifier = Modifier.size(24.dp)

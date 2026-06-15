@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import com.example.coach.SystemAppearance
 
 /**
  * The primary Design System entry point for the Coach project.
@@ -19,6 +20,8 @@ fun CoachTheme(
     val typography = DefaultCoachTypography
     val spacing = CoachSpacing()
     val shapes = CoachShapes()
+
+    SystemAppearance(isDark = darkTheme)
 
     CompositionLocalProvider(
         LocalCoachColors provides colors,

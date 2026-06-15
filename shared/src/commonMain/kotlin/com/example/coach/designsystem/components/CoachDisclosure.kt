@@ -15,8 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.feather.Feather
+import com.composables.icons.feather.ChevronDown
 import com.example.coach.designsystem.theme.CoachTheme
 
 /**
@@ -53,7 +53,7 @@ fun CoachDisclosure(
                 headerContent()
             }
             Icon(
-                painter = rememberVectorPainter(Lucide.ChevronDown),
+                painter = rememberVectorPainter(Feather.ChevronDown),
                 contentDescription = if (expanded) "Collapse" else "Expand",
                 modifier = Modifier.rotate(rotation),
                 tint = CoachTheme.colors.iconPrimary

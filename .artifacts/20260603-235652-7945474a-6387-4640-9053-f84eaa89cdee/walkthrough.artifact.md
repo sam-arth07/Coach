@@ -15,13 +15,14 @@ All features are implemented using a strict MVI architecture for predictability 
 - **Screen**: A 100% declarative UI that hoists its state and emits intents.
 
 ### 2. Core Infrastructure
-- **[`CoachBaseScreen`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/CoachBaseScreen.kt)**: The mandatory root wrapper for every screen. It provides:
+- **[`CoachBaseScreen`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/CoachBaseScreen.kt)**: The mandatory root wrapper for every screen. Implemented as an `object` with `invoke` operator for runtime stability. It provides:
     - **Global Theme Handling**: Automatically toggles Light/Dark mode via `CoachTheme`.
+    - **System Bar Styling**: Integrated `SystemAppearance` call that dynamically updates status bar and navigation bar colors/icon tints (Android & iOS) to match the theme.
     - **Standardized Backgrounds**: Uses the `backgroundMain` token.
     - **Default Loading**: Shows a global centered circular progress indicator by default.
     - **Skeleton Support**: Can switch to skeleton shimmers via the `showShimmer` parameter only when explicitly mentioned.
     - **Error States**: Integrated `CoachErrorScreen` for consistent fail handling.
-- **[`CoachShimmerBox`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/CoachShimmer.kt)**: A layout component that masks content with a shimmer block during loading, ensuring actual content is invisible until ready.
+- **[`CoachShimmerBox`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/designsystem/components/CoachShimmer.kt)**: A layout component (implemented as a stable `object`) that masks content with a shimmer block during loading, ensuring actual content is invisible until ready.
 
 ---
 
@@ -117,7 +118,19 @@ The final verification step where users enter the 6-digit code sent to their mob
 - **MVI Architecture**:
     - **Contract**: [`VerifyOtpContract.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/VerifyOtpContract.kt).
     - **ViewModel**: [`VerifyOtpViewModel.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/VerifyOtpViewModel.kt) (manages the 30s countdown logic and 6-digit validation).
-- **Navigation**: Transitions to the main dashboard (`Home`) upon successful code verification.
+- **Navigation**: Transitions to the Verification Success screen upon successful code verification.
+
+#### 5. Verification Success Screen
+A polished confirmation screen signaling the end of the identity verification flow.
+- **Layout**: Centered brand mark at the top, a primary success section (large checkmark icon, bold confirmation title), and a persistent dashboard entry action at the bottom.
+- **Key Components**:
+    - **Success Icon**: A custom circular container using the `brandPrimary` token, housing a high-contrast checkmark.
+    - **Typography**: Strictly uses `headlineMedium` for the success title and `bodyLarge` with `textSecondary` for onboarding completion instructions.
+    - **Footer**: A centered "DigiLocker" verification notice using the `labelSmall` token for a non-intrusive legal confirmation.
+- **MVI Architecture**:
+    - **Contract**: [`VerificationSuccessContract.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/VerificationSuccessContract.kt).
+    - **ViewModel**: [`VerificationSuccessViewModel.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/VerificationSuccessViewModel.kt) (handles final state transitions and dashboard navigation).
+- **Navigation**: Transitions the user to the main Dashboard flow.
 
 ### Design System Showcase (`feature/home`)
 A comprehensive dashboard in [`HomeScreen.kt`](file:///C:/Users/Samarth/Desktop/Coach/shared/src/commonMain/kotlin/com/example/coach/feature/home/ui/HomeScreen.kt) that integrates every component in the library. This serves as both a live documentation and a verification tool for UI consistency.
@@ -125,7 +138,7 @@ A comprehensive dashboard in [`HomeScreen.kt`](file:///C:/Users/Samarth/Desktop/
 ---
 
 ## ✅ Technical Standards
-1.  **Platform Agnostic**: 100% Kotlin code in `commonMain`.
+1.  **Platform Agnostic**: 100% Kotlin code in `commonMain`, with `expect`/`actual` for platform-specific system integrations (like system bar styling).
 2.  **Statelessness**: All components hoist state via callbacks and immutable parameters.
 3.  **Token Strictness**: No hardcoded Dp or Color values in feature code.
-4.  **Iconography**: Utilizes **`Lucide`** via `com.composables.icons` for cross-platform reliability and runtime stability.
+4.  **Iconography**: Utilizes **`Feather`** via `com.composables.icons` for cross-platform reliability and runtime stability.

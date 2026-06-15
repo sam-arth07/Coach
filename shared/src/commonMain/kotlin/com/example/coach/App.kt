@@ -17,6 +17,9 @@ import com.example.coach.feature.onboarding.LandingViewModel
 import com.example.coach.feature.onboarding.MobileVerificationContract
 import com.example.coach.feature.onboarding.MobileVerificationScreen
 import com.example.coach.feature.onboarding.MobileVerificationViewModel
+import com.example.coach.feature.onboarding.VerificationSuccessContract
+import com.example.coach.feature.onboarding.VerificationSuccessScreen
+import com.example.coach.feature.onboarding.VerificationSuccessViewModel
 import com.example.coach.feature.onboarding.VerifyOtpContract
 import com.example.coach.feature.onboarding.VerifyOtpScreen
 import com.example.coach.feature.onboarding.VerifyOtpViewModel
@@ -39,7 +42,7 @@ fun App() {
         content = {
             val navViewModel: NavViewModel = koinViewModel()
             NavDisplay(
-                modifier = Modifier.systemBarsPadding().navigationBarsPadding(),
+                modifier = Modifier,
                 backStack = navViewModel.backStack,
                 onBack = { navViewModel.pop() },
                 entryProvider = entryProvider {
@@ -116,7 +119,7 @@ fun App() {
                             verifyOtpViewModel.effect.collect { effect ->
                                 when (effect) {
                                     VerifyOtpContract.Effect.MapsToVerificationSuccess -> {
-                                        navViewModel.navigateTo(Routes.Home)
+                                        navViewModel.navigateTo(Routes.VerificationSuccess)
                                     }
                                     is VerifyOtpContract.Effect.ShowSnackbar -> {
                                         // Show message
@@ -129,6 +132,27 @@ fun App() {
                             state = state,
                             onIntent = { intent ->
                                 verifyOtpViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.VerificationSuccess> {
+                        val successViewModel: VerificationSuccessViewModel = koinViewModel()
+                        val state by successViewModel.state.collectAsState()
+
+                        LaunchedEffect(successViewModel) {
+                            successViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    VerificationSuccessContract.Effect.NavigateToDashboard -> {
+                                        navViewModel.navigateTo(Routes.Home)
+                                    }
+                                }
+                            }
+                        }
+
+                        VerificationSuccessScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                successViewModel.handleIntent(intent)
                             }
                         )
                     }

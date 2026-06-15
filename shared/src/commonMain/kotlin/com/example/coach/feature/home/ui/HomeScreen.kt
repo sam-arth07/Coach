@@ -204,12 +204,17 @@ fun HomeScreen() {
                         expanded = isDisclosureExpanded,
                         onToggle = { isDisclosureExpanded = !isDisclosureExpanded },
                         headerContent = {
-                            Text("Frequently Asked Questions", style = CoachTheme.typography.titleMedium)
+                            Text(
+                                "Frequently Asked Questions",
+                                style = CoachTheme.typography.titleMedium,
+                                color = CoachTheme.colors.textPrimary
+                            )
                         },
                         bodyContent = {
                             Text(
                                 "The Coach design system is built to be modular and scalable across Android, iOS, and Desktop platforms.",
-                                style = CoachTheme.typography.bodyMedium
+                                style = CoachTheme.typography.bodyMedium,
+                                color = CoachTheme.colors.textPrimary
                             )
                         }
                     )
@@ -274,8 +279,16 @@ fun HomeScreen() {
                             .padding(CoachTheme.spacing.large),
                         verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
                     ) {
-                        Text("Verify Identity", style = CoachTheme.typography.headlineMedium)
-                        Text("Please complete the following steps to verify your identity.", style = CoachTheme.typography.bodyLarge)
+                        Text(
+                            "Verify Identity",
+                            style = CoachTheme.typography.headlineMedium,
+                            color = CoachTheme.colors.textPrimary
+                        )
+                        Text(
+                            "Please complete the following steps to verify your identity.",
+                            style = CoachTheme.typography.bodyLarge,
+                            color = CoachTheme.colors.textPrimary
+                        )
 
                         CoachCircularProgress(modifier = Modifier.align(Alignment.CenterHorizontally))
 

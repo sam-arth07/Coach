@@ -22,21 +22,23 @@ import com.example.coach.designsystem.theme.CoachTheme
  * @param shape Shape of the shimmer block (e.g., CircleShape for avatars).
  * @param content The actual content to show when NOT loading.
  */
-@Composable
-fun CoachShimmerBox(
-    isLoading: Boolean,
-    modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = CoachTheme.shapes.medium,
-    content: @Composable () -> Unit
-) {
-    if (isLoading) {
-        Box(
-            modifier = modifier
-                .clip(shape)
-                .coachShimmer()
-        )
-    } else {
-        content()
+object CoachShimmerBox {
+    @Composable
+    operator fun invoke(
+        isLoading: Boolean,
+        modifier: Modifier = Modifier,
+        shape: androidx.compose.ui.graphics.Shape = CoachTheme.shapes.medium,
+        content: @Composable () -> Unit
+    ) {
+        if (isLoading) {
+            Box(
+                modifier = modifier
+                    .clip(shape)
+                    .coachShimmer()
+            )
+        } else {
+            content()
+        }
     }
 }
 
