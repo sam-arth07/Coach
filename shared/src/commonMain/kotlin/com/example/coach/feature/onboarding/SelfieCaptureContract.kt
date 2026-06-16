@@ -16,6 +16,8 @@ interface SelfieCaptureContract {
         data object OnCaptureSelfieClick : Intent
         data object OnUploadFromGalleryClick : Intent
         data class OnImageCaptured(val bytes: ByteArray) : Intent
+        data object OnConfirmCapturedImage : Intent
+        data object OnRetakeClick : Intent
         data object OnCaptureCancelled : Intent
         data class OnCaptureError(val message: String) : Intent
         data object Refresh : Intent

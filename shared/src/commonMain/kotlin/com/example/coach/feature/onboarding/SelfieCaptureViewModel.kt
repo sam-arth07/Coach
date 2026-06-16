@@ -32,6 +32,12 @@ class SelfieCaptureViewModel : ViewModel() {
             is SelfieCaptureContract.Intent.OnImageCaptured -> {
                 processCapturedImage(intent.bytes)
             }
+            SelfieCaptureContract.Intent.OnConfirmCapturedImage -> {
+                confirmCapturedImage()
+            }
+            SelfieCaptureContract.Intent.OnRetakeClick -> {
+                _state.update { it.copy(capturedPhotoBytes = null) }
+            }
             SelfieCaptureContract.Intent.OnCaptureCancelled -> {
                 _state.update { it.copy(isLoading = false) }
                 viewModelScope.launch {
@@ -51,20 +57,24 @@ class SelfieCaptureViewModel : ViewModel() {
     }
 
     private fun processCapturedImage(bytes: ByteArray) {
+        _state.update { 
+            it.copy(
+                capturedPhotoBytes = bytes,
+                isLoading = false 
+            ) 
+        }
+    }
+
+    private fun confirmCapturedImage() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
             
             // Simulate secure processing/upload
             delay(1500)
             
-            _state.update { 
-                it.copy(
-                    capturedPhotoBytes = bytes,
-                    isLoading = false 
-                ) 
-            }
+            _state.update { it.copy(isLoading = false) }
             
-            _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Selfie uploaded successfully!"))
+            _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Selfie verified successfully!"))
             _effect.emit(SelfieCaptureContract.Effect.CompleteOnboarding)
         }
     }

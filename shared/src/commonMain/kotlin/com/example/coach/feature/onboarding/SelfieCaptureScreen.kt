@@ -1,20 +1,27 @@
 package com.example.coach.feature.onboarding
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.SwitchCamera
 import com.example.coach.designsystem.components.*
 import com.example.coach.designsystem.theme.CoachTheme
 import kotlinx.coroutines.flow.SharedFlow
@@ -129,7 +136,7 @@ fun SelfieCaptureScreen(
             CoachShimmerBox(
                 isLoading = state.isLoading,
                 modifier = Modifier.size(280.dp),
-                shape = androidx.compose.foundation.shape.CircleShape
+                shape = CircleShape
             ) {
                 Box(
                     modifier = Modifier
@@ -137,52 +144,74 @@ fun SelfieCaptureScreen(
                         .border(
                             width = 4.dp,
                             color = CoachTheme.colors.inputBorder,
-                            shape = androidx.compose.foundation.shape.CircleShape
+                            shape = CircleShape
                         ),
                     contentAlignment = Alignment.Center
                 ) {
                     if (showCamera) {
-                        PeekabooCamera(
-                            state = cameraState,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(androidx.compose.foundation.shape.CircleShape),
-                            permissionDeniedContent = {
-                                Column(
-                                    modifier = Modifier.fillMaxSize(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Text(
-                                        text = "Camera permission denied.",
-                                        style = CoachTheme.typography.bodyMedium,
-                                        color = CoachTheme.colors.feedbackError,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Spacer(modifier = Modifier.height(CoachTheme.spacing.small))
-                                    CoachButton(
-                                        text = "Cancel",
-                                        onClick = { showCamera = false },
-                                        variant = CoachButtonVariant.Outlined
-                                    )
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            PeekabooCamera(
+                                state = cameraState,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape),
+                                permissionDeniedContent = {
+                                    Column(
+                                        modifier = Modifier.fillMaxSize(),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            text = "Camera permission denied.",
+                                            style = CoachTheme.typography.bodyMedium,
+                                            color = CoachTheme.colors.feedbackError,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Spacer(modifier = Modifier.height(CoachTheme.spacing.small))
+                                        CoachButton(
+                                            text = "Cancel",
+                                            onClick = { showCamera = false },
+                                            variant = CoachButtonVariant.Outlined
+                                        )
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     } else if (capturedBitmap != null) {
                         Image(
                             bitmap = capturedBitmap,
                             contentDescription = "Selfie",
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(androidx.compose.foundation.shape.CircleShape),
+                                .clip(CircleShape),
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop
                         )
                     } else {
                         CoachAvatar(
                             size = 280.dp,
-                            modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape)
+                            modifier = Modifier.clip(CircleShape)
                         )
                     }
+                }
+            }
+            
+            // Camera Controls (Placement: Below the circular preview)
+            if (showCamera) {
+                Spacer(modifier = Modifier.height(CoachTheme.spacing.medium))
+                
+                IconButton(
+                    onClick = { cameraState.toggleCamera() },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(CoachTheme.colors.surfaceSecondary, CircleShape)
+                        .border(1.dp, CoachTheme.colors.inputBorder, CircleShape)
+                ) {
+                    Icon(
+                        painter = rememberVectorPainter(Lucide.SwitchCamera),
+                        contentDescription = "Switch Camera",
+                        tint = CoachTheme.colors.brandPrimary,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
 
@@ -194,28 +223,50 @@ fun SelfieCaptureScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
             ) {
-                CoachButton(
-                    text = if (showCamera) "Take Photo" else if (state.capturedPhotoBytes == null) "Capture Selfie" else "Retake Selfie",
-                    onClick = { 
-                        if (showCamera) {
-                            cameraState.capture()
-                        } else {
-                            showCamera = true
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !state.isLoading,
-                    loading = state.isLoading,
-                    variant = CoachButtonVariant.Filled
-                )
-
-                if (showCamera) {
+                if (state.capturedPhotoBytes != null) {
                     CoachButton(
-                        text = "Cancel",
-                        onClick = { showCamera = false },
+                        text = "Confirm & Continue",
+                        onClick = { onIntent(SelfieCaptureContract.Intent.OnConfirmCapturedImage) },
                         modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.isLoading,
+                        loading = state.isLoading,
+                        variant = CoachButtonVariant.Filled
+                    )
+
+                    CoachButton(
+                        text = "Retake Photo",
+                        onClick = { 
+                            onIntent(SelfieCaptureContract.Intent.OnRetakeClick)
+                            showCamera = true
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.isLoading,
                         variant = CoachButtonVariant.Outlined
                     )
+                } else {
+                    CoachButton(
+                        text = if (showCamera) "Take Photo" else "Capture Selfie",
+                        onClick = { 
+                            if (showCamera) {
+                                cameraState.capture()
+                            } else {
+                                showCamera = true
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.isLoading,
+                        loading = state.isLoading,
+                        variant = CoachButtonVariant.Filled
+                    )
+
+                    if (showCamera) {
+                        CoachButton(
+                            text = "Cancel",
+                            onClick = { showCamera = false },
+                            modifier = Modifier.fillMaxWidth(),
+                            variant = CoachButtonVariant.Outlined
+                        )
+                    }
                 }
 
                 Text(
