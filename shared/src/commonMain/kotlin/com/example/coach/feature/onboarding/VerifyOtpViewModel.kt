@@ -2,6 +2,7 @@ package com.example.coach.feature.onboarding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -43,7 +44,7 @@ class VerifyOtpViewModel : ViewModel() {
                 if (_state.value.isResendEnabled) {
                     startResendTimer()
                     viewModelScope.launch {
-                        _effect.emit(VerifyOtpContract.Effect.ShowSnackbar("OTP Resent successfully"))
+                        _effect.emit(VerifyOtpContract.Effect.ShowSnackbar("OTP Resent successfully", CoachSnackbarType.Success))
                     }
                 }
             }

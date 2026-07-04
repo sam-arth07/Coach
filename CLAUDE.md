@@ -1,0 +1,61 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+"Coach" is a Kotlin Multiplatform + Compose Multiplatform app targeting Android and iOS only. All app code (UI included) lives in `:shared`; the platform modules are thin entry points:
+
+- `shared/` — Compose Multiplatform library with `commonMain`, `androidMain`, and `iosMain` source sets. Everything meaningful is in `commonMain`.
+- `androidApp/` — Android entry point (`MainActivity`); also wires debug-only tooling (Pluto, LeakCanary).
+- `iosApp/` — Xcode project (not a Gradle module); builds against the `Shared` framework produced by `:shared`.
+
+Do not add desktop/JVM/web targets — the desktop module was deliberately removed.
+
+## Model usage policy
+
+When spawning subagents, use a Sonnet-class model (`model: "sonnet"`) for implementation work, and a low-cost model (`model: "haiku"`) for menial tasks like searching, finding files, or locating code (e.g. Explore agents).
+
+## Commands
+
+```
+./gradlew :androidApp:assembleDebug     # build Android app
+./gradlew :shared:allTests              # run shared-module tests
+```
+
+iOS: open `iosApp/` in Xcode and run from there.
+
+## Architecture
+
+### MVI per feature
+
+Each screen under `shared/src/commonMain/kotlin/com/example/coach/feature/` is three files following a strict pattern (see `feature/onboarding/Landing*` as the template):
+
+- `XContract.kt` — interface holding `State` (data class), `Intent` (sealed interface), `Effect` (sealed interface for one-shot events like navigation/snackbars).
+- `XViewModel.kt` — exposes `state: StateFlow<State>` and `effect: SharedFlow<Effect>`; all input goes through `handleIntent(intent)`.
+- `XScreen.kt` — stateless composable taking `(state, onIntent)`.
+
+### Navigation and screen wiring — all centralized in `App.kt`
+
+Navigation uses Navigation3 (`NavDisplay` + `entryProvider`). `navigation/NavViewModel.kt` owns the back stack as a plain `List<Routes>`; `navigation/Routes.kt` is a `@Serializable` sealed interface of `NavKey`s. There is no navigation logic inside feature ViewModels — they emit `Effect`s, and `App.kt` collects those effects in a `LaunchedEffect` per entry and translates them into `navViewModel.navigateTo(...)` calls or `CoachSnackbarManager.showMessage(...)`.
+
+Adding a screen requires touching four places:
+1. Add the route to `navigation/Routes.kt`
+2. Create Contract/ViewModel/Screen in a `feature/` package
+3. Register the ViewModel in `di/AppModule.kt` (Koin `viewModelOf`) — every ViewModel must be registered here or `koinViewModel()` will fail at runtime
+4. Add an `entry<Routes.X>` block in `App.kt` wiring state collection and effect handling
+
+### Design system
+
+`designsystem/` is a token-based design system, not raw Material3. `CoachTheme` (theme/CoachTheme.kt) provides colors, typography, spacing, and shapes through CompositionLocals — access tokens via `CoachTheme.colors`, `CoachTheme.typography`, etc., rather than `MaterialTheme`. Reusable components are the `Coach*` composables in `designsystem/components/` (CoachButton, CoachTextField, CoachSnackbar, ...); prefer these over ad-hoc Material widgets. Global snackbars go through the `CoachSnackbarManager` singleton.
+
+### Platform-specific code
+
+`Platform.kt` declares `expect` functions (`getPlatform()`, `SystemAppearance(isDark)`) with `actual` implementations in `androidMain`/`iosMain`. Follow this pattern for any new platform-divergent behavior.
+
+### Notable libraries
+
+- Koin for DI (single `appModule`)
+- Peekaboo (`io.github.onseok:peekaboo-*`) for camera/gallery (used by the selfie-capture onboarding screen). Known footguns: `PeekabooCameraState.isCapturing` never resets on capture errors (no `onError` override) and can't be reset by app code — never gate UI on it, and never remove `PeekabooCamera` from composition mid-capture. See `docs/debugging-third-party-libraries.md`.
+- composables.com icon packs (exposed as `api` from `:shared`) and `composeunstyled` components — the extra Maven repo `https://maven.composables.com/releases` in `settings.gradle.kts` exists for these
+- kotlinx-serialization (routes), kotlinx-datetime

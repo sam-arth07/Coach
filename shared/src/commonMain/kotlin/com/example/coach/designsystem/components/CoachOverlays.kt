@@ -4,12 +4,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -65,6 +67,60 @@ fun CoachModalBottomSheet(
         },
         shape = CoachTheme.shapes.large, // Top corners rounded
         content = content
+    )
+}
+
+/**
+ * A confirmation dialog styled with Coach design tokens.
+ *
+ * @param title Dialog headline.
+ * @param message Supporting explanation text.
+ * @param confirmText Label for the confirming (primary) action.
+ * @param dismissText Label for the dismissing (secondary) action.
+ * @param onConfirm Called when the user confirms.
+ * @param onDismiss Called on dismiss action, back press, or outside tap.
+ */
+@Composable
+fun CoachConfirmDialog(
+    title: String,
+    message: String,
+    confirmText: String,
+    dismissText: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = CoachTheme.colors.surfacePrimary,
+        shape = CoachTheme.shapes.large,
+        title = {
+            Text(
+                text = title,
+                style = CoachTheme.typography.titleLarge,
+                color = CoachTheme.colors.textPrimary
+            )
+        },
+        text = {
+            Text(
+                text = message,
+                style = CoachTheme.typography.bodyMedium,
+                color = CoachTheme.colors.textSecondary
+            )
+        },
+        confirmButton = {
+            CoachButton(
+                text = confirmText,
+                onClick = onConfirm,
+                variant = CoachButtonVariant.Filled
+            )
+        },
+        dismissButton = {
+            CoachButton(
+                text = dismissText,
+                onClick = onDismiss,
+                variant = CoachButtonVariant.Text
+            )
+        }
     )
 }
 

@@ -41,6 +41,8 @@ data class CoachColors(
     val iconPrimary: Color,
     val feedbackSuccess: Color,
     val feedbackError: Color,
+    val feedbackWarning: Color,
+    val feedbackInfo: Color,
     val isLight: Boolean
 )
 
@@ -61,6 +63,8 @@ val LightCoachColors = CoachColors(
     iconPrimary = Color(0xFF101828),
     feedbackSuccess = Color(0xFF039855),
     feedbackError = Color(0xFFD92D20),
+    feedbackWarning = Color(0xFFDC6803),
+    feedbackInfo = Color(0xFF175CD3),
     isLight = true
 )
 
@@ -81,6 +85,8 @@ val DarkCoachColors = CoachColors(
     iconPrimary = Color(0xFFFFFFFF),
     feedbackSuccess = Color(0xFF12B76A),
     feedbackError = Color(0xFFF04438),
+    feedbackWarning = Color(0xFFF79009),
+    feedbackInfo = Color(0xFF2E90FA),
     isLight = false
 )
 

@@ -2,6 +2,7 @@ package com.example.coach.feature.onboarding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,16 +41,21 @@ class SelfieCaptureViewModel : ViewModel() {
             SelfieCaptureContract.Intent.OnRetakeClick -> {
                 _state.update { it.copy(capturedPhotoBytes = null) }
             }
+            SelfieCaptureContract.Intent.OnCancelClick -> {
+                viewModelScope.launch {
+                    _effect.emit(SelfieCaptureContract.Effect.NavigateBack)
+                }
+            }
             SelfieCaptureContract.Intent.OnCaptureCancelled -> {
                 _state.update { it.copy(isLoading = false) }
                 viewModelScope.launch {
-                    _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Capture cancelled", isError = true))
+                    _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Capture cancelled", CoachSnackbarType.Warning))
                 }
             }
             is SelfieCaptureContract.Intent.OnCaptureError -> {
                 _state.update { it.copy(isLoading = false, error = intent.message) }
                 viewModelScope.launch {
-                    _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar(intent.message, isError = true))
+                    _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar(intent.message, CoachSnackbarType.Error))
                 }
             }
             SelfieCaptureContract.Intent.Refresh -> {
@@ -70,14 +76,17 @@ class SelfieCaptureViewModel : ViewModel() {
     private fun confirmCapturedImage() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
-            
+
             // Simulate secure processing/upload
             delay(1500)
-            
-            _state.update { it.copy(isLoading = false) }
-            
-            _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Selfie verified successfully!"))
+
+            _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Selfie verified successfully!", CoachSnackbarType.Success))
             _effect.emit(SelfieCaptureContract.Effect.CompleteOnboarding)
+
+            // Keep the screen locked until the navigation effect above has been
+            // consumed (emit suspends until collected); only then release the
+            // loader so the screen isn't stuck if the user navigates back to it.
+            _state.update { it.copy(isLoading = false) }
         }
     }
 }

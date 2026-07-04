@@ -19,9 +19,7 @@ kotlin {
             isStatic = true
         }
     }
-    
-//    jvm()
-    
+
     androidLibrary {
        namespace = "com.example.coach.shared"
        compileSdk = libs.versions.android.compileSdk.get().toInt()

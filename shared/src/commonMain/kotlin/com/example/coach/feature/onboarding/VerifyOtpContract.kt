@@ -1,5 +1,7 @@
 package com.example.coach.feature.onboarding
 
+import com.example.coach.designsystem.components.CoachSnackbarType
+
 /**
  * MVI Contract for the OTP Verification Screen.
  */
@@ -23,6 +25,9 @@ interface VerifyOtpContract {
 
     sealed interface Effect {
         data object MapsToVerificationSuccess : Effect
-        data class ShowSnackbar(val message: String) : Effect
+        data class ShowSnackbar(
+            val message: String,
+            val type: CoachSnackbarType = CoachSnackbarType.Info
+        ) : Effect
     }
 }

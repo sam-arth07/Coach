@@ -1,9 +1,12 @@
 package com.example.coach.designsystem.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.coach.designsystem.theme.CoachTheme
@@ -35,7 +38,14 @@ object CoachBaseScreen {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(CoachTheme.colors.backgroundMain.copy(alpha = 0.5f)),
+                                    .background(CoachTheme.colors.backgroundMain.copy(alpha = 0.5f))
+                                    // Consume all touches so the content underneath is
+                                    // not interactable while the loader is showing.
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onClick = {}
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 CoachCircularProgress()
@@ -51,12 +61,13 @@ object CoachBaseScreen {
                     }
                 }
 
-                // Centralized Snackbar Hosting
+                // Centralized Snackbar Hosting (top of the screen)
                 CoachSnackbar(
                     hostState = CoachSnackbarManager.hostState,
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = CoachTheme.spacing.medium)
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(top = CoachTheme.spacing.medium)
                 )
             }
         }

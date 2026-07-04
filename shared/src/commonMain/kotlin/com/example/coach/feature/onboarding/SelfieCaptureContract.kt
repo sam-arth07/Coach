@@ -1,5 +1,7 @@
 package com.example.coach.feature.onboarding
 
+import com.example.coach.designsystem.components.CoachSnackbarType
+
 /**
  * MVI Contract for the Selfie Capture Screen.
  */
@@ -19,13 +21,18 @@ interface SelfieCaptureContract {
         data object OnConfirmCapturedImage : Intent
         data object OnRetakeClick : Intent
         data object OnCaptureCancelled : Intent
+        data object OnCancelClick : Intent
         data class OnCaptureError(val message: String) : Intent
         data object Refresh : Intent
     }
 
     sealed interface Effect {
-        data class ShowSnackbar(val message: String, val isError: Boolean = false) : Effect
+        data class ShowSnackbar(
+            val message: String,
+            val type: CoachSnackbarType = CoachSnackbarType.Info
+        ) : Effect
         data object CompleteOnboarding : Effect
+        data object NavigateBack : Effect
         data object MapsToPermissions : Effect
     }
 }

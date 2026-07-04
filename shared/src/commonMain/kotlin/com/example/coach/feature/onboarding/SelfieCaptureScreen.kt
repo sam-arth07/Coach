@@ -25,7 +25,6 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.SwitchCamera
 import com.example.coach.designsystem.components.*
 import com.example.coach.designsystem.theme.CoachTheme
-import kotlinx.coroutines.flow.SharedFlow
 import com.preat.peekaboo.image.picker.SelectionMode
 import com.preat.peekaboo.image.picker.rememberImagePickerLauncher
 import com.preat.peekaboo.image.picker.toImageBitmap
@@ -45,7 +44,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun SelfieCaptureScreen(
     state: SelfieCaptureContract.State,
-    effect: SharedFlow<SelfieCaptureContract.Effect>,
     onIntent: (SelfieCaptureContract.Intent) -> Unit
 ) {
     // UI state to control whether we should SHOW the camera or the result.
@@ -53,12 +51,19 @@ fun SelfieCaptureScreen(
     var uiMode by remember { mutableStateOf(if (state.capturedPhotoBytes == null) UiMode.CAMERA else UiMode.PREVIEW) }
     var isFrontCameraUsed by remember { mutableStateOf(false) }
     var currentCameraMode by remember { mutableStateOf<CameraMode>(CameraMode.Front) }
+    // Capture-in-flight flag owned by us. Never gate UI on cameraState.isCapturing:
+    // peekaboo's ImageCaptureCallback only overrides onCaptureSuccess, so a failed
+    // capture never resets isCapturing, and its setter is internal — once stuck true,
+    // app code has no way to clear it.
+    var isTakingPhoto by remember { mutableStateOf(false) }
+    var showCancelDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     // Peekaboo Camera State
     val cameraState = rememberPeekabooCameraState(
         initialCameraMode = CameraMode.Front,
         onCapture = { bytes: ByteArray? ->
+            isTakingPhoto = false
             if (bytes != null) {
                 isFrontCameraUsed = currentCameraMode == CameraMode.Front
                 onIntent(SelfieCaptureContract.Intent.OnImageCaptured(bytes))
@@ -86,22 +91,21 @@ fun SelfieCaptureScreen(
         }
     )
 
+    // Watchdog: peekaboo swallows capture errors (no onError override in its
+    // ImageCaptureCallback), so if no result ever arrives, unstick the UI and
+    // surface an error instead of spinning forever.
+    LaunchedEffect(isTakingPhoto) {
+        if (isTakingPhoto) {
+            delay(10_000)
+            isTakingPhoto = false
+            onIntent(SelfieCaptureContract.Intent.OnCaptureError("Couldn't capture photo. Please try again."))
+        }
+    }
+
     // Handle back press or external state changes
     LaunchedEffect(state.capturedPhotoBytes) {
         if (state.capturedPhotoBytes == null) {
             uiMode = UiMode.CAMERA
-        }
-    }
-
-    // Side Effect Handling
-    LaunchedEffect(effect) {
-        effect.collect { sideEffect ->
-            when (sideEffect) {
-                is SelfieCaptureContract.Effect.ShowSnackbar -> {
-                    CoachSnackbarManager.showMessage(sideEffect.message)
-                }
-                else -> {}
-            }
         }
     }
 
@@ -116,7 +120,7 @@ fun SelfieCaptureScreen(
         }
     }
 
-    val isLoading = state.isLoading || cameraState.isCapturing
+    val isLoading = state.isLoading || isTakingPhoto
 
     CoachBaseScreen(
         isLoading = isLoading,
@@ -161,11 +165,15 @@ fun SelfieCaptureScreen(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // Large Circular Image Container
-            CoachShimmerBox(
-                isLoading = isLoading,
+            // Large Circular Image Container.
+            // Deliberately NOT wrapped in CoachShimmerBox: the shimmer removes its
+            // content from composition while loading, which disposes PeekabooCamera
+            // mid-capture — CameraX unbindAll() aborts the pending takePicture,
+            // peekaboo drops the onError callback, and isCapturing never resets,
+            // leaving the screen in an infinite loader.
+            Box(
                 modifier = Modifier.size(280.dp),
-                shape = CircleShape
+                contentAlignment = Alignment.Center
             ) {
                 Box(
                     modifier = Modifier
@@ -204,8 +212,10 @@ fun SelfieCaptureScreen(
                                     )
                                     Spacer(modifier = Modifier.height(CoachTheme.spacing.small))
                                     CoachButton(
-                                        text = "Cancel",
-                                        onClick = { uiMode = UiMode.PREVIEW },
+                                        text = "Go Back",
+                                        // Permission denied — nothing in progress to lose,
+                                        // so leave directly without the confirm dialog.
+                                        onClick = { onIntent(SelfieCaptureContract.Intent.OnCancelClick) },
                                         variant = CoachButtonVariant.Outlined,
                                         enabled = !isLoading
                                     )
@@ -312,13 +322,16 @@ fun SelfieCaptureScreen(
                     )
                 } else {
                     CoachButton(
-                        text = if (uiMode == UiMode.CAMERA) "Take Photo" else "Capture Selfie",
-                        onClick = { 
-                            if (uiMode == UiMode.CAMERA) {
+                        text = "Take Photo",
+                        onClick = {
+                            if (cameraState.isCameraReady) {
                                 onIntent(SelfieCaptureContract.Intent.OnCaptureSelfieClick)
+                                isTakingPhoto = true
                                 cameraState.capture()
                             } else {
-                                uiMode = UiMode.CAMERA
+                                // capture() with no camera bound sets isCapturing=true
+                                // and silently does nothing — never call it early.
+                                onIntent(SelfieCaptureContract.Intent.OnCaptureError("Camera isn't ready yet. Please try again."))
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -327,15 +340,13 @@ fun SelfieCaptureScreen(
                         variant = CoachButtonVariant.Filled
                     )
 
-                    if (uiMode == UiMode.CAMERA) {
-                        CoachButton(
-                            text = "Cancel",
-                            onClick = { uiMode = UiMode.PREVIEW },
-                            modifier = Modifier.fillMaxWidth(),
-                            variant = CoachButtonVariant.Outlined,
-                            enabled = !isLoading
-                        )
-                    }
+                    CoachButton(
+                        text = "Cancel",
+                        onClick = { showCancelDialog = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        variant = CoachButtonVariant.Outlined,
+                        enabled = !isLoading
+                    )
                 }
 
                 Text(
@@ -383,6 +394,20 @@ fun SelfieCaptureScreen(
 
                 Spacer(modifier = Modifier.height(CoachTheme.spacing.medium))
             }
+        }
+
+        if (showCancelDialog) {
+            CoachConfirmDialog(
+                title = "Cancel selfie verification?",
+                message = "A selfie is required to finish setting up your account. You'll be taken back and can complete this step later.",
+                confirmText = "Yes, Cancel",
+                dismissText = "Keep Going",
+                onConfirm = {
+                    showCancelDialog = false
+                    onIntent(SelfieCaptureContract.Intent.OnCancelClick)
+                },
+                onDismiss = { showCancelDialog = false }
+            )
         }
     }
 }

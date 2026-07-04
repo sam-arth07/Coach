@@ -12,8 +12,22 @@ class NavViewModel: ViewModel() {
     var backStack by mutableStateOf<List<Routes>>(listOf(Routes.Landing))
         private set
 
-    fun navigateTo(route: Routes) {
-        backStack = backStack + route
+    /**
+     * Pushes [route]. If [popUpTo] is given, first trims the stack back to the most
+     * recent occurrence of that route (inclusive), so completed intermediate steps
+     * (e.g. OTP screens after verification) don't linger in back navigation.
+     */
+    fun navigateTo(route: Routes, popUpTo: Routes? = null) {
+        val base = popUpTo?.let { target ->
+            val idx = backStack.indexOfLast { it == target }
+            if (idx >= 0) backStack.take(idx + 1) else backStack
+        } ?: backStack
+        backStack = base + route
+    }
+
+    /** Replaces the whole stack — [route] becomes the new root (e.g. Home after onboarding). */
+    fun resetTo(route: Routes) {
+        backStack = listOf(route)
     }
 
     fun pop() {
