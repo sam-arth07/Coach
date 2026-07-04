@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -28,11 +29,18 @@ import kotlinx.coroutines.flow.SharedFlow
 import com.preat.peekaboo.image.picker.SelectionMode
 import com.preat.peekaboo.image.picker.rememberImagePickerLauncher
 import com.preat.peekaboo.image.picker.toImageBitmap
+import com.preat.peekaboo.ui.camera.CameraMode
 import com.preat.peekaboo.ui.camera.PeekabooCamera
 import com.preat.peekaboo.ui.camera.rememberPeekabooCameraState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Pixel-perfect implementation of the "Take a Quick Selfie" Screen with Peekaboo.
+ * 
+ * NOTE on "BufferQueue has been abandoned":
+ * This error occurs when the SurfaceView is detached while the camera is still streaming.
+ * We solve this by keeping the camera alive in the background until the captured result is fully processed.
  */
 @Composable
 fun SelfieCaptureScreen(
@@ -40,15 +48,25 @@ fun SelfieCaptureScreen(
     effect: SharedFlow<SelfieCaptureContract.Effect>,
     onIntent: (SelfieCaptureContract.Intent) -> Unit
 ) {
-    var showCamera by remember { mutableStateOf(false) }
+    // UI state to control whether we should SHOW the camera or the result.
+    // We don't immediately remove the camera from the hierarchy; we just overlay it.
+    var uiMode by remember { mutableStateOf(if (state.capturedPhotoBytes == null) UiMode.CAMERA else UiMode.PREVIEW) }
+    var isFrontCameraUsed by remember { mutableStateOf(false) }
+    var currentCameraMode by remember { mutableStateOf<CameraMode>(CameraMode.Front) }
     val scope = rememberCoroutineScope()
 
     // Peekaboo Camera State
     val cameraState = rememberPeekabooCameraState(
+        initialCameraMode = CameraMode.Front,
         onCapture = { bytes: ByteArray? ->
-            showCamera = false
             if (bytes != null) {
+                isFrontCameraUsed = currentCameraMode == CameraMode.Front
                 onIntent(SelfieCaptureContract.Intent.OnImageCaptured(bytes))
+                // Delay switching UI mode to allow native layer to settle
+                scope.launch {
+                    delay(200) 
+                    uiMode = UiMode.PREVIEW
+                }
             } else {
                 onIntent(SelfieCaptureContract.Intent.OnCaptureCancelled)
             }
@@ -60,11 +78,20 @@ fun SelfieCaptureScreen(
         selectionMode = SelectionMode.Single,
         scope = scope,
         onResult = { bytes: List<ByteArray> ->
+            uiMode = UiMode.PREVIEW
+            isFrontCameraUsed = false
             bytes.firstOrNull()?.let {
                 onIntent(SelfieCaptureContract.Intent.OnImageCaptured(it))
             } ?: onIntent(SelfieCaptureContract.Intent.OnCaptureCancelled)
         }
     )
+
+    // Handle back press or external state changes
+    LaunchedEffect(state.capturedPhotoBytes) {
+        if (state.capturedPhotoBytes == null) {
+            uiMode = UiMode.CAMERA
+        }
+    }
 
     // Side Effect Handling
     LaunchedEffect(effect) {
@@ -89,8 +116,10 @@ fun SelfieCaptureScreen(
         }
     }
 
+    val isLoading = state.isLoading || cameraState.isCapturing
+
     CoachBaseScreen(
-        isLoading = state.isLoading,
+        isLoading = isLoading,
         error = state.error,
         onRetry = { onIntent(SelfieCaptureContract.Intent.Refresh) }
     ) { padding ->
@@ -105,7 +134,7 @@ fun SelfieCaptureScreen(
 
             // Header Section
             CoachShimmerBox(
-                isLoading = state.isLoading,
+                isLoading = isLoading,
                 modifier = Modifier.fillMaxWidth(0.6f).height(32.dp)
             ) {
                 Text(
@@ -119,7 +148,7 @@ fun SelfieCaptureScreen(
             Spacer(modifier = Modifier.height(CoachTheme.spacing.small))
 
             CoachShimmerBox(
-                isLoading = state.isLoading,
+                isLoading = isLoading,
                 modifier = Modifier.fillMaxWidth(0.8f).height(48.dp)
             ) {
                 Text(
@@ -134,7 +163,7 @@ fun SelfieCaptureScreen(
 
             // Large Circular Image Container
             CoachShimmerBox(
-                isLoading = state.isLoading,
+                isLoading = isLoading,
                 modifier = Modifier.size(280.dp),
                 shape = CircleShape
             ) {
@@ -148,68 +177,104 @@ fun SelfieCaptureScreen(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (showCamera) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            PeekabooCamera(
-                                state = cameraState,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(CircleShape),
-                                permissionDeniedContent = {
-                                    Column(
-                                        modifier = Modifier.fillMaxSize(),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Text(
-                                            text = "Camera permission denied.",
-                                            style = CoachTheme.typography.bodyMedium,
-                                            color = CoachTheme.colors.feedbackError,
-                                            textAlign = TextAlign.Center
-                                        )
-                                        Spacer(modifier = Modifier.height(CoachTheme.spacing.small))
-                                        CoachButton(
-                                            text = "Cancel",
-                                            onClick = { showCamera = false },
-                                            variant = CoachButtonVariant.Outlined
-                                        )
-                                    }
+                    // ROBUST SOLUTION: Always keep PeekabooCamera in composition but control visibility
+                    // This prevents "BufferQueue abandoned" error by not detaching the SurfaceView 
+                    // until we are absolutely sure we don't need it.
+                    PeekabooCamera(
+                        state = cameraState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .graphicsLayer {
+                                // Hide camera by setting alpha 0 instead of removing it
+                                alpha = if (uiMode == UiMode.CAMERA) 1f else 0f
+                            },
+                        permissionDeniedContent = {
+                            if (uiMode == UiMode.CAMERA) {
+                                Column(
+                                    modifier = Modifier.fillMaxSize().background(CoachTheme.colors.surfaceSecondary),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Text(
+                                        text = "Camera permission denied.",
+                                        style = CoachTheme.typography.bodyMedium,
+                                        color = CoachTheme.colors.feedbackError,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Spacer(modifier = Modifier.height(CoachTheme.spacing.small))
+                                    CoachButton(
+                                        text = "Cancel",
+                                        onClick = { uiMode = UiMode.PREVIEW },
+                                        variant = CoachButtonVariant.Outlined,
+                                        enabled = !isLoading
+                                    )
                                 }
-                            )
+                            }
                         }
-                    } else if (capturedBitmap != null) {
-                        Image(
-                            bitmap = capturedBitmap,
-                            contentDescription = "Selfie",
+                    )
+
+                    // Overlay the captured result when ready
+                    if (uiMode == UiMode.PREVIEW) {
+                        Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(CircleShape),
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                        )
-                    } else {
-                        CoachAvatar(
-                            size = 280.dp,
-                            modifier = Modifier.clip(CircleShape)
-                        )
+                                .background(CoachTheme.colors.surfacePrimary)
+                        ) {
+                            if (capturedBitmap != null) {
+                                Image(
+                                    bitmap = capturedBitmap,
+                                    contentDescription = "Selfie",
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer {
+                                            if (isFrontCameraUsed) {
+                                                scaleX = -1f
+                                            }
+                                        }
+                                        .clip(CircleShape),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                )
+                            } else {
+                                CoachAvatar(
+                                    size = 280.dp,
+                                    modifier = Modifier.clip(CircleShape)
+                                )
+                            }
+                        }
                     }
                 }
             }
             
             // Camera Controls (Placement: Below the circular preview)
-            if (showCamera) {
+            if (uiMode == UiMode.CAMERA) {
                 Spacer(modifier = Modifier.height(CoachTheme.spacing.medium))
                 
                 IconButton(
-                    onClick = { cameraState.toggleCamera() },
+                    onClick = { 
+                        cameraState.toggleCamera()
+                        currentCameraMode = if (currentCameraMode == CameraMode.Front) CameraMode.Back else CameraMode.Front
+                    },
+                    enabled = !isLoading,
                     modifier = Modifier
                         .size(48.dp)
-                        .background(CoachTheme.colors.surfaceSecondary, CircleShape)
-                        .border(1.dp, CoachTheme.colors.inputBorder, CircleShape)
+                        .background(
+                            if (isLoading) CoachTheme.colors.surfaceSecondary.copy(alpha = 0.5f) 
+                            else CoachTheme.colors.surfaceSecondary, 
+                            CircleShape
+                        )
+                        .border(
+                            1.dp, 
+                            if (isLoading) CoachTheme.colors.inputBorder.copy(alpha = 0.5f) 
+                            else CoachTheme.colors.inputBorder, 
+                            CircleShape
+                        )
                 ) {
                     Icon(
                         painter = rememberVectorPainter(Lucide.SwitchCamera),
                         contentDescription = "Switch Camera",
-                        tint = CoachTheme.colors.brandPrimary,
+                        tint = if (isLoading) CoachTheme.colors.brandPrimary.copy(alpha = 0.5f) 
+                               else CoachTheme.colors.brandPrimary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -223,13 +288,15 @@ fun SelfieCaptureScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
             ) {
-                if (state.capturedPhotoBytes != null) {
+                if (uiMode == UiMode.PREVIEW && state.capturedPhotoBytes != null) {
                     CoachButton(
                         text = "Confirm & Continue",
-                        onClick = { onIntent(SelfieCaptureContract.Intent.OnConfirmCapturedImage) },
+                        onClick = { 
+                            onIntent(SelfieCaptureContract.Intent.OnConfirmCapturedImage) 
+                        },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !state.isLoading,
-                        loading = state.isLoading,
+                        enabled = !isLoading,
+                        loading = isLoading,
                         variant = CoachButtonVariant.Filled
                     )
 
@@ -237,34 +304,36 @@ fun SelfieCaptureScreen(
                         text = "Retake Photo",
                         onClick = { 
                             onIntent(SelfieCaptureContract.Intent.OnRetakeClick)
-                            showCamera = true
+                            uiMode = UiMode.CAMERA
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !state.isLoading,
+                        enabled = !isLoading,
                         variant = CoachButtonVariant.Outlined
                     )
                 } else {
                     CoachButton(
-                        text = if (showCamera) "Take Photo" else "Capture Selfie",
+                        text = if (uiMode == UiMode.CAMERA) "Take Photo" else "Capture Selfie",
                         onClick = { 
-                            if (showCamera) {
+                            if (uiMode == UiMode.CAMERA) {
+                                onIntent(SelfieCaptureContract.Intent.OnCaptureSelfieClick)
                                 cameraState.capture()
                             } else {
-                                showCamera = true
+                                uiMode = UiMode.CAMERA
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !state.isLoading,
-                        loading = state.isLoading,
+                        enabled = !isLoading,
+                        loading = isLoading,
                         variant = CoachButtonVariant.Filled
                     )
 
-                    if (showCamera) {
+                    if (uiMode == UiMode.CAMERA) {
                         CoachButton(
                             text = "Cancel",
-                            onClick = { showCamera = false },
+                            onClick = { uiMode = UiMode.PREVIEW },
                             modifier = Modifier.fillMaxWidth(),
-                            variant = CoachButtonVariant.Outlined
+                            variant = CoachButtonVariant.Outlined,
+                            enabled = !isLoading
                         )
                     }
                 }
@@ -278,36 +347,47 @@ fun SelfieCaptureScreen(
 
                 Spacer(modifier = Modifier.height(CoachTheme.spacing.large))
 
-                val footerText = buildAnnotatedString {
-                    append("Having trouble? ")
-                    pushStringAnnotation(tag = "UPLOAD", annotation = "upload")
-                    withStyle(
-                        style = SpanStyle(
-                            color = CoachTheme.colors.brandPrimary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    ) {
-                        append("Upload from Gallery.")
+                if (state.capturedPhotoBytes == null && uiMode == UiMode.CAMERA) {
+                    val footerText = buildAnnotatedString {
+                        append("Having trouble? ")
+                        pushStringAnnotation(tag = "UPLOAD", annotation = "upload")
+                        withStyle(
+                            style = SpanStyle(
+                                color = CoachTheme.colors.brandPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        ) {
+                            append("Upload from Gallery.")
+                        }
+                        pop()
                     }
-                    pop()
-                }
 
-                androidx.compose.foundation.text.ClickableText(
-                    text = footerText,
-                    style = CoachTheme.typography.bodyMedium.copy(
-                        textAlign = TextAlign.Center,
-                        color = CoachTheme.colors.textSecondary
-                    ),
-                    onClick = { offset ->
-                        footerText.getStringAnnotations(tag = "UPLOAD", start = offset, end = offset)
-                            .firstOrNull()?.let {
-                                pickerLauncher.launch()
+                    androidx.compose.foundation.text.ClickableText(
+                        text = footerText,
+                        style = CoachTheme.typography.bodyMedium.copy(
+                            textAlign = TextAlign.Center,
+                            color = if (isLoading) CoachTheme.colors.textSecondary.copy(alpha = 0.5f) 
+                                    else CoachTheme.colors.textSecondary
+                        ),
+                        onClick = { offset ->
+                            if (!isLoading) {
+                                footerText.getStringAnnotations(tag = "UPLOAD", start = offset, end = offset)
+                                    .firstOrNull()?.let {
+                                        onIntent(SelfieCaptureContract.Intent.OnUploadFromGalleryClick)
+                                        pickerLauncher.launch()
+                                    }
                             }
-                    }
-                )
+                        }
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(CoachTheme.spacing.medium))
             }
         }
     }
+}
+
+private enum class UiMode {
+    CAMERA,
+    PREVIEW
 }

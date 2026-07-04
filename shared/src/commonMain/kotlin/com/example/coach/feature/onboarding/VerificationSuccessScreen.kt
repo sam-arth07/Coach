@@ -109,7 +109,7 @@ fun VerificationSuccessScreen(
                 verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
             ) {
                 CoachButton(
-                    text = "Continue to Dashboard",
+                    text = "Capture Selfie",
                     onClick = { onIntent(VerificationSuccessContract.Intent.OnContinueClick) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !state.isLoading,

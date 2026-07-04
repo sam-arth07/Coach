@@ -26,8 +26,10 @@ class SelfieCaptureViewModel : ViewModel() {
             SelfieCaptureContract.Intent.OnCaptureSelfieClick,
             SelfieCaptureContract.Intent.OnUploadFromGalleryClick -> {
                 // Launchers are handled at the UI layer (Composable)
-                // ViewModel just prepares state if needed
-                _state.update { it.copy(isLoading = true, error = null) }
+                // We don't set isLoading here to avoid getting stuck if the 
+                // library or system picker doesn't return properly.
+                // cameraState.isCapturing will handle the button state for camera.
+                _state.update { it.copy(error = null) }
             }
             is SelfieCaptureContract.Intent.OnImageCaptured -> {
                 processCapturedImage(intent.bytes)
