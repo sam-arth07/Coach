@@ -1,0 +1,73 @@
+package com.example.coach.feature.coachhome
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.coach.core.data.CoachProfileRepository
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * ViewModel for the Coach Home Screen implementing MVI.
+ */
+class CoachHomeViewModel(
+    private val profileRepository: CoachProfileRepository
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(CoachHomeContract.State())
+    val state = _state.asStateFlow()
+
+    private val _effect = MutableSharedFlow<CoachHomeContract.Effect>()
+    val effect = _effect.asSharedFlow()
+
+    init {
+        viewModelScope.launch {
+            profileRepository.profile.collect { profile ->
+                _state.update { it.copy(profile = profile, isLoading = false) }
+            }
+        }
+        // Nudge the coach toward completion on every visit to this screen.
+        // A fresh ViewModel is created per navigation entry, so this fires on
+        // each return to home. Wait for a subscriber before emitting —
+        // SharedFlow(replay = 0) drops emissions that happen before the
+        // screen's effect collector attaches.
+        viewModelScope.launch {
+            _effect.subscriptionCount.first { it > 0 }
+            val profile = profileRepository.profile.value
+            if (!profile.isComplete) {
+                _effect.emit(
+                    CoachHomeContract.Effect.ShowSnackbar(
+                        "Your profile is ${profile.completionPercent}% complete — finish it to reach more coachees"
+                    )
+                )
+            }
+        }
+    }
+
+    fun handleIntent(intent: CoachHomeContract.Intent) {
+        when (intent) {
+            is CoachHomeContract.Intent.OnChecklistItemClicked -> {
+                viewModelScope.launch {
+                    _effect.emit(CoachHomeContract.Effect.NavigateToEditProfile(intent.section))
+                }
+            }
+            CoachHomeContract.Intent.OnEditProfileClicked -> {
+                viewModelScope.launch {
+                    _effect.emit(CoachHomeContract.Effect.NavigateToEditProfile(null))
+                }
+            }
+            CoachHomeContract.Intent.OnGalleryClicked -> {
+                viewModelScope.launch {
+                    _effect.emit(CoachHomeContract.Effect.NavigateToGallery)
+                }
+            }
+            CoachHomeContract.Intent.Refresh -> {
+                // Profile is a StateFlow — always current; nothing to reload.
+            }
+        }
+    }
+}

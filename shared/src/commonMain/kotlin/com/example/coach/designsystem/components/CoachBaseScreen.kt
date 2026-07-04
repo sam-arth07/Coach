@@ -28,7 +28,11 @@ object CoachBaseScreen {
                     .fillMaxSize()
                     .background(CoachTheme.colors.backgroundMain)
             ) {
-                Column(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                ) {
                     topBar()
                     Box(modifier = Modifier.fillMaxSize()) {
                         content(PaddingValues(CoachTheme.spacing.medium))

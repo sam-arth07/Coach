@@ -18,5 +18,16 @@ sealed interface Routes: NavKey {
     @Serializable
     data object SelfieCapture: Routes
     @Serializable
-    data object Home: Routes
+    data object CoacheeHome: Routes
+    @Serializable
+    data object CoachHome: Routes
+    @Serializable
+    data class CoachList(val categoryId: String): Routes
+    @Serializable
+    data class CoachDetail(val coachId: String): Routes
+    // section is ProfileSection.name; kept as String so the route stays @Serializable-simple
+    @Serializable
+    data class EditCoachProfile(val section: String? = null): Routes
+    @Serializable
+    data object ComponentGallery: Routes
 }

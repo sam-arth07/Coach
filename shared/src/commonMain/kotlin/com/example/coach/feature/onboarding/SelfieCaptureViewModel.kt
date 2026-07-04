@@ -2,6 +2,8 @@ package com.example.coach.feature.onboarding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.session.UserRole
+import com.example.coach.core.session.UserSessionRepository
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -14,7 +16,9 @@ import kotlinx.coroutines.launch
 /**
  * ViewModel for the Selfie Capture Screen implementing MVI with Peekaboo integration.
  */
-class SelfieCaptureViewModel : ViewModel() {
+class SelfieCaptureViewModel(
+    private val session: UserSessionRepository
+) : ViewModel() {
 
     private val _state = MutableStateFlow(SelfieCaptureContract.State())
     val state = _state.asStateFlow()
@@ -81,7 +85,8 @@ class SelfieCaptureViewModel : ViewModel() {
             delay(1500)
 
             _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Selfie verified successfully!", CoachSnackbarType.Success))
-            _effect.emit(SelfieCaptureContract.Effect.CompleteOnboarding)
+            val role = session.activeRole.value ?: UserRole.COACHEE
+            _effect.emit(SelfieCaptureContract.Effect.CompleteOnboarding(role))
 
             // Keep the screen locked until the navigation effect above has been
             // consumed (emit suspends until collected); only then release the

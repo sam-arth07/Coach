@@ -9,8 +9,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import com.example.coach.core.model.ProfileSection
+import com.example.coach.core.session.UserRole
 import com.example.coach.di.appModule
-import com.example.coach.feature.home.ui.HomeScreen
+import com.example.coach.feature.coacheehome.CoachDetailContract
+import com.example.coach.feature.coacheehome.CoachDetailScreen
+import com.example.coach.feature.coacheehome.CoachDetailViewModel
+import com.example.coach.feature.coacheehome.CoachListContract
+import com.example.coach.feature.coacheehome.CoachListScreen
+import com.example.coach.feature.coacheehome.CoachListViewModel
+import com.example.coach.feature.coacheehome.CoacheeHomeContract
+import com.example.coach.feature.coacheehome.CoacheeHomeScreen
+import com.example.coach.feature.coacheehome.CoacheeHomeViewModel
+import com.example.coach.feature.coachhome.CoachHomeContract
+import com.example.coach.feature.coachhome.CoachHomeScreen
+import com.example.coach.feature.coachhome.CoachHomeViewModel
+import com.example.coach.feature.coachhome.EditCoachProfileContract
+import com.example.coach.feature.coachhome.EditCoachProfileScreen
+import com.example.coach.feature.coachhome.EditCoachProfileViewModel
+import com.example.coach.feature.gallery.ComponentGalleryScreen
 import com.example.coach.feature.onboarding.LandingContract
 import com.example.coach.feature.onboarding.LandingScreen
 import com.example.coach.feature.onboarding.LandingViewModel
@@ -79,7 +96,9 @@ fun App() {
                                         navViewModel.navigateTo(Routes.MobileVerification)
                                     }
                                     WelcomeContract.Effect.NavigateToGuestHome -> {
-                                        navViewModel.navigateTo(Routes.Home)
+                                        // Plain push (not resetTo) so back returns to Welcome,
+                                        // giving guests a natural path to sign up.
+                                        navViewModel.navigateTo(Routes.CoacheeHome)
                                     }
                                 }
                             }
@@ -170,10 +189,13 @@ fun App() {
                         LaunchedEffect(selfieViewModel) {
                             selfieViewModel.effect.collect { effect ->
                                 when (effect) {
-                                    SelfieCaptureContract.Effect.CompleteOnboarding -> {
-                                        // Onboarding finished — Home becomes the new root so
-                                        // back can't re-enter onboarding screens.
-                                        navViewModel.resetTo(Routes.Home)
+                                    is SelfieCaptureContract.Effect.CompleteOnboarding -> {
+                                        // Onboarding finished — the role-specific home becomes
+                                        // the new root so back can't re-enter onboarding screens.
+                                        navViewModel.resetTo(
+                                            if (effect.role == UserRole.COACH) Routes.CoachHome
+                                            else Routes.CoacheeHome
+                                        )
                                     }
                                     SelfieCaptureContract.Effect.NavigateBack -> {
                                         navViewModel.pop()
@@ -196,8 +218,152 @@ fun App() {
                             }
                         )
                     }
-                    entry<Routes.Home> {
-                        HomeScreen()
+                    entry<Routes.CoacheeHome> {
+                        val coacheeHomeViewModel: CoacheeHomeViewModel = koinViewModel()
+                        val state by coacheeHomeViewModel.state.collectAsState()
+
+                        LaunchedEffect(coacheeHomeViewModel) {
+                            coacheeHomeViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    is CoacheeHomeContract.Effect.NavigateToCoachList -> {
+                                        navViewModel.navigateTo(Routes.CoachList(effect.categoryId))
+                                    }
+                                    is CoacheeHomeContract.Effect.NavigateToCoachDetail -> {
+                                        navViewModel.navigateTo(Routes.CoachDetail(effect.coachId))
+                                    }
+                                    CoacheeHomeContract.Effect.NavigateToGallery -> {
+                                        navViewModel.navigateTo(Routes.ComponentGallery)
+                                    }
+                                }
+                            }
+                        }
+
+                        CoacheeHomeScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                coacheeHomeViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.CoachList> { key ->
+                        val coachListViewModel: CoachListViewModel = koinViewModel()
+                        val state by coachListViewModel.state.collectAsState()
+
+                        LaunchedEffect(key) {
+                            coachListViewModel.handleIntent(CoachListContract.Intent.Load(key.categoryId))
+                        }
+
+                        LaunchedEffect(coachListViewModel) {
+                            coachListViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    is CoachListContract.Effect.NavigateToCoachDetail -> {
+                                        navViewModel.navigateTo(Routes.CoachDetail(effect.coachId))
+                                    }
+                                    CoachListContract.Effect.NavigateBack -> {
+                                        navViewModel.pop()
+                                    }
+                                }
+                            }
+                        }
+
+                        CoachListScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                coachListViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.CoachDetail> { key ->
+                        val coachDetailViewModel: CoachDetailViewModel = koinViewModel()
+                        val state by coachDetailViewModel.state.collectAsState()
+
+                        LaunchedEffect(key) {
+                            coachDetailViewModel.handleIntent(CoachDetailContract.Intent.Load(key.coachId))
+                        }
+
+                        LaunchedEffect(coachDetailViewModel) {
+                            coachDetailViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    is CoachDetailContract.Effect.ShowSnackbar -> {
+                                        CoachSnackbarManager.show(effect.message, effect.type)
+                                    }
+                                    CoachDetailContract.Effect.NavigateBack -> {
+                                        navViewModel.pop()
+                                    }
+                                }
+                            }
+                        }
+
+                        CoachDetailScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                coachDetailViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.CoachHome> {
+                        val coachHomeViewModel: CoachHomeViewModel = koinViewModel()
+                        val state by coachHomeViewModel.state.collectAsState()
+
+                        LaunchedEffect(coachHomeViewModel) {
+                            coachHomeViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    is CoachHomeContract.Effect.NavigateToEditProfile -> {
+                                        navViewModel.navigateTo(
+                                            Routes.EditCoachProfile(effect.section?.name)
+                                        )
+                                    }
+                                    CoachHomeContract.Effect.NavigateToGallery -> {
+                                        navViewModel.navigateTo(Routes.ComponentGallery)
+                                    }
+                                    is CoachHomeContract.Effect.ShowSnackbar -> {
+                                        CoachSnackbarManager.show(effect.message, effect.type)
+                                    }
+                                }
+                            }
+                        }
+
+                        CoachHomeScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                coachHomeViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.EditCoachProfile> { key ->
+                        val editProfileViewModel: EditCoachProfileViewModel = koinViewModel()
+                        val state by editProfileViewModel.state.collectAsState()
+
+                        LaunchedEffect(key) {
+                            editProfileViewModel.handleIntent(
+                                EditCoachProfileContract.Intent.Load(
+                                    key.section?.let { ProfileSection.valueOf(it) }
+                                )
+                            )
+                        }
+
+                        LaunchedEffect(editProfileViewModel) {
+                            editProfileViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    EditCoachProfileContract.Effect.NavigateBack -> {
+                                        navViewModel.pop()
+                                    }
+                                    is EditCoachProfileContract.Effect.ShowSnackbar -> {
+                                        CoachSnackbarManager.show(effect.message, effect.type)
+                                    }
+                                }
+                            }
+                        }
+
+                        EditCoachProfileScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                editProfileViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.ComponentGallery> {
+                        ComponentGalleryScreen()
                     }
                 },
                 transitionSpec = { fadeIn() togetherWith fadeOut() }

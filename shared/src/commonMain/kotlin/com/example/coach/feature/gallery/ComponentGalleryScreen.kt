@@ -1,4 +1,4 @@
-package com.example.coach.feature.home.ui
+package com.example.coach.feature.gallery
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +30,7 @@ import com.example.coach.designsystem.theme.CoachTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen() {
+fun ComponentGalleryScreen() {
     // State management
     var textValue by remember { mutableStateOf("") }
     var passwordValue by remember { mutableStateOf("") }
