@@ -419,9 +419,7 @@ private fun CoachDetailContent(
 
         // ── ⑦ Sticky bottom bar — always visible, content scrolls behind it ──
         CoachStickyBottomBar(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
+            modifier = Modifier.align(Alignment.BottomCenter)
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(

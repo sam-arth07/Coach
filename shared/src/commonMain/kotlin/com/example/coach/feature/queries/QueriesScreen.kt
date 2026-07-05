@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,6 +50,7 @@ import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachCircularProgress
 import com.example.coach.designsystem.components.CoachDivider
+import com.example.coach.designsystem.components.CoachEmptyState
 import com.example.coach.designsystem.components.CoachModalBottomSheet
 import com.example.coach.designsystem.components.CoachShimmerBox
 import com.example.coach.designsystem.components.CoachTextField
@@ -87,7 +88,8 @@ fun QueriesScreen(
             Box(modifier = Modifier.weight(1f)) {
                 when {
                     state.isLoading -> ThreadShimmerList()
-                    state.threads.isEmpty() -> QueriesEmptyState(
+                    state.threads.isEmpty() -> CoachEmptyState(
+                        modifier = Modifier.fillMaxSize(),
                         icon = Lucide.MessageSquare,
                         title = "No queries yet",
                         message = if (state.isCoachView)
@@ -154,10 +156,13 @@ fun QueriesScreen(
 
                 CoachDivider()
 
-                // Messages area — bounded height so sheet doesn't overflow screen
+                // Messages area — weight(fill=false) yields space to the input row
+                // when the keyboard shrinks the window, instead of a fixed height
+                // that would push the input below the visible area.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .weight(1f, fill = false)
                         .heightIn(min = 200.dp, max = 450.dp)
                 ) {
                     if (state.isChatLoading) {
@@ -192,10 +197,12 @@ fun QueriesScreen(
 
                 CoachDivider()
 
-                // Input row: text field + circular send button
+                // Input row: text field + circular send button.
+                // imePadding keeps the field above the keyboard when typing.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .imePadding()
                         .padding(CoachTheme.spacing.small),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -493,9 +500,9 @@ private fun RatingDialog(
     )
 }
 
-// ── Local stand-ins for design-system components built in parallel ────────────
-// When CoachRatingStars and CoachEmptyState land in designsystem/components/,
-// remove these private implementations and add the import — call sites are unchanged.
+// ── Local stand-in for a design-system component built in parallel ────────────
+// Kept because the public CoachRatingStars takes a non-null rating; this variant
+// needs `rating: Double?` for the "no rating yet" dialog state.
 
 /**
  * Displays 1-5 star icons. In interactive mode tapping a star calls [onRatingChanged].
@@ -532,51 +539,6 @@ private fun QueriesRatingStars(
                 style = CoachTheme.typography.labelSmall,
                 color = CoachTheme.colors.textSecondary
             )
-        }
-    }
-}
-
-/**
- * Full-width centered empty state with icon, title, message, and optional action.
- * Mirrors the public API of the CoachEmptyState component built in parallel.
- */
-@Composable
-private fun QueriesEmptyState(
-    icon: ImageVector,
-    title: String,
-    message: String,
-    modifier: Modifier = Modifier,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(CoachTheme.spacing.large),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(56.dp),
-            tint = CoachTheme.colors.textDisabled
-        )
-        Spacer(Modifier.height(CoachTheme.spacing.medium))
-        Text(
-            text = title,
-            style = CoachTheme.typography.titleMedium,
-            color = CoachTheme.colors.textPrimary
-        )
-        Spacer(Modifier.height(CoachTheme.spacing.small))
-        Text(
-            text = message,
-            style = CoachTheme.typography.bodyMedium,
-            color = CoachTheme.colors.textSecondary
-        )
-        if (actionLabel != null && onAction != null) {
-            Spacer(Modifier.height(CoachTheme.spacing.medium))
-            CoachButton(text = actionLabel, onClick = onAction)
         }
     }
 }

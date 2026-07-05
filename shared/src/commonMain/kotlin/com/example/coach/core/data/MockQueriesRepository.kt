@@ -87,6 +87,22 @@ class MockQueriesRepository : QueriesRepository {
     ): QueryThread {
         delay(400)
         val createdAt = Clock.System.now().toEpochMilliseconds()
+
+        // Idempotent per (coachId, coacheeName): re-sending interest to the same
+        // coach appends to the existing conversation instead of forking a thread.
+        val existing = _threads.value.firstOrNull {
+            it.coachId == coachId && it.coacheeName == coacheeName
+        }
+        if (existing != null) {
+            messagesByThread.getOrPut(existing.id) { mutableListOf() }.add(
+                QueryMessage("m${nextId++}", existing.id, senderIsCoach = false, text = firstMessage, sentAtEpochMs = createdAt)
+            )
+            val updated = existing.copy(lastMessagePreview = firstMessage, lastMessageAtEpochMs = createdAt)
+            _threads.value = _threads.value.map { if (it.id == existing.id) updated else it }
+            refreshViews()
+            return updated
+        }
+
         val thread = QueryThread(
             id = "t${nextId++}",
             coachId = coachId,

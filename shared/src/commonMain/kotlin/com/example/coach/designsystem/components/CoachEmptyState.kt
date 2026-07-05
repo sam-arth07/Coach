@@ -20,6 +20,8 @@ import com.example.coach.designsystem.theme.CoachTheme
  * A centered empty-state layout with an icon, title, message, and an optional action.
  *
  * Use inside a [Box] or [Column] whenever a list or content area has no data to display.
+ * Pass `Modifier.fillMaxSize()` so the content is vertically centered in the viewport —
+ * without it the column wraps its content and sits at the top, which looks broken.
  * When [actionLabel] is provided alongside [onAction], a [CoachButton] is rendered below
  * the message.
  *

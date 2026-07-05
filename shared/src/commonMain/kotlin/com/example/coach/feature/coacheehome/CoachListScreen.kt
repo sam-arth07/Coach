@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -96,6 +95,7 @@ fun CoachListScreen(
                     if (state.filters.activeCount > 0) {
                         // Filters are active — give the user a way to clear them
                         CoachEmptyState(
+                            modifier = Modifier.fillMaxSize(),
                             icon = Lucide.SearchX,
                             title = "No coaches match your filters",
                             message = "Try removing some filters to see more coaches.",
@@ -107,7 +107,20 @@ fun CoachListScreen(
                             }
                         )
                     } else {
-                        DefaultEmptyState(categoryName = state.categoryName)
+                        // No coaches in this category at all — send the user back to
+                        // the category grid to explore other options.
+                        CoachEmptyState(
+                            modifier = Modifier.fillMaxSize(),
+                            icon = Lucide.SearchX,
+                            title = "No coaches here yet",
+                            message = if (state.categoryName.isBlank()) {
+                                "Check back soon — new coaches join every week."
+                            } else {
+                                "No ${state.categoryName} coaches here yet. Check back soon!"
+                            },
+                            actionLabel = "Explore other categories",
+                            onAction = { onIntent(CoachListContract.Intent.OnBackClicked) }
+                        )
                     }
                 }
 
@@ -180,39 +193,5 @@ private fun ListFilterChipRow(
                 onClick = openSheet
             )
         }
-    }
-}
-
-@Composable
-private fun DefaultEmptyState(categoryName: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(CoachTheme.spacing.large),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(
-            imageVector = Lucide.SearchX,
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
-            tint = CoachTheme.colors.textSecondary
-        )
-        Spacer(Modifier.height(CoachTheme.spacing.medium))
-        Text(
-            text = "No coaches here yet",
-            style = CoachTheme.typography.titleMedium,
-            color = CoachTheme.colors.textPrimary
-        )
-        Spacer(Modifier.height(CoachTheme.spacing.small))
-        Text(
-            text = if (categoryName.isBlank()) {
-                "Check back soon — new coaches join every week."
-            } else {
-                "No $categoryName coaches here yet. Check back soon!"
-            },
-            style = CoachTheme.typography.bodyMedium,
-            color = CoachTheme.colors.textSecondary
-        )
     }
 }

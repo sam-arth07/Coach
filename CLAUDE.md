@@ -39,6 +39,12 @@ Each screen under `shared/src/commonMain/kotlin/com/example/coach/feature/` is t
 
 Navigation uses Navigation3 (`NavDisplay` + `entryProvider`). `navigation/NavViewModel.kt` owns the back stack as a plain `List<Routes>`; `navigation/Routes.kt` is a `@Serializable` sealed interface of `NavKey`s. There is no navigation logic inside feature ViewModels — they emit `Effect`s, and `App.kt` collects those effects in a `LaunchedEffect` per entry and translates them into `navViewModel.navigateTo(...)` calls or `CoachSnackbarManager.showMessage(...)`.
 
+**Back-stack hygiene (mandatory when wiring navigation):** when leaving a one-shot screen — a submitted form, an OTP/verification step, a confirmation screen — it must NOT remain on the back stack (back would re-enter it and allow duplicate submission). Pick the right primitive in `NavViewModel`:
+- `navigateTo(route)` — plain push; only for screens the user should return to (lists, detail pages).
+- `replaceTop(route)` — leaving a completed one-shot screen (e.g. SendInterest → Queries).
+- `navigateTo(route, popUpTo = X)` — completing a multi-step chain; trims intermediate steps back to X (e.g. VerifyOtp → VerificationSuccess pops to Welcome).
+- `resetTo(route)` — flow boundary; new root (e.g. onboarding → home).
+
 Adding a screen requires touching four places:
 1. Add the route to `navigation/Routes.kt`
 2. Create Contract/ViewModel/Screen in a `feature/` package

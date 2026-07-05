@@ -60,6 +60,11 @@ class CoachHomeViewModel(
                     _effect.emit(CoachHomeContract.Effect.NavigateToEditProfile(null))
                 }
             }
+            CoachHomeContract.Intent.OnQueriesClicked -> {
+                viewModelScope.launch {
+                    _effect.emit(CoachHomeContract.Effect.NavigateToQueries)
+                }
+            }
             CoachHomeContract.Intent.OnGalleryClicked -> {
                 viewModelScope.launch {
                     _effect.emit(CoachHomeContract.Effect.NavigateToGallery)

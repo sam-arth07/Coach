@@ -136,32 +136,22 @@ fun SelfieCaptureScreen(
         ) {
             Spacer(modifier = Modifier.height(CoachTheme.spacing.huge))
 
-            // Header Section
-            CoachShimmerBox(
-                isLoading = isLoading,
-                modifier = Modifier.fillMaxWidth(0.6f).height(32.dp)
-            ) {
-                Text(
-                    text = state.title,
-                    style = CoachTheme.typography.headlineMedium,
-                    color = CoachTheme.colors.textPrimary,
-                    textAlign = TextAlign.Center
-                )
-            }
+            // Header Section — loading is handled by CoachBaseScreen's overlay.
+            Text(
+                text = state.title,
+                style = CoachTheme.typography.headlineMedium,
+                color = CoachTheme.colors.textPrimary,
+                textAlign = TextAlign.Center
+            )
 
             Spacer(modifier = Modifier.height(CoachTheme.spacing.small))
 
-            CoachShimmerBox(
-                isLoading = isLoading,
-                modifier = Modifier.fillMaxWidth(0.8f).height(48.dp)
-            ) {
-                Text(
-                    text = state.subtitle,
-                    style = CoachTheme.typography.bodyLarge,
-                    color = CoachTheme.colors.textSecondary,
-                    textAlign = TextAlign.Center
-                )
-            }
+            Text(
+                text = state.subtitle,
+                style = CoachTheme.typography.bodyLarge,
+                color = CoachTheme.colors.textSecondary,
+                textAlign = TextAlign.Center
+            )
 
             Spacer(modifier = Modifier.weight(1f))
 

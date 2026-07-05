@@ -149,7 +149,12 @@ fun App() {
                             verifyOtpViewModel.effect.collect { effect ->
                                 when (effect) {
                                     VerifyOtpContract.Effect.MapsToVerificationSuccess -> {
-                                        navViewModel.navigateTo(Routes.VerificationSuccess)
+                                        // Trim the completed verification steps right away so
+                                        // back from Success can't re-enter the OTP/number forms.
+                                        navViewModel.navigateTo(
+                                            Routes.VerificationSuccess,
+                                            popUpTo = Routes.Welcome
+                                        )
                                     }
                                     is VerifyOtpContract.Effect.ShowSnackbar -> {
                                         CoachSnackbarManager.show(effect.message, effect.type)
@@ -328,6 +333,9 @@ fun App() {
                                             Routes.EditCoachProfile(effect.section?.name)
                                         )
                                     }
+                                    CoachHomeContract.Effect.NavigateToQueries -> {
+                                        navViewModel.navigateTo(Routes.Queries)
+                                    }
                                     CoachHomeContract.Effect.NavigateToGallery -> {
                                         navViewModel.navigateTo(Routes.ComponentGallery)
                                     }
@@ -395,7 +403,9 @@ fun App() {
                                         navViewModel.pop()
                                     }
                                     SendInterestContract.Effect.NavigateToQueries -> {
-                                        navViewModel.navigateTo(Routes.Queries)
+                                        // Replace, don't push: the submitted form must not be
+                                        // reachable via back (re-submit -> duplicate query).
+                                        navViewModel.replaceTop(Routes.Queries)
                                     }
                                 }
                             }

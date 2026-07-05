@@ -30,6 +30,15 @@ class NavViewModel: ViewModel() {
         backStack = listOf(route)
     }
 
+    /**
+     * Replaces the current top with [route]. Use when leaving a one-shot screen
+     * (submitted form, confirmation step) that must not be reachable via back —
+     * e.g. SendInterest -> Queries, so back can't re-submit the form.
+     */
+    fun replaceTop(route: Routes) {
+        backStack = backStack.dropLast(1) + route
+    }
+
     fun pop() {
         if(backStack.size > 1) backStack = backStack.dropLast(1)
     }

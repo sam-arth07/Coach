@@ -97,6 +97,10 @@ class SendInterestViewModel(
                     message = s.message,
                     consent = s.consentGiven
                 )
+                // Reset before navigating — the ViewModel instance can be reused on the
+                // next visit (Activity-scoped fallback), so a stuck isSubmitting keeps
+                // the button loading and a stale draft leaks into the next submission.
+                _state.update { it.copy(isSubmitting = false, message = "") }
                 _effect.emit(
                     SendInterestContract.Effect.ShowSnackbar(
                         message = "Interest sent to ${s.coachName}!",
