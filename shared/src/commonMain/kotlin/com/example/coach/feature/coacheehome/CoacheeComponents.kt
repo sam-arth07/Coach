@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,6 +36,7 @@ import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
+import com.example.coach.designsystem.components.CoachRatingStars
 import com.example.coach.designsystem.theme.CoachTheme
 
 fun categoryIcon(categoryId: String): ImageVector = when (categoryId) {
@@ -140,11 +142,18 @@ fun CoachListItem(
                 }
             }
             Spacer(Modifier.width(CoachTheme.spacing.small))
-            Text(
-                text = "₹${coach.pricePerSession}/session",
-                style = CoachTheme.typography.labelMedium,
-                color = CoachTheme.colors.brandPrimary
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "₹${coach.pricePerSession}/session",
+                    style = CoachTheme.typography.labelMedium,
+                    color = CoachTheme.colors.brandPrimary
+                )
+                Spacer(Modifier.height(CoachTheme.spacing.extraSmall))
+                CoachRatingStars(
+                    rating = coach.rating,
+                    ratingCount = coach.ratingCount
+                )
+            }
         }
     }
 }

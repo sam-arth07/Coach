@@ -1,11 +1,15 @@
 package com.example.coach.core.model
 
+import kotlinx.datetime.DayOfWeek
+
 enum class ProfileSection {
     BIO,
     CATEGORIES,
     EXPERIENCE,
     PRICING,
-    AVAILABILITY
+    AVAILABILITY,
+    PACKAGES,
+    SESSION_DAYS
 }
 
 data class ChecklistItem(
@@ -25,7 +29,11 @@ data class CoachProfile(
     val categoryIds: List<String> = emptyList(),
     val experienceYears: Int? = null,
     val pricePerSession: Int? = null,
-    val availabilitySet: Boolean = false
+    val availabilitySet: Boolean = false,
+    val packages: List<SessionPackage> = emptyList(),
+    val sessionDays: List<DayOfWeek> = emptyList(),
+    val audienceTypes: List<AudienceType> = emptyList(),
+    val batchTypes: List<BatchType> = emptyList()
 ) {
     fun checklist(): List<ChecklistItem> = listOf(
         ChecklistItem(section = null, label = "Profile photo", done = photoDone),
@@ -33,7 +41,9 @@ data class CoachProfile(
         ChecklistItem(ProfileSection.CATEGORIES, "Pick what you teach", categoryIds.isNotEmpty()),
         ChecklistItem(ProfileSection.EXPERIENCE, "Add your experience", experienceYears != null),
         ChecklistItem(ProfileSection.PRICING, "Set your price per session", pricePerSession != null),
-        ChecklistItem(ProfileSection.AVAILABILITY, "Set your availability", availabilitySet)
+        ChecklistItem(ProfileSection.AVAILABILITY, "Set your availability", availabilitySet),
+        ChecklistItem(ProfileSection.PACKAGES, "Set your packages", packages.isNotEmpty()),
+        ChecklistItem(ProfileSection.SESSION_DAYS, "Pick your session days", sessionDays.isNotEmpty())
     )
 
     val completionPercent: Int

@@ -9,6 +9,7 @@ import com.example.coach.core.model.Coach
  */
 interface CoachRepository {
     suspend fun getCategories(): List<Category>
+    suspend fun getAllCoaches(): List<Coach>
     suspend fun getFeaturedCoaches(): List<Coach>
     suspend fun getCoachesByCategory(categoryId: String): List<Coach>
     suspend fun getCoachById(id: String): Coach?

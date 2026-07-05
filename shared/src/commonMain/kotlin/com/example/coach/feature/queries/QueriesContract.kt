@@ -1,0 +1,51 @@
+package com.example.coach.feature.queries
+
+import com.example.coach.core.model.QueryMessage
+import com.example.coach.core.model.QueryThread
+import com.example.coach.designsystem.components.CoachSnackbarType
+
+/**
+ * MVI contract for the Queries inbox screen, which serves both coach and coachee roles.
+ * The same screen adapts based on [State.isCoachView]: coaches see inbound threads,
+ * coachees see threads they initiated plus a "Rate Now" option in the chat sheet.
+ */
+interface QueriesContract {
+
+    data class State(
+        val isCoachView: Boolean = false,
+        val threads: List<QueryThread> = emptyList(),
+        val isLoading: Boolean = true,
+        val selectedThread: QueryThread? = null,
+        val messages: List<QueryMessage> = emptyList(),
+        val isChatLoading: Boolean = false,
+        val draftMessage: String = "",
+        val isSending: Boolean = false,
+        val isRatingDialogOpen: Boolean = false,
+        val ratingValue: Int = 0,
+        val ratingComment: String = "",
+        val isSubmittingRating: Boolean = false
+    )
+
+    sealed interface Intent {
+        data object Load : Intent
+        data class OnThreadClicked(val thread: QueryThread) : Intent
+        data object OnChatDismissed : Intent
+        data class OnDraftChanged(val text: String) : Intent
+        data object OnSendClicked : Intent
+        data object OnRateNowClicked : Intent
+        data class OnRatingChanged(val rating: Int) : Intent
+        data class OnRatingCommentChanged(val comment: String) : Intent
+        data object OnRatingSubmitted : Intent
+        data object OnRatingDialogDismissed : Intent
+        data object OnBackClicked : Intent
+    }
+
+    sealed interface Effect {
+        data class ShowSnackbar(
+            val message: String,
+            val type: CoachSnackbarType = CoachSnackbarType.Info
+        ) : Effect
+
+        data object NavigateBack : Effect
+    }
+}

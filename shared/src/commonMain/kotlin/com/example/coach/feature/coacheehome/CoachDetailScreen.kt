@@ -1,147 +1,583 @@
 package com.example.coach.feature.coacheehome
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowLeft
-import com.composables.icons.lucide.BadgeCheck
+import com.composables.icons.lucide.BookOpen
+import com.composables.icons.lucide.Calendar
+import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.IndianRupee
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.MapPin
+import com.composables.icons.lucide.Share2
+import com.composables.icons.lucide.Users
+import com.example.coach.core.model.AudienceType
+import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.Coach
-import com.example.coach.designsystem.components.CoachBaseScreen
+import com.example.coach.core.model.Review
 import com.example.coach.designsystem.components.CoachButton
+import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachDivider
+import com.example.coach.designsystem.components.CoachErrorScreen
+import com.example.coach.designsystem.components.CoachModalBottomSheet
+import com.example.coach.designsystem.components.CoachPagerDots
+import com.example.coach.designsystem.components.CoachRatingStars
+import com.example.coach.designsystem.components.CoachSnackbar
+import com.example.coach.designsystem.components.CoachSnackbarManager
+import com.example.coach.designsystem.components.CoachStickyBottomBar
 import com.example.coach.designsystem.theme.CoachTheme
+import com.example.coach.rememberShareText
+import kotlinx.datetime.DayOfWeek
+
+// ── Display helpers ──────────────────────────────────────────────────────────
+
+private fun DayOfWeek.displayName(): String =
+    name.lowercase().replaceFirstChar { it.uppercase() }
+
+private fun AudienceType.displayName(): String = when (this) {
+    AudienceType.ADULTS -> "Adults"
+    AudienceType.KIDS -> "Kids"
+}
+
+private fun BatchType.displayName(): String = when (this) {
+    BatchType.ONE_ON_ONE -> "1-on-1 Classes"
+    BatchType.GROUP -> "Group Classes"
+    BatchType.ONLINE -> "Online Classes"
+}
+
+// Gradient pairs for hero pages (no image-loading library in project).
+// Indexed by (pageIndex % heroGradients.size) to cycle without crashing.
+private val heroGradients: List<Pair<Color, Color>> = listOf(
+    Pair(Color(0xFF667EEA), Color(0xFF764BA2)),
+    Pair(Color(0xFFF093FB), Color(0xFFF5576C)),
+    Pair(Color(0xFF4FACFE), Color(0xFF00F2FE)),
+    Pair(Color(0xFF43E97B), Color(0xFF38F9D7)),
+    Pair(Color(0xFFFA709A), Color(0xFFFEE140)),
+)
+
+// ── Public screen entry-point ─────────────────────────────────────────────────
 
 @Composable
 fun CoachDetailScreen(
     state: CoachDetailContract.State,
     onIntent: (CoachDetailContract.Intent) -> Unit
 ) {
-    CoachBaseScreen(
-        isLoading = state.isLoading,
-        error = state.error,
-        onRetry = { onIntent(CoachDetailContract.Intent.Refresh) },
-        topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = CoachTheme.spacing.small, vertical = CoachTheme.spacing.small),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = { onIntent(CoachDetailContract.Intent.OnBackClicked) }) {
-                    Icon(
-                        imageVector = Lucide.ArrowLeft,
-                        contentDescription = "Back",
-                        tint = CoachTheme.colors.textPrimary
+    CoachTheme {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(CoachTheme.colors.backgroundMain)
+        ) {
+            when {
+                state.isLoading && state.coach == null -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = CoachTheme.colors.brandPrimary)
+                    }
+                }
+                state.error != null && state.coach == null -> {
+                    CoachErrorScreen(
+                        message = state.error,
+                        onRetry = { onIntent(CoachDetailContract.Intent.Refresh) }
+                    )
+                }
+                state.coach != null -> {
+                    CoachDetailContent(
+                        state = state,
+                        coach = state.coach!!, // null-checked by the when branch above
+                        onIntent = onIntent
                     )
                 }
             }
-        }
-    ) { padding ->
-        val coach = state.coach ?: return@CoachBaseScreen
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            Column(
+
+            // Global snackbar — always on top, matches CoachBaseScreen placement.
+            CoachSnackbar(
+                hostState = CoachSnackbarManager.hostState,
                 modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                InitialsAvatar(name = coach.name, size = 88.dp)
-                Spacer(Modifier.height(CoachTheme.spacing.medium))
-                Text(
-                    text = coach.name,
-                    style = CoachTheme.typography.titleLarge,
-                    color = CoachTheme.colors.textPrimary
-                )
-                coach.subcategory?.let {
-                    Text(
-                        text = it,
-                        style = CoachTheme.typography.bodyMedium,
-                        color = CoachTheme.colors.textSecondary
-                    )
-                }
-
-                Spacer(Modifier.height(CoachTheme.spacing.medium))
-
-                Row(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
-                    state.categoryNames.forEach { name -> CategoryChip(name) }
-                }
-
-                Spacer(Modifier.height(CoachTheme.spacing.large))
-
-                InfoRow(
-                    icon = Lucide.BadgeCheck,
-                    label = "Experience",
-                    value = "${coach.experienceYears} years"
-                )
-                CoachDivider(modifier = Modifier.padding(vertical = CoachTheme.spacing.small))
-                InfoRow(
-                    icon = Lucide.IndianRupee,
-                    label = "Price",
-                    value = "₹${coach.pricePerSession} per session"
-                )
-                CoachDivider(modifier = Modifier.padding(vertical = CoachTheme.spacing.small))
-                InfoRow(
-                    icon = deliveryModeIcon(coach.deliveryMode),
-                    label = "Sessions",
-                    value = deliveryModeLabel(coach.deliveryMode)
-                )
-
-                Spacer(Modifier.height(CoachTheme.spacing.large))
-
-                AboutSection(coach = coach)
-
-                Spacer(Modifier.height(CoachTheme.spacing.large))
-            }
-
-            CoachButton(
-                text = "Request session",
-                onClick = { onIntent(CoachDetailContract.Intent.OnRequestSessionClicked) },
-                loading = state.isRequesting,
-                modifier = Modifier.fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = CoachTheme.spacing.medium)
             )
         }
     }
 }
 
+// ── Main content (only rendered when coach is non-null) ───────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CategoryChip(name: String) {
-    Text(
-        text = name,
-        style = CoachTheme.typography.labelSmall,
-        color = CoachTheme.colors.brandPrimary,
-        modifier = Modifier
-            .clip(CoachTheme.shapes.medium)
-            .background(CoachTheme.colors.brandPrimary.copy(alpha = 0.12f))
-            .padding(horizontal = CoachTheme.spacing.medium, vertical = CoachTheme.spacing.extraSmall)
-    )
+private fun CoachDetailContent(
+    state: CoachDetailContract.State,
+    coach: Coach,
+    onIntent: (CoachDetailContract.Intent) -> Unit
+) {
+    val pagerPageCount = maxOf(1, coach.photoGallery.size)
+    val pagerState = rememberPagerState(initialPage = state.heroPage) { pagerPageCount }
+    val shareText = rememberShareText()
+    val clipboardManager = LocalClipboardManager.current
+
+    // Report pager page changes → VM so state stays the source of truth.
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }.collect { page ->
+            onIntent(CoachDetailContract.Intent.OnHeroPageChanged(page))
+        }
+    }
+    // Sync VM heroPage → pager (guards against external programmatic navigation).
+    LaunchedEffect(state.heroPage) {
+        if (pagerState.currentPage != state.heroPage) {
+            pagerState.animateScrollToPage(state.heroPage)
+        }
+    }
+
+    val sp = CoachTheme.spacing
+
+    Box(modifier = Modifier.fillMaxSize()) {
+
+        // ── Scrollable body ──────────────────────────────────────────────────
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 96.dp) // reserve height for sticky bar
+        ) {
+            // ① Hero: HorizontalPager — gradient + avatar per page
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp)
+            ) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize()
+                ) { page ->
+                    val (startColor, endColor) = heroGradients[page % heroGradients.size]
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Brush.verticalGradient(listOf(startColor, endColor))),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        InitialsAvatar(name = coach.name, size = 96.dp)
+                    }
+                }
+
+                // Circular overlay buttons — back (top-left) and share (top-right)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(horizontal = sp.medium, vertical = sp.small),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularOverlayIconButton(
+                        icon = Lucide.ArrowLeft,
+                        contentDescription = "Back",
+                        onClick = { onIntent(CoachDetailContract.Intent.OnBackClicked) }
+                    )
+                    CircularOverlayIconButton(
+                        icon = Lucide.Share2,
+                        contentDescription = "Share",
+                        onClick = { onIntent(CoachDetailContract.Intent.OnShareClicked) }
+                    )
+                }
+
+                // Page dots — only rendered when there are multiple pages
+                if (pagerPageCount > 1) {
+                    CoachPagerDots(
+                        pageCount = pagerPageCount,
+                        currentPage = pagerState.currentPage,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = sp.medium)
+                    )
+                }
+            }
+
+            // ② Profile card — visually overlaps the hero's bottom by 32dp.
+            //   The Box with offset(y = -32.dp) shifts the card up visually while
+            //   leaving its layout footprint at y=300dp. The 32dp visual gap between
+            //   card bottom and the first section card is intentional Playo-style spacing.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(y = (-32).dp)
+                    .padding(horizontal = sp.medium)
+            ) {
+                // padding(top=20.dp) leaves vertical room above the card surface for the pill.
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 20.dp),
+                    shape = CoachTheme.shapes.extraLarge,
+                    color = CoachTheme.colors.surfacePrimary,
+                    shadowElevation = 6.dp
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(sp.large),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(sp.small)
+                    ) {
+                        InitialsAvatar(name = coach.name, size = 72.dp)
+                        Text(
+                            text = coach.name,
+                            style = CoachTheme.typography.titleLarge,
+                            color = CoachTheme.colors.textPrimary
+                        )
+                        // Bio excerpt (max 2 lines); full bio is in the About section below.
+                        Text(
+                            text = coach.bio,
+                            style = CoachTheme.typography.bodyLarge,
+                            color = CoachTheme.colors.textSecondary,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        // Rating stars — always visible; rating=0.0 when null (component shows "--").
+                        CoachRatingStars(
+                            rating = coach.rating ?: 0.0,
+                            ratingCount = coach.ratingCount,
+                            interactive = false,
+                            onRatingChanged = {}
+                        )
+                        CoachDivider(
+                            modifier = Modifier.padding(vertical = sp.extraSmall)
+                        )
+                        Text(
+                            text = coach.subcategory
+                                ?: state.categoryNames.firstOrNull()
+                                ?: "Coach",
+                            style = CoachTheme.typography.bodyMedium,
+                            color = CoachTheme.colors.textSecondary
+                        )
+                    }
+                }
+
+                // Social-proof pill floats above the card's top edge.
+                if (coach.interestedCount > 0) {
+                    InterestPill(
+                        count = coach.interestedCount,
+                        modifier = Modifier.align(Alignment.TopCenter)
+                    )
+                }
+            }
+
+            // ③ About {name}
+            SectionCard(
+                title = "About ${coach.name}",
+                modifier = Modifier.padding(horizontal = sp.medium)
+            ) {
+                Text(
+                    text = coach.bio,
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary
+                )
+            }
+
+            Spacer(Modifier.height(sp.medium))
+
+            // ④ About the Sessions
+            val sessionRows: List<Pair<ImageVector, String>> = buildList {
+                if (coach.sessionDays.isNotEmpty()) {
+                    add(
+                        Lucide.Calendar to
+                            coach.sessionDays.joinToString(", ") { it.displayName() }
+                    )
+                }
+                if (coach.audienceTypes.isNotEmpty()) {
+                    add(
+                        Lucide.Users to
+                            coach.audienceTypes.joinToString(", ") { it.displayName() }
+                    )
+                }
+                if (coach.batchTypes.isNotEmpty()) {
+                    add(
+                        Lucide.BookOpen to
+                            coach.batchTypes.joinToString(", ") { it.displayName() }
+                    )
+                }
+                add(Lucide.MapPin to coach.location)
+            }
+
+            SectionCard(
+                title = "📖 About the Sessions",
+                modifier = Modifier.padding(horizontal = sp.medium)
+            ) {
+                sessionRows.forEachIndexed { index, (icon, value) ->
+                    if (index > 0) {
+                        CoachDivider(modifier = Modifier.padding(vertical = sp.small))
+                    }
+                    DetailInfoRow(icon = icon, value = value)
+                }
+            }
+
+            Spacer(Modifier.height(sp.medium))
+
+            // ⑤ Fee & Packages
+            SectionCard(
+                title = "Fee & Packages",
+                modifier = Modifier.padding(horizontal = sp.medium)
+            ) {
+                if (coach.packages.isEmpty()) {
+                    DetailInfoRow(
+                        icon = Lucide.IndianRupee,
+                        value = "₹${coach.pricePerSession} per session"
+                    )
+                } else {
+                    coach.packages.forEachIndexed { index, pkg ->
+                        if (index > 0) {
+                            CoachDivider(modifier = Modifier.padding(vertical = sp.small))
+                        }
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(sp.extraSmall)
+                        ) {
+                            Text(
+                                text = pkg.name,
+                                style = CoachTheme.typography.titleMedium,
+                                color = CoachTheme.colors.textPrimary
+                            )
+                            Text(
+                                text = "₹${pkg.hourlyPrice} Per Hour  ·  ₹${pkg.monthlyPrice} Monthly",
+                                style = CoachTheme.typography.bodyMedium,
+                                color = CoachTheme.colors.textSecondary
+                            )
+                            pkg.note?.let { note ->
+                                Text(
+                                    text = note,
+                                    style = CoachTheme.typography.labelSmall,
+                                    color = CoachTheme.colors.textSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(sp.medium))
+
+            // ⑥ Reviews (only when non-empty)
+            if (state.reviews.isNotEmpty()) {
+                SectionCard(
+                    title = "Reviews",
+                    modifier = Modifier.padding(horizontal = sp.medium)
+                ) {
+                    state.reviews.forEachIndexed { index, review ->
+                        if (index > 0) {
+                            CoachDivider(modifier = Modifier.padding(vertical = sp.small))
+                        }
+                        ReviewRow(review = review)
+                    }
+                }
+                Spacer(Modifier.height(sp.medium))
+            }
+        }
+
+        // ── ⑦ Sticky bottom bar — always visible, content scrolls behind it ──
+        CoachStickyBottomBar(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = coach.subcategory ?: "Coaching",
+                    style = CoachTheme.typography.labelMedium,
+                    color = CoachTheme.colors.textSecondary
+                )
+                CoachButton(
+                    text = "Add Note",
+                    onClick = { onIntent(CoachDetailContract.Intent.OnAddNoteClicked) },
+                    variant = CoachButtonVariant.Text,
+                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)
+                )
+            }
+            Spacer(Modifier.width(sp.medium))
+            CoachButton(
+                text = "Instant Connect",
+                onClick = { onIntent(CoachDetailContract.Intent.OnSendInterestClicked) },
+                modifier = Modifier.weight(1.5f)
+            )
+        }
+
+        // ── ⑧ Share sheet ────────────────────────────────────────────────────
+        if (state.isShareSheetOpen) {
+            CoachModalBottomSheet(
+                onDismissRequest = { onIntent(CoachDetailContract.Intent.OnShareSheetDismissed) }
+            ) {
+                // ColumnScope — direct children form a vertical list inside the sheet.
+                Text(
+                    text = "Share",
+                    style = CoachTheme.typography.titleLarge,
+                    color = CoachTheme.colors.textPrimary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = sp.small)
+                )
+                Spacer(Modifier.height(sp.large))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = sp.large),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    ShareOptionButton(
+                        icon = Lucide.Copy,
+                        label = "Copy Link",
+                        onClick = {
+                            clipboardManager.setText(
+                                AnnotatedString("coachapp://coach/${coach.id}")
+                            )
+                            onIntent(CoachDetailContract.Intent.OnCopyLinkClicked)
+                        }
+                    )
+                    ShareOptionButton(
+                        icon = Lucide.Share2,
+                        label = "Share",
+                        onClick = {
+                            shareText("coachapp://coach/${coach.id}")
+                            onIntent(CoachDetailContract.Intent.OnShareExternalClicked)
+                        }
+                    )
+                }
+                Spacer(Modifier.height(sp.extraLarge))
+            }
+        }
+    }
 }
 
+// ── Private composable helpers ────────────────────────────────────────────────
+
+/** Semi-transparent circular icon button overlaid on the hero image. */
 @Composable
-private fun InfoRow(icon: ImageVector, label: String, value: String) {
+private fun CircularOverlayIconButton(
+    icon: ImageVector,
+    contentDescription: String?,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.size(40.dp),
+        shape = CircleShape,
+        color = Color.Black.copy(alpha = 0.35f)
+    ) {
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+/** Success-tinted pill showing social proof ("N People Interested"). */
+@Composable
+private fun InterestPill(count: Int, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = CoachTheme.shapes.pill,
+        color = CoachTheme.colors.feedbackSuccess.copy(alpha = 0.12f)
+    ) {
+        Text(
+            text = "$count People Interested",
+            style = CoachTheme.typography.labelSmall,
+            color = CoachTheme.colors.feedbackSuccess,
+            modifier = Modifier.padding(
+                horizontal = CoachTheme.spacing.medium,
+                vertical = CoachTheme.spacing.extraSmall
+            )
+        )
+    }
+}
+
+/**
+ * Rounded-extraLarge card with a [CoachTheme.typography.titleLarge] section title
+ * and a generic content slot.
+ */
+@Composable
+private fun SectionCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = CoachTheme.shapes.extraLarge,
+        color = CoachTheme.colors.surfacePrimary,
+        shadowElevation = 2.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(CoachTheme.spacing.large),
+            verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
+        ) {
+            Text(
+                text = title,
+                style = CoachTheme.typography.titleLarge,
+                color = CoachTheme.colors.textPrimary
+            )
+            content()
+        }
+    }
+}
+
+/** Icon + text row used inside session/fee section cards. */
+@Composable
+private fun DetailInfoRow(icon: ImageVector, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
     ) {
         Icon(
             imageVector = icon,
@@ -149,33 +585,77 @@ private fun InfoRow(icon: ImageVector, label: String, value: String) {
             modifier = Modifier.size(20.dp),
             tint = CoachTheme.colors.brandPrimary
         )
-        Spacer(Modifier.width(CoachTheme.spacing.medium))
-        Text(
-            text = label,
-            style = CoachTheme.typography.bodyMedium,
-            color = CoachTheme.colors.textSecondary,
-            modifier = Modifier.weight(1f)
-        )
         Text(
             text = value,
             style = CoachTheme.typography.bodyMedium,
-            color = CoachTheme.colors.textPrimary
+            color = CoachTheme.colors.textPrimary,
+            modifier = Modifier.weight(1f)
         )
     }
 }
 
+/** Single review row: name + non-interactive stars + comment. */
 @Composable
-private fun AboutSection(coach: Coach) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+private fun ReviewRow(review: Review) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = review.coacheeName,
+                style = CoachTheme.typography.labelMedium,
+                color = CoachTheme.colors.textPrimary
+            )
+            CoachRatingStars(
+                rating = review.rating.toDouble(),
+                ratingCount = 0,
+                interactive = false,
+                onRatingChanged = {}
+            )
+        }
         Text(
-            text = "About",
-            style = CoachTheme.typography.titleMedium,
-            color = CoachTheme.colors.textPrimary
-        )
-        Spacer(Modifier.height(CoachTheme.spacing.small))
-        Text(
-            text = coach.bio,
+            text = review.comment,
             style = CoachTheme.typography.bodyMedium,
+            color = CoachTheme.colors.textSecondary
+        )
+    }
+}
+
+/** Circular icon button + label used in the share sheet. */
+@Composable
+private fun ShareOptionButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+    ) {
+        Surface(
+            modifier = Modifier
+                .size(56.dp)
+                .clickable(onClick = onClick),
+            shape = CircleShape,
+            color = CoachTheme.colors.surfaceSecondary
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = CoachTheme.colors.textPrimary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+        Text(
+            text = label,
+            style = CoachTheme.typography.labelSmall,
             color = CoachTheme.colors.textSecondary
         )
     }

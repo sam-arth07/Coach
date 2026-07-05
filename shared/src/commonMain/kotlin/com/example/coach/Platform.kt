@@ -14,3 +14,17 @@ expect fun getPlatform(): Platform
  */
 @Composable
 expect fun SystemAppearance(isDark: Boolean)
+
+/**
+ * Returns a lambda that triggers the platform's native share sheet for the
+ * given text. Composable so that Android can capture [LocalContext] at
+ * call-site; the returned lambda is stable and safe to call from click handlers.
+ *
+ * Usage (in a Screen composable):
+ * ```
+ * val shareText = rememberShareText()
+ * ShareOptionButton { shareText("coachapp://coach/$id") }
+ * ```
+ */
+@Composable
+expect fun rememberShareText(): (String) -> Unit

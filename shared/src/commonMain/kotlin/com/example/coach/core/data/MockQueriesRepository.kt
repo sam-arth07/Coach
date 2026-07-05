@@ -1,0 +1,116 @@
+package com.example.coach.core.data
+
+import com.example.coach.core.model.QueryMessage
+import com.example.coach.core.model.QueryThread
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlin.time.Clock
+
+/**
+ * In-memory threads/messages. There is no real auth, so perspective is
+ * faked: threads whose coachee is [SELF_COACHEE_NAME] belong to the
+ * signed-in coachee's "sent" inbox, everything else is treated as the
+ * signed-in coach's "received" inbox.
+ */
+class MockQueriesRepository : QueriesRepository {
+
+    private val now = Clock.System.now().toEpochMilliseconds()
+
+    private val messagesByThread = mutableMapOf(
+        "t1" to mutableListOf(
+            QueryMessage("m1", "t1", senderIsCoach = false, text = "Hi! I want to start guitar from scratch. Do you take complete beginners?", sentAtEpochMs = now - 86_400_000L * 2),
+            QueryMessage("m2", "t1", senderIsCoach = true, text = "Absolutely — most of my students start from zero. First session is a free trial.", sentAtEpochMs = now - 86_400_000L * 2 + 3_600_000L)
+        ),
+        "t2" to mutableListOf(
+            QueryMessage("m3", "t2", senderIsCoach = false, text = "Is your yoga batch suitable for someone with lower-back issues?", sentAtEpochMs = now - 3_600_000L * 5)
+        ),
+        "t3" to mutableListOf(
+            QueryMessage("m4", "t3", senderIsCoach = false, text = "I am interested in your services. Can you please share more details about it?", sentAtEpochMs = now - 3_600_000L * 2)
+        )
+    )
+
+    private val _threads = MutableStateFlow(
+        listOf(
+            QueryThread("t1", coachId = "c1", coachName = "Aarav Mehta", coacheeName = SELF_COACHEE_NAME, lastMessagePreview = "Absolutely — most of my students start from zero. First session is a free trial.", lastMessageAtEpochMs = now - 86_400_000L * 2 + 3_600_000L, unread = true),
+            QueryThread("t2", coachId = "c4", coachName = "Ananya Rao", coacheeName = SELF_COACHEE_NAME, lastMessagePreview = "Is your yoga batch suitable for someone with lower-back issues?", lastMessageAtEpochMs = now - 3_600_000L * 5),
+            QueryThread("t3", coachId = "self", coachName = "Coach", coacheeName = "Suchitra Prusti", lastMessagePreview = "I am interested in your services. Can you please share more details about it?", lastMessageAtEpochMs = now - 3_600_000L * 2, unread = true)
+        )
+    )
+
+    private val coacheeThreads = MutableStateFlow(emptyList<QueryThread>())
+    private val coachThreads = MutableStateFlow(emptyList<QueryThread>())
+    private var nextId = 100
+
+    init {
+        refreshViews()
+    }
+
+    override fun threads(asCoach: Boolean): StateFlow<List<QueryThread>> =
+        if (asCoach) coachThreads.asStateFlow() else coacheeThreads.asStateFlow()
+
+    override suspend fun getMessages(threadId: String): List<QueryMessage> {
+        delay(300)
+        // Opening a thread clears its unread marker.
+        _threads.value = _threads.value.map {
+            if (it.id == threadId) it.copy(unread = false) else it
+        }
+        refreshViews()
+        return messagesByThread[threadId].orEmpty().toList()
+    }
+
+    override suspend fun sendMessage(threadId: String, text: String, senderIsCoach: Boolean): QueryMessage {
+        delay(300)
+        val message = QueryMessage(
+            id = "m${nextId++}",
+            threadId = threadId,
+            senderIsCoach = senderIsCoach,
+            text = text,
+            sentAtEpochMs = Clock.System.now().toEpochMilliseconds()
+        )
+        messagesByThread.getOrPut(threadId) { mutableListOf() }.add(message)
+        _threads.value = _threads.value.map {
+            if (it.id == threadId) {
+                it.copy(lastMessagePreview = text, lastMessageAtEpochMs = message.sentAtEpochMs)
+            } else it
+        }
+        refreshViews()
+        return message
+    }
+
+    override suspend fun createThread(
+        coachId: String,
+        coachName: String,
+        coacheeName: String,
+        firstMessage: String
+    ): QueryThread {
+        delay(400)
+        val createdAt = Clock.System.now().toEpochMilliseconds()
+        val thread = QueryThread(
+            id = "t${nextId++}",
+            coachId = coachId,
+            coachName = coachName,
+            coacheeName = coacheeName,
+            lastMessagePreview = firstMessage,
+            lastMessageAtEpochMs = createdAt
+        )
+        messagesByThread[thread.id] = mutableListOf(
+            QueryMessage("m${nextId++}", thread.id, senderIsCoach = false, text = firstMessage, sentAtEpochMs = createdAt)
+        )
+        _threads.value = listOf(thread) + _threads.value
+        refreshViews()
+        return thread
+    }
+
+    private fun refreshViews() {
+        val all = _threads.value.sortedByDescending { it.lastMessageAtEpochMs }
+        coacheeThreads.value = all.filter { it.coacheeName == SELF_COACHEE_NAME }
+        coachThreads.value = all.filter { it.coacheeName != SELF_COACHEE_NAME }
+    }
+
+    companion object {
+        /** Placeholder identity for the signed-in coachee until real auth exists. */
+        const val SELF_COACHEE_NAME = "You"
+    }
+}

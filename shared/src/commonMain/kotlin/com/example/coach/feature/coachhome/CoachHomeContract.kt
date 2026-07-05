@@ -17,12 +17,14 @@ interface CoachHomeContract {
     sealed interface Intent {
         data class OnChecklistItemClicked(val section: ProfileSection?) : Intent
         data object OnEditProfileClicked : Intent
+        data object OnQueriesClicked : Intent
         data object OnGalleryClicked : Intent
         data object Refresh : Intent
     }
 
     sealed interface Effect {
         data class NavigateToEditProfile(val section: ProfileSection?) : Effect
+        data object NavigateToQueries : Effect
         data object NavigateToGallery : Effect
         data class ShowSnackbar(
             val message: String,

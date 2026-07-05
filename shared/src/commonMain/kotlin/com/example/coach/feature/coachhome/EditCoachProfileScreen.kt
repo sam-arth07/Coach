@@ -1,12 +1,17 @@
 package com.example.coach.feature.coachhome
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -16,18 +21,30 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Trash2
+import com.example.coach.core.model.AudienceType
+import com.example.coach.core.model.BatchType
+import com.example.coach.core.model.SessionPackage
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
+import com.example.coach.designsystem.components.CoachButtonVariant
+import com.example.coach.designsystem.components.CoachCard
+import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachCheckbox
 import com.example.coach.designsystem.components.CoachDivider
+import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.components.CoachSlider
 import com.example.coach.designsystem.components.CoachSwitch
 import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.theme.CoachTheme
+import kotlinx.datetime.DayOfWeek
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditCoachProfileScreen(
     state: EditCoachProfileContract.State,
@@ -138,6 +155,113 @@ fun EditCoachProfileScreen(
                     )
                 }
 
+                SectionDivider()
+
+                // ── Packages ────────────────────────────────────────────────
+                SectionTitle("Packages")
+                state.packages.forEachIndexed { index, pkg ->
+                    PackageCard(
+                        pkg = pkg,
+                        onRemove = { onIntent(EditCoachProfileContract.Intent.OnRemovePackageClicked(index)) }
+                    )
+                    Spacer(Modifier.height(CoachTheme.spacing.small))
+                }
+
+                // Add-package form
+                CoachTextField(
+                    value = state.newPackageName,
+                    onValueChange = { onIntent(EditCoachProfileContract.Intent.OnNewPackageNameChanged(it)) },
+                    label = "Package name",
+                    placeholder = "e.g. Yoga for beginners"
+                )
+                Spacer(Modifier.height(CoachTheme.spacing.small))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+                ) {
+                    CoachTextField(
+                        value = state.newPackageHourly,
+                        onValueChange = { onIntent(EditCoachProfileContract.Intent.OnNewPackageHourlyChanged(it)) },
+                        label = "₹/hr",
+                        placeholder = "e.g. 499",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                    CoachTextField(
+                        value = state.newPackageMonthly,
+                        onValueChange = { onIntent(EditCoachProfileContract.Intent.OnNewPackageMonthlyChanged(it)) },
+                        label = "₹/month",
+                        placeholder = "e.g. 9000",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(Modifier.height(CoachTheme.spacing.small))
+                CoachTextField(
+                    value = state.newPackageNote,
+                    onValueChange = { onIntent(EditCoachProfileContract.Intent.OnNewPackageNoteChanged(it)) },
+                    label = "Note (optional)",
+                    placeholder = "e.g. Includes equipment"
+                )
+                Spacer(Modifier.height(CoachTheme.spacing.small))
+                CoachButton(
+                    text = "Add package",
+                    onClick = { onIntent(EditCoachProfileContract.Intent.OnAddPackageClicked) },
+                    variant = CoachButtonVariant.Outlined,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                SectionDivider()
+
+                // ── Session days ─────────────────────────────────────────────
+                SectionTitle("Session days")
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
+                    verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+                ) {
+                    DayOfWeek.entries.forEach { day ->
+                        CoachFilterChip(
+                            label = day.shortLabel(),
+                            selected = day in state.selectedSessionDays,
+                            onClick = { onIntent(EditCoachProfileContract.Intent.OnSessionDayToggled(day)) }
+                        )
+                    }
+                }
+
+                SectionDivider()
+
+                // ── Who you teach ────────────────────────────────────────────
+                SectionTitle("Who you teach")
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
+                    verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+                ) {
+                    AudienceType.entries.forEach { audience ->
+                        CoachFilterChip(
+                            label = audience.displayLabel(),
+                            selected = audience in state.selectedAudienceTypes,
+                            onClick = { onIntent(EditCoachProfileContract.Intent.OnAudienceToggled(audience)) }
+                        )
+                    }
+                }
+
+                SectionDivider()
+
+                // ── Class formats ─────────────────────────────────────────────
+                SectionTitle("Class formats")
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
+                    verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+                ) {
+                    BatchType.entries.forEach { batchType ->
+                        CoachFilterChip(
+                            label = batchType.displayLabel(),
+                            selected = batchType in state.selectedBatchTypes,
+                            onClick = { onIntent(EditCoachProfileContract.Intent.OnBatchTypeToggled(batchType)) }
+                        )
+                    }
+                }
+
                 Spacer(Modifier.height(CoachTheme.spacing.large))
             }
 
@@ -147,6 +271,57 @@ fun EditCoachProfileScreen(
                 loading = state.isSaving,
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+    }
+}
+
+// ── Private helpers ──────────────────────────────────────────────────────────
+
+@Composable
+private fun PackageCard(
+    pkg: SessionPackage,
+    onRemove: () -> Unit
+) {
+    CoachCard(
+        modifier = Modifier.fillMaxWidth(),
+        variant = CoachCardVariant.Outlined
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = CoachTheme.spacing.medium,
+                    vertical = CoachTheme.spacing.small
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = pkg.name,
+                    style = CoachTheme.typography.titleMedium,
+                    color = CoachTheme.colors.textPrimary
+                )
+                Text(
+                    text = "₹${pkg.hourlyPrice}/hr · ₹${pkg.monthlyPrice}/mo",
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary
+                )
+                if (!pkg.note.isNullOrBlank()) {
+                    Text(
+                        text = pkg.note,
+                        style = CoachTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                        color = CoachTheme.colors.textSecondary
+                    )
+                }
+            }
+            IconButton(onClick = onRemove) {
+                Icon(
+                    imageVector = Lucide.Trash2,
+                    contentDescription = "Remove package",
+                    modifier = Modifier.size(20.dp),
+                    tint = CoachTheme.colors.feedbackError
+                )
+            }
         }
     }
 }
@@ -164,4 +339,28 @@ private fun SectionTitle(text: String) {
 @Composable
 private fun SectionDivider() {
     CoachDivider(modifier = Modifier.padding(vertical = CoachTheme.spacing.medium))
+}
+
+// ── Display label helpers (private to this file) ─────────────────────────────
+
+private fun DayOfWeek.shortLabel(): String = when (this) {
+    DayOfWeek.MONDAY -> "Mon"
+    DayOfWeek.TUESDAY -> "Tue"
+    DayOfWeek.WEDNESDAY -> "Wed"
+    DayOfWeek.THURSDAY -> "Thu"
+    DayOfWeek.FRIDAY -> "Fri"
+    DayOfWeek.SATURDAY -> "Sat"
+    DayOfWeek.SUNDAY -> "Sun"
+    else -> name.take(3).lowercase().replaceFirstChar { it.uppercase() }
+}
+
+private fun AudienceType.displayLabel(): String = when (this) {
+    AudienceType.ADULTS -> "Adults"
+    AudienceType.KIDS -> "Kids"
+}
+
+private fun BatchType.displayLabel(): String = when (this) {
+    BatchType.ONE_ON_ONE -> "1-on-1"
+    BatchType.GROUP -> "Group"
+    BatchType.ONLINE -> "Online"
 }

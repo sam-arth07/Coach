@@ -7,29 +7,63 @@ import com.example.coach.core.model.Coach
  * MVI Contract for the Coachee Home Screen (learner-side discovery).
  */
 interface CoacheeHomeContract {
+
     data class State(
         val greetingName: String = "there",
         val isGuest: Boolean = false,
+        // Category browsing
         val categories: List<Category> = emptyList(),
+        // Featured coaches (still loaded; used by the featured row and future features)
         val featuredCoaches: List<Coach> = emptyList(),
+        // Search
         val searchQuery: String = "",
         val searchResults: List<Coach> = emptyList(),
         val isSearching: Boolean = false,
+        // Loading / error
         val isLoading: Boolean = false,
-        val error: String? = null
+        val error: String? = null,
+        // Discovery grid
+        val allCoaches: List<Coach> = emptyList(),
+        val filteredCoaches: List<Coach> = emptyList(),
+        val filters: CoachFilters = CoachFilters(),
+        // Sheet visibility
+        val isFilterSheetOpen: Boolean = false,
+        val isLocationSheetOpen: Boolean = false,
+        // Location picker
+        val selectedLocation: String = "Sector 57, Gurugram",
+        // Promo banner
+        val promoBannerDismissed: Boolean = false,
+        // Queries red-dot indicator
+        val unreadQueries: Boolean = true
     )
 
     sealed interface Intent {
+        // Existing
         data class OnSearchQueryChanged(val query: String) : Intent
         data class OnCategoryClicked(val categoryId: String) : Intent
         data class OnCoachClicked(val coachId: String) : Intent
         data object OnGalleryClicked : Intent
         data object Refresh : Intent
+        // Filter / sort
+        data object OnFilterChipClicked : Intent
+        data object OnFilterSheetDismissed : Intent
+        data class OnFiltersApplied(val filters: CoachFilters) : Intent
+        // Location
+        data object OnLocationClicked : Intent
+        data class OnLocationSelected(val location: String) : Intent
+        data object OnLocationSheetDismissed : Intent
+        // Promo banner
+        data object OnPromoBannerDismissed : Intent
+        // Quick actions
+        data object OnQueriesClicked : Intent
+        data object OnBecomeCoachClicked : Intent
     }
 
     sealed interface Effect {
         data class NavigateToCoachList(val categoryId: String) : Effect
         data class NavigateToCoachDetail(val coachId: String) : Effect
         data object NavigateToGallery : Effect
+        data object NavigateToQueries : Effect
+        data object NavigateToWelcome : Effect
     }
 }

@@ -3,10 +3,10 @@ package com.example.coach.feature.coacheehome
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachRepository
+import com.example.coach.core.data.ReviewRepository
 import com.example.coach.core.session.UserRole
 import com.example.coach.core.session.UserSessionRepository
 import com.example.coach.designsystem.components.CoachSnackbarType
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -15,10 +15,17 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * ViewModel for the Coach Detail Screen implementing MVI.
+ * ViewModel for the Coach Detail Screen (Playo-style revamp) implementing MVI.
+ *
+ * Koin wiring note: constructor now takes [ReviewRepository] — update the
+ * existing `viewModelOf(::CoachDetailViewModel)` in AppModule.kt; Koin's
+ * constructor injection resolves the extra parameter automatically as long as
+ * MockReviewRepository (or a real impl) is bound to ReviewRepository in the
+ * single appModule.
  */
 class CoachDetailViewModel(
     private val coachRepository: CoachRepository,
+    private val reviewRepository: ReviewRepository,
     session: UserSessionRepository
 ) : ViewModel() {
 
@@ -40,8 +47,38 @@ class CoachDetailViewModel(
                     load(intent.coachId)
                 }
             }
-            CoachDetailContract.Intent.OnRequestSessionClicked -> {
-                requestSession()
+            // Both "Instant Connect" and "Add Note" navigate to the send-interest flow.
+            CoachDetailContract.Intent.OnSendInterestClicked,
+            CoachDetailContract.Intent.OnAddNoteClicked -> {
+                viewModelScope.launch {
+                    val id = coachId ?: return@launch
+                    _effect.emit(CoachDetailContract.Effect.NavigateToSendInterest(id))
+                }
+            }
+            is CoachDetailContract.Intent.OnHeroPageChanged -> {
+                _state.update { it.copy(heroPage = intent.page) }
+            }
+            CoachDetailContract.Intent.OnShareClicked -> {
+                _state.update { it.copy(isShareSheetOpen = true) }
+            }
+            CoachDetailContract.Intent.OnShareSheetDismissed -> {
+                _state.update { it.copy(isShareSheetOpen = false) }
+            }
+            CoachDetailContract.Intent.OnCopyLinkClicked -> {
+                // Clipboard is already set by the Screen before firing this intent.
+                _state.update { it.copy(isShareSheetOpen = false) }
+                viewModelScope.launch {
+                    _effect.emit(
+                        CoachDetailContract.Effect.ShowSnackbar(
+                            message = "Link copied",
+                            type = CoachSnackbarType.Success
+                        )
+                    )
+                }
+            }
+            CoachDetailContract.Intent.OnShareExternalClicked -> {
+                // Platform share already triggered by the Screen.
+                _state.update { it.copy(isShareSheetOpen = false) }
             }
             CoachDetailContract.Intent.OnBackClicked -> {
                 viewModelScope.launch {
@@ -62,37 +99,17 @@ class CoachDetailViewModel(
                 val categories = coachRepository.getCategories()
                 coach.categoryIds.mapNotNull { id -> categories.find { it.id == id }?.name }
             } else emptyList()
+            val reviews = runCatching { reviewRepository.getReviewsForCoach(coachId) }
+                .getOrDefault(emptyList())
             _state.update {
                 it.copy(
                     isLoading = false,
                     coach = coach,
                     categoryNames = categoryNames,
+                    reviews = reviews,
                     error = if (coach == null) "Coach not found" else null
                 )
             }
-        }
-    }
-
-    private fun requestSession() {
-        viewModelScope.launch {
-            if (_state.value.isGuest) {
-                _effect.emit(
-                    CoachDetailContract.Effect.ShowSnackbar(
-                        "Sign up to request a session",
-                        CoachSnackbarType.Warning
-                    )
-                )
-                return@launch
-            }
-            _state.update { it.copy(isRequesting = true) }
-            delay(800) // Mock request round-trip
-            _state.update { it.copy(isRequesting = false) }
-            _effect.emit(
-                CoachDetailContract.Effect.ShowSnackbar(
-                    "Request sent! The coach will get back to you.",
-                    CoachSnackbarType.Success
-                )
-            )
         }
     }
 }

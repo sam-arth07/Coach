@@ -1,24 +1,35 @@
 package com.example.coach.feature.coacheehome
 
 import com.example.coach.core.model.Coach
+import com.example.coach.core.model.Review
 import com.example.coach.designsystem.components.CoachSnackbarType
 
 /**
- * MVI Contract for the Coach Detail Screen.
+ * MVI Contract for the Coach Detail Screen (Playo-style revamp).
  */
 interface CoachDetailContract {
     data class State(
         val coach: Coach? = null,
         val categoryNames: List<String> = emptyList(),
         val isGuest: Boolean = false,
-        val isRequesting: Boolean = false,
         val isLoading: Boolean = false,
-        val error: String? = null
+        val error: String? = null,
+        val reviews: List<Review> = emptyList(),
+        val heroPage: Int = 0,
+        val isShareSheetOpen: Boolean = false
     )
 
     sealed interface Intent {
         data class Load(val coachId: String) : Intent
-        data object OnRequestSessionClicked : Intent
+        data object OnSendInterestClicked : Intent
+        data object OnAddNoteClicked : Intent
+        data class OnHeroPageChanged(val page: Int) : Intent
+        data object OnShareClicked : Intent
+        data object OnShareSheetDismissed : Intent
+        /** Clipboard is set by the Screen; VM shows "Link copied" snackbar. */
+        data object OnCopyLinkClicked : Intent
+        /** Platform share is triggered by the Screen; VM closes sheet. */
+        data object OnShareExternalClicked : Intent
         data object OnBackClicked : Intent
         data object Refresh : Intent
     }
@@ -29,5 +40,6 @@ interface CoachDetailContract {
             val type: CoachSnackbarType = CoachSnackbarType.Info
         ) : Effect
         data object NavigateBack : Effect
+        data class NavigateToSendInterest(val coachId: String) : Effect
     }
 }

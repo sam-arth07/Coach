@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,9 +22,11 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.SearchX
+import com.composables.icons.lucide.SlidersHorizontal
 import com.example.coach.designsystem.components.CoachBaseScreen
+import com.example.coach.designsystem.components.CoachEmptyState
+import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.components.CoachShimmerBox
-import com.example.coach.designsystem.components.CoachTabGroup
 import com.example.coach.designsystem.theme.CoachTheme
 
 @Composable
@@ -38,7 +41,10 @@ fun CoachListScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = CoachTheme.spacing.small, vertical = CoachTheme.spacing.small),
+                    .padding(
+                        horizontal = CoachTheme.spacing.small,
+                        vertical = CoachTheme.spacing.small
+                    ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = { onIntent(CoachListContract.Intent.OnBackClicked) }) {
@@ -51,23 +57,32 @@ fun CoachListScreen(
                 Text(
                     text = state.categoryName.ifBlank { "Coaches" },
                     style = CoachTheme.typography.titleLarge,
-                    color = CoachTheme.colors.textPrimary
+                    color = CoachTheme.colors.textPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                // Results count
+                Text(
+                    text = "${state.filteredCoaches.size} results",
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary
                 )
             }
         }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            CoachTabGroup(
-                selectedTabIndex = state.selectedDeliveryTab,
-                onTabSelected = { onIntent(CoachListContract.Intent.OnDeliveryFilterChanged(it)) },
-                tabs = listOf("All", "Online", "In person")
+            // Filter chip row (replaces delivery tabs)
+            ListFilterChipRow(
+                state = state,
+                onIntent = onIntent
             )
 
             Spacer(Modifier.height(CoachTheme.spacing.medium))
 
             when {
                 state.isLoading -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+                    ) {
                         repeat(4) {
                             CoachShimmerBox(
                                 isLoading = true,
@@ -76,15 +91,36 @@ fun CoachListScreen(
                         }
                     }
                 }
+
                 state.filteredCoaches.isEmpty() -> {
-                    EmptyState(categoryName = state.categoryName)
+                    if (state.filters.activeCount > 0) {
+                        // Filters are active — give the user a way to clear them
+                        CoachEmptyState(
+                            icon = Lucide.SearchX,
+                            title = "No coaches match your filters",
+                            message = "Try removing some filters to see more coaches.",
+                            actionLabel = "Clear filters",
+                            onAction = {
+                                onIntent(
+                                    CoachListContract.Intent.OnFiltersApplied(CoachFilters())
+                                )
+                            }
+                        )
+                    } else {
+                        DefaultEmptyState(categoryName = state.categoryName)
+                    }
                 }
+
                 else -> {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+                    ) {
                         items(state.filteredCoaches, key = { it.id }) { coach ->
                             CoachListItem(
                                 coach = coach,
-                                onClick = { onIntent(CoachListContract.Intent.OnCoachClicked(coach.id)) }
+                                onClick = {
+                                    onIntent(CoachListContract.Intent.OnCoachClicked(coach.id))
+                                }
                             )
                         }
                     }
@@ -92,12 +128,67 @@ fun CoachListScreen(
             }
         }
     }
+
+    // Filter sheet overlay
+    if (state.isFilterSheetOpen) {
+        FilterSortSheet(
+            current = state.filters,
+            categories = emptyList(), // category filter not applicable in list context
+            onApply = { onIntent(CoachListContract.Intent.OnFiltersApplied(it)) },
+            onDismiss = { onIntent(CoachListContract.Intent.OnFilterSheetDismissed) }
+        )
+    }
 }
 
 @Composable
-private fun EmptyState(categoryName: String) {
+private fun ListFilterChipRow(
+    state: CoachListContract.State,
+    onIntent: (CoachListContract.Intent) -> Unit
+) {
+    val openSheet = { onIntent(CoachListContract.Intent.OnFilterChipClicked) }
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+        item {
+            CoachFilterChip(
+                label = if (state.filters.activeCount > 0) {
+                    "Filter & Sort · ${state.filters.activeCount}"
+                } else {
+                    "Filter & Sort"
+                },
+                selected = state.filters.activeCount > 0,
+                onClick = openSheet,
+                leadingIcon = Lucide.SlidersHorizontal
+            )
+        }
+        item {
+            CoachFilterChip(
+                label = "Delivery",
+                selected = state.filters.deliveryModes.isNotEmpty(),
+                onClick = openSheet
+            )
+        }
+        item {
+            CoachFilterChip(
+                label = "Audience",
+                selected = state.filters.audienceTypes.isNotEmpty(),
+                onClick = openSheet
+            )
+        }
+        item {
+            CoachFilterChip(
+                label = "Batch",
+                selected = state.filters.batchTypes.isNotEmpty(),
+                onClick = openSheet
+            )
+        }
+    }
+}
+
+@Composable
+private fun DefaultEmptyState(categoryName: String) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(CoachTheme.spacing.large),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(CoachTheme.spacing.large),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -118,7 +209,7 @@ private fun EmptyState(categoryName: String) {
             text = if (categoryName.isBlank()) {
                 "Check back soon — new coaches join every week."
             } else {
-                "No $categoryName coaches match this filter yet. Check back soon!"
+                "No $categoryName coaches here yet. Check back soon!"
             },
             style = CoachTheme.typography.bodyMedium,
             color = CoachTheme.colors.textSecondary

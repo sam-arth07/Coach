@@ -3,12 +3,15 @@ package com.example.coach
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.view.Window
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
@@ -49,4 +52,23 @@ private fun Context.findWindow(): Window? {
         context = context.baseContext
     }
     return null
+}
+
+/**
+ * Returns a lambda that launches the platform chooser for [Intent.ACTION_SEND].
+ * Context is captured at composition time and stable across recompositions.
+ */
+@Composable
+actual fun rememberShareText(): (String) -> Unit {
+    val context = LocalContext.current
+    return remember(context) {
+        { text: String ->
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(Intent.createChooser(intent, null))
+        }
+    }
 }

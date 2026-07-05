@@ -29,6 +29,12 @@ import com.example.coach.feature.coachhome.EditCoachProfileScreen
 import com.example.coach.feature.coachhome.EditCoachProfileViewModel
 import com.example.coach.feature.gallery.ComponentGalleryScreen
 import com.example.coach.feature.onboarding.LandingContract
+import com.example.coach.feature.queries.QueriesContract
+import com.example.coach.feature.queries.QueriesScreen
+import com.example.coach.feature.queries.QueriesViewModel
+import com.example.coach.feature.sendinterest.SendInterestContract
+import com.example.coach.feature.sendinterest.SendInterestScreen
+import com.example.coach.feature.sendinterest.SendInterestViewModel
 import com.example.coach.feature.onboarding.LandingScreen
 import com.example.coach.feature.onboarding.LandingViewModel
 import com.example.coach.feature.onboarding.MobileVerificationContract
@@ -234,6 +240,12 @@ fun App() {
                                     CoacheeHomeContract.Effect.NavigateToGallery -> {
                                         navViewModel.navigateTo(Routes.ComponentGallery)
                                     }
+                                    CoacheeHomeContract.Effect.NavigateToQueries -> {
+                                        navViewModel.navigateTo(Routes.Queries)
+                                    }
+                                    CoacheeHomeContract.Effect.NavigateToWelcome -> {
+                                        navViewModel.navigateTo(Routes.Welcome)
+                                    }
                                 }
                             }
                         }
@@ -289,6 +301,9 @@ fun App() {
                                     }
                                     CoachDetailContract.Effect.NavigateBack -> {
                                         navViewModel.pop()
+                                    }
+                                    is CoachDetailContract.Effect.NavigateToSendInterest -> {
+                                        navViewModel.navigateTo(Routes.SendInterest(effect.coachId))
                                     }
                                 }
                             }
@@ -359,6 +374,65 @@ fun App() {
                             state = state,
                             onIntent = { intent ->
                                 editProfileViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.SendInterest> { key ->
+                        val sendInterestViewModel: SendInterestViewModel = koinViewModel()
+                        val state by sendInterestViewModel.state.collectAsState()
+
+                        LaunchedEffect(key) {
+                            sendInterestViewModel.handleIntent(SendInterestContract.Intent.Load(key.coachId))
+                        }
+
+                        LaunchedEffect(sendInterestViewModel) {
+                            sendInterestViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    is SendInterestContract.Effect.ShowSnackbar -> {
+                                        CoachSnackbarManager.show(effect.message, effect.type)
+                                    }
+                                    SendInterestContract.Effect.NavigateBack -> {
+                                        navViewModel.pop()
+                                    }
+                                    SendInterestContract.Effect.NavigateToQueries -> {
+                                        navViewModel.navigateTo(Routes.Queries)
+                                    }
+                                }
+                            }
+                        }
+
+                        SendInterestScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                sendInterestViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.Queries> {
+                        val queriesViewModel: QueriesViewModel = koinViewModel()
+                        val state by queriesViewModel.state.collectAsState()
+
+                        LaunchedEffect(Unit) {
+                            queriesViewModel.handleIntent(QueriesContract.Intent.Load)
+                        }
+
+                        LaunchedEffect(queriesViewModel) {
+                            queriesViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    is QueriesContract.Effect.ShowSnackbar -> {
+                                        CoachSnackbarManager.show(effect.message, effect.type)
+                                    }
+                                    QueriesContract.Effect.NavigateBack -> {
+                                        navViewModel.pop()
+                                    }
+                                }
+                            }
+                        }
+
+                        QueriesScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                queriesViewModel.handleIntent(intent)
                             }
                         )
                     }

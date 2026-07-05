@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.model.ProfileSection
+import com.example.coach.core.model.SessionPackage
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,6 +72,111 @@ class EditCoachProfileViewModel(
                     _effect.emit(EditCoachProfileContract.Effect.NavigateBack)
                 }
             }
+            // Package draft intents
+            is EditCoachProfileContract.Intent.OnNewPackageNameChanged -> {
+                _state.update { it.copy(newPackageName = intent.name) }
+            }
+            is EditCoachProfileContract.Intent.OnNewPackageHourlyChanged -> {
+                val digits = intent.hourly.filter { c -> c.isDigit() }.take(6)
+                _state.update { it.copy(newPackageHourly = digits) }
+            }
+            is EditCoachProfileContract.Intent.OnNewPackageMonthlyChanged -> {
+                val digits = intent.monthly.filter { c -> c.isDigit() }.take(7)
+                _state.update { it.copy(newPackageMonthly = digits) }
+            }
+            is EditCoachProfileContract.Intent.OnNewPackageNoteChanged -> {
+                _state.update { it.copy(newPackageNote = intent.note) }
+            }
+            EditCoachProfileContract.Intent.OnAddPackageClicked -> {
+                addPackage()
+            }
+            is EditCoachProfileContract.Intent.OnRemovePackageClicked -> {
+                _state.update { s ->
+                    s.copy(packages = s.packages.toMutableList().also { it.removeAt(intent.index) })
+                }
+            }
+            // Toggle intents
+            is EditCoachProfileContract.Intent.OnSessionDayToggled -> {
+                _state.update {
+                    val days = it.selectedSessionDays
+                    it.copy(
+                        selectedSessionDays = if (intent.day in days) days - intent.day else days + intent.day
+                    )
+                }
+            }
+            is EditCoachProfileContract.Intent.OnAudienceToggled -> {
+                _state.update {
+                    val types = it.selectedAudienceTypes
+                    it.copy(
+                        selectedAudienceTypes = if (intent.audience in types) types - intent.audience else types + intent.audience
+                    )
+                }
+            }
+            is EditCoachProfileContract.Intent.OnBatchTypeToggled -> {
+                _state.update {
+                    val types = it.selectedBatchTypes
+                    it.copy(
+                        selectedBatchTypes = if (intent.batchType in types) types - intent.batchType else types + intent.batchType
+                    )
+                }
+            }
+        }
+    }
+
+    private fun addPackage() {
+        val s = _state.value
+        val name = s.newPackageName.trim()
+        val hourly = s.newPackageHourly.toIntOrNull()
+        val monthly = s.newPackageMonthly.toIntOrNull()
+
+        if (name.isBlank()) {
+            viewModelScope.launch {
+                _effect.emit(
+                    EditCoachProfileContract.Effect.ShowSnackbar(
+                        "Package name cannot be empty",
+                        CoachSnackbarType.Error
+                    )
+                )
+            }
+            return
+        }
+        if (hourly == null || hourly <= 0) {
+            viewModelScope.launch {
+                _effect.emit(
+                    EditCoachProfileContract.Effect.ShowSnackbar(
+                        "Enter a valid hourly price",
+                        CoachSnackbarType.Error
+                    )
+                )
+            }
+            return
+        }
+        if (monthly == null || monthly <= 0) {
+            viewModelScope.launch {
+                _effect.emit(
+                    EditCoachProfileContract.Effect.ShowSnackbar(
+                        "Enter a valid monthly price",
+                        CoachSnackbarType.Error
+                    )
+                )
+            }
+            return
+        }
+
+        val newPkg = SessionPackage(
+            name = name,
+            hourlyPrice = hourly,
+            monthlyPrice = monthly,
+            note = s.newPackageNote.trim().ifBlank { null }
+        )
+        _state.update {
+            it.copy(
+                packages = it.packages + newPkg,
+                newPackageName = "",
+                newPackageHourly = "",
+                newPackageMonthly = "",
+                newPackageNote = ""
+            )
         }
     }
 
@@ -87,7 +193,11 @@ class EditCoachProfileViewModel(
                     priceText = profile.pricePerSession?.toString() ?: "",
                     availabilityEnabled = profile.availabilitySet,
                     allCategories = categories,
-                    focusSection = section
+                    focusSection = section,
+                    packages = profile.packages,
+                    selectedSessionDays = profile.sessionDays.toSet(),
+                    selectedAudienceTypes = profile.audienceTypes.toSet(),
+                    selectedBatchTypes = profile.batchTypes.toSet()
                 )
             }
         }
@@ -105,7 +215,11 @@ class EditCoachProfileViewModel(
                     // 0 on the slider means "not set" — keeps the checklist honest.
                     experienceYears = current.experienceYears.takeIf { it > 0 },
                     pricePerSession = current.priceText.toIntOrNull(),
-                    availabilitySet = current.availabilityEnabled
+                    availabilitySet = current.availabilityEnabled,
+                    packages = current.packages,
+                    sessionDays = current.selectedSessionDays.toList(),
+                    audienceTypes = current.selectedAudienceTypes.toList(),
+                    batchTypes = current.selectedBatchTypes.toList()
                 )
             )
             _state.update { it.copy(isSaving = false) }

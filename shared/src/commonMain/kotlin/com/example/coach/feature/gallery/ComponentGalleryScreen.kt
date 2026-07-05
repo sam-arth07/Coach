@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,6 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.Code
+import com.composables.icons.lucide.Dumbbell
+import com.composables.icons.lucide.GraduationCap
+import com.composables.icons.lucide.Info
+import com.composables.icons.lucide.Lucide
 import com.example.coach.designsystem.components.*
 import com.example.coach.designsystem.theme.CoachTheme
 
@@ -46,7 +52,14 @@ fun ComponentGalleryScreen() {
     var radioOption by remember { mutableStateOf("Coach") }
     var sliderValue by remember { mutableStateOf(0.5f) }
 
+    // New component demos
+    var selectedChips by remember { mutableStateOf(setOf("All")) }
+    var pagerCurrentPage by remember { mutableStateOf(0) }
+    var counterText by remember { mutableStateOf("") }
+    var interactiveRating by remember { mutableStateOf<Double?>(null) }
+
     val scrollState = rememberScrollState()
+    val chipScrollState = rememberScrollState()
 
     CoachBaseScreen { padding ->
         Scaffold(
@@ -247,6 +260,144 @@ fun ComponentGalleryScreen() {
                             )
                         }
                     }
+
+                    // ── Filter Chips ─────────────────────────────────────
+                    SectionTitle("Filter Chips")
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(chipScrollState),
+                        horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+                    ) {
+                        val chipItems = listOf(
+                            "All" to null,
+                            "Fitness" to Lucide.Dumbbell,
+                            "Programming" to Lucide.Code,
+                            "Languages" to Lucide.GraduationCap,
+                            "Wellness" to null
+                        )
+                        chipItems.forEach { (label, icon) ->
+                            CoachFilterChip(
+                                label = label,
+                                selected = label in selectedChips,
+                                onClick = {
+                                    selectedChips = if (label in selectedChips)
+                                        selectedChips - label
+                                    else
+                                        selectedChips + label
+                                },
+                                leadingIcon = icon
+                            )
+                        }
+                    }
+
+                    // ── Pager Dots ────────────────────────────────────────
+                    SectionTitle("Page Indicators")
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
+                    ) {
+                        CoachPagerDots(pageCount = 4, currentPage = pagerCurrentPage)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+                        ) {
+                            CoachButton(
+                                text = "Prev",
+                                onClick = { if (pagerCurrentPage > 0) pagerCurrentPage-- },
+                                variant = CoachButtonVariant.Outlined
+                            )
+                            CoachButton(
+                                text = "Next",
+                                onClick = { if (pagerCurrentPage < 3) pagerCurrentPage++ }
+                            )
+                        }
+                    }
+
+                    // ── Sticky Bottom Bar ─────────────────────────────────
+                    SectionTitle("Sticky Bottom Bar (Preview)")
+                    CoachStickyBottomBar {
+                        Text(
+                            text = "Session: 60 min",
+                            style = CoachTheme.typography.bodyMedium,
+                            color = CoachTheme.colors.textSecondary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        CoachButton(
+                            text = "Book Now",
+                            onClick = { }
+                        )
+                    }
+
+                    // ── Empty State ───────────────────────────────────────
+                    SectionTitle("Empty State")
+                    CoachCard(modifier = Modifier.fillMaxWidth()) {
+                        CoachEmptyState(
+                            icon = Lucide.Info,
+                            title = "No sessions yet",
+                            message = "Book your first coaching session to get started on your journey.",
+                            actionLabel = "Browse Coaches",
+                            onAction = { }
+                        )
+                    }
+
+                    // ── Rating Stars ──────────────────────────────────────
+                    SectionTitle("Rating Stars")
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.large),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "Rated",
+                                    style = CoachTheme.typography.labelSmall,
+                                    color = CoachTheme.colors.textSecondary
+                                )
+                                CoachRatingStars(rating = 4.5, ratingCount = 28)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "Unrated",
+                                    style = CoachTheme.typography.labelSmall,
+                                    color = CoachTheme.colors.textSecondary
+                                )
+                                CoachRatingStars(rating = null)
+                            }
+                        }
+                        Text(
+                            text = "Interactive — tap a star:",
+                            style = CoachTheme.typography.labelSmall,
+                            color = CoachTheme.colors.textSecondary
+                        )
+                        CoachRatingStars(
+                            rating = interactiveRating,
+                            interactive = true,
+                            onRatingChanged = { interactiveRating = it.toDouble() }
+                        )
+                        if (interactiveRating != null) {
+                            Text(
+                                text = "You rated: ${interactiveRating!!.toInt()} / 5",
+                                style = CoachTheme.typography.bodyMedium,
+                                color = CoachTheme.colors.textPrimary
+                            )
+                        }
+                    }
+
+                    // ── Counter Text Field ────────────────────────────────
+                    SectionTitle("Counter Text Field")
+                    CoachCounterTextField(
+                        value = counterText,
+                        onValueChange = { counterText = it },
+                        maxLength = 150,
+                        label = "Bio",
+                        placeholder = "Tell coaches about yourself…",
+                        minLines = 4,
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
                     Spacer(Modifier.height(CoachTheme.spacing.huge))
                 }

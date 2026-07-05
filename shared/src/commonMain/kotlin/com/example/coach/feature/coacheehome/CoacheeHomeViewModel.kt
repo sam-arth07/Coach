@@ -3,6 +3,8 @@ package com.example.coach.feature.coacheehome
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachRepository
+import com.example.coach.core.model.Coach
+import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.session.UserRole
 import com.example.coach.core.session.UserSessionRepository
 import kotlinx.coroutines.Job
@@ -37,26 +39,71 @@ class CoacheeHomeViewModel(
 
     fun handleIntent(intent: CoacheeHomeContract.Intent) {
         when (intent) {
-            is CoacheeHomeContract.Intent.OnSearchQueryChanged -> {
-                onSearchQueryChanged(intent.query)
+            is CoacheeHomeContract.Intent.OnSearchQueryChanged -> onSearchQueryChanged(intent.query)
+
+            is CoacheeHomeContract.Intent.OnCategoryClicked -> viewModelScope.launch {
+                _effect.emit(CoacheeHomeContract.Effect.NavigateToCoachList(intent.categoryId))
             }
-            is CoacheeHomeContract.Intent.OnCategoryClicked -> {
-                viewModelScope.launch {
-                    _effect.emit(CoacheeHomeContract.Effect.NavigateToCoachList(intent.categoryId))
-                }
+
+            is CoacheeHomeContract.Intent.OnCoachClicked -> viewModelScope.launch {
+                _effect.emit(CoacheeHomeContract.Effect.NavigateToCoachDetail(intent.coachId))
             }
-            is CoacheeHomeContract.Intent.OnCoachClicked -> {
-                viewModelScope.launch {
-                    _effect.emit(CoacheeHomeContract.Effect.NavigateToCoachDetail(intent.coachId))
-                }
+
+            CoacheeHomeContract.Intent.OnGalleryClicked -> viewModelScope.launch {
+                _effect.emit(CoacheeHomeContract.Effect.NavigateToGallery)
             }
-            CoacheeHomeContract.Intent.OnGalleryClicked -> {
-                viewModelScope.launch {
-                    _effect.emit(CoacheeHomeContract.Effect.NavigateToGallery)
-                }
+
+            CoacheeHomeContract.Intent.Refresh -> loadHome()
+
+            // Filter sheet
+            CoacheeHomeContract.Intent.OnFilterChipClicked ->
+                _state.update { it.copy(isFilterSheetOpen = true) }
+
+            CoacheeHomeContract.Intent.OnFilterSheetDismissed ->
+                _state.update { it.copy(isFilterSheetOpen = false) }
+
+            is CoacheeHomeContract.Intent.OnFiltersApplied -> _state.update { s ->
+                s.copy(
+                    filters = intent.filters,
+                    isFilterSheetOpen = false,
+                    filteredCoaches = computeFilteredCoaches(
+                        all = s.allCoaches,
+                        filters = intent.filters,
+                        selectedLocation = s.selectedLocation
+                    )
+                )
             }
-            CoacheeHomeContract.Intent.Refresh -> {
-                loadHome()
+
+            // Location sheet
+            CoacheeHomeContract.Intent.OnLocationClicked ->
+                _state.update { it.copy(isLocationSheetOpen = true) }
+
+            is CoacheeHomeContract.Intent.OnLocationSelected -> _state.update { s ->
+                s.copy(
+                    selectedLocation = intent.location,
+                    isLocationSheetOpen = false,
+                    filteredCoaches = computeFilteredCoaches(
+                        all = s.allCoaches,
+                        filters = s.filters,
+                        selectedLocation = intent.location
+                    )
+                )
+            }
+
+            CoacheeHomeContract.Intent.OnLocationSheetDismissed ->
+                _state.update { it.copy(isLocationSheetOpen = false) }
+
+            // Promo banner
+            CoacheeHomeContract.Intent.OnPromoBannerDismissed ->
+                _state.update { it.copy(promoBannerDismissed = true) }
+
+            // Quick actions
+            CoacheeHomeContract.Intent.OnQueriesClicked -> viewModelScope.launch {
+                _effect.emit(CoacheeHomeContract.Effect.NavigateToQueries)
+            }
+
+            CoacheeHomeContract.Intent.OnBecomeCoachClicked -> viewModelScope.launch {
+                _effect.emit(CoacheeHomeContract.Effect.NavigateToWelcome)
             }
         }
     }
@@ -66,11 +113,18 @@ class CoacheeHomeViewModel(
             _state.update { it.copy(isLoading = true, error = null) }
             val categories = coachRepository.getCategories()
             val featured = coachRepository.getFeaturedCoaches()
-            _state.update {
-                it.copy(
+            val all = coachRepository.getAllCoaches()
+            _state.update { s ->
+                s.copy(
                     isLoading = false,
                     categories = categories,
-                    featuredCoaches = featured
+                    featuredCoaches = featured,
+                    allCoaches = all,
+                    filteredCoaches = computeFilteredCoaches(
+                        all = all,
+                        filters = s.filters,
+                        selectedLocation = s.selectedLocation
+                    )
                 )
             }
         }
@@ -88,5 +142,29 @@ class CoacheeHomeViewModel(
             val results = coachRepository.searchCoaches(query)
             _state.update { it.copy(searchResults = results, isSearching = false) }
         }
+    }
+
+    /**
+     * Applies location pre-filter then the user-controlled [CoachFilters].
+     *
+     * Location semantics: if [selectedLocation] is "Anywhere" all coaches pass;
+     * otherwise only coaches whose [Coach.location] matches OR who offer remote /
+     * hybrid delivery (they can reach any learner).
+     */
+    private fun computeFilteredCoaches(
+        all: List<Coach>,
+        filters: CoachFilters,
+        selectedLocation: String
+    ): List<Coach> {
+        val locationFiltered = if (selectedLocation == "Anywhere") {
+            all
+        } else {
+            all.filter { coach ->
+                coach.location == selectedLocation ||
+                    coach.deliveryMode == DeliveryMode.REMOTE ||
+                    coach.deliveryMode == DeliveryMode.BOTH
+            }
+        }
+        return locationFiltered.applyFilters(filters)
     }
 }

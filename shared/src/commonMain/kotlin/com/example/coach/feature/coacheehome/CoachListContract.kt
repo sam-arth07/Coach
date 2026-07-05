@@ -3,24 +3,34 @@ package com.example.coach.feature.coacheehome
 import com.example.coach.core.model.Coach
 
 /**
- * MVI Contract for the per-category Coach List Screen.
+ * MVI Contract for the per-category (or all-coaches) Coach List Screen.
+ *
+ * [Intent.Load] accepts a nullable [categoryId]; null means "browse all coaches".
+ * The integrator must make the [Routes.CoachList.categoryId] field nullable and
+ * call Load(null) when no category context is needed.
  */
 interface CoachListContract {
+
     data class State(
         val categoryName: String = "",
         val coaches: List<Coach> = emptyList(),
         val filteredCoaches: List<Coach> = emptyList(),
-        val selectedDeliveryTab: Int = 0, // 0 = All, 1 = Remote, 2 = In person
+        val filters: CoachFilters = CoachFilters(),
+        val isFilterSheetOpen: Boolean = false,
         val isLoading: Boolean = false,
         val error: String? = null
     )
 
     sealed interface Intent {
-        data class Load(val categoryId: String) : Intent
-        data class OnDeliveryFilterChanged(val tabIndex: Int) : Intent
+        /** [categoryId] null = load all coaches. */
+        data class Load(val categoryId: String?) : Intent
         data class OnCoachClicked(val coachId: String) : Intent
         data object OnBackClicked : Intent
         data object Refresh : Intent
+        // Filter sheet
+        data object OnFilterChipClicked : Intent
+        data object OnFilterSheetDismissed : Intent
+        data class OnFiltersApplied(val filters: CoachFilters) : Intent
     }
 
     sealed interface Effect {

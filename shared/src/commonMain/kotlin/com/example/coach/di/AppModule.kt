@@ -2,8 +2,14 @@ package com.example.coach.di
 
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
+import com.example.coach.core.data.InterestRepository
 import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockCoachRepository
+import com.example.coach.core.data.MockInterestRepository
+import com.example.coach.core.data.MockQueriesRepository
+import com.example.coach.core.data.MockReviewRepository
+import com.example.coach.core.data.QueriesRepository
+import com.example.coach.core.data.ReviewRepository
 import com.example.coach.core.session.InMemoryUserSessionRepository
 import com.example.coach.core.session.UserSessionRepository
 import com.example.coach.feature.coacheehome.CoachDetailViewModel
@@ -12,6 +18,8 @@ import com.example.coach.feature.coacheehome.CoacheeHomeViewModel
 import com.example.coach.feature.coachhome.CoachHomeViewModel
 import com.example.coach.feature.coachhome.EditCoachProfileViewModel
 import com.example.coach.feature.onboarding.LandingViewModel
+import com.example.coach.feature.queries.QueriesViewModel
+import com.example.coach.feature.sendinterest.SendInterestViewModel
 import com.example.coach.feature.onboarding.MobileVerificationViewModel
 import com.example.coach.feature.onboarding.SelfieCaptureViewModel
 import com.example.coach.feature.onboarding.VerificationSuccessViewModel
@@ -26,6 +34,9 @@ val appModule = module {
     single<UserSessionRepository> { InMemoryUserSessionRepository() }
     single<CoachRepository> { MockCoachRepository() }
     single<CoachProfileRepository> { MockCoachProfileRepository() }
+    single<QueriesRepository> { MockQueriesRepository() }
+    single<InterestRepository> { MockInterestRepository(get()) }
+    single<ReviewRepository> { MockReviewRepository() }
 
     viewModelOf(::NavViewModel)
     viewModelOf(::LandingViewModel)
@@ -39,4 +50,6 @@ val appModule = module {
     viewModelOf(::CoachDetailViewModel)
     viewModelOf(::CoachHomeViewModel)
     viewModelOf(::EditCoachProfileViewModel)
+    viewModelOf(::SendInterestViewModel)
+    viewModelOf(::QueriesViewModel)
 }

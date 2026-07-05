@@ -1,0 +1,38 @@
+package com.example.coach.core.data
+
+import com.example.coach.core.model.Review
+import kotlinx.coroutines.delay
+import kotlin.time.Clock
+
+/**
+ * In-memory reviews. Mock limitation: submitting a review does NOT
+ * recompute the coach's aggregate [com.example.coach.core.model.Coach.rating] —
+ * those stay as static seed values until a real backend owns the aggregate.
+ */
+class MockReviewRepository : ReviewRepository {
+
+    private val reviews = mutableListOf(
+        Review("r1", coachId = "c1", coacheeName = "Ishaan", rating = 5, comment = "Patient teacher, great song-first approach.", createdAtEpochMs = 0L),
+        Review("r2", coachId = "c4", coacheeName = "Divya", rating = 4, comment = "Sessions are calm and well structured.", createdAtEpochMs = 0L)
+    )
+    private var nextId = 10
+
+    override suspend fun submitReview(coachId: String, coacheeName: String, rating: Int, comment: String): Review {
+        delay(400)
+        val review = Review(
+            id = "r${nextId++}",
+            coachId = coachId,
+            coacheeName = coacheeName,
+            rating = rating.coerceIn(1, 5),
+            comment = comment,
+            createdAtEpochMs = Clock.System.now().toEpochMilliseconds()
+        )
+        reviews += review
+        return review
+    }
+
+    override suspend fun getReviewsForCoach(coachId: String): List<Review> {
+        delay(300)
+        return reviews.filter { it.coachId == coachId }
+    }
+}
