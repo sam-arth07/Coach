@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.Award
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Circle
@@ -30,6 +31,7 @@ import com.composables.icons.lucide.Wrench
 import com.example.coach.BuildInfo
 import com.example.coach.core.model.ChecklistItem
 import com.example.coach.core.model.CoachProfile
+import com.example.coach.core.model.VerificationStatus
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
@@ -58,6 +60,7 @@ fun CoachHomeScreen(
             IdentityHeader(
                 name = profile.name,
                 photoBytes = state.photoBytes,
+                verified = profile.verificationStatus == VerificationStatus.VERIFIED,
                 onProfileClick = { onIntent(CoachHomeContract.Intent.OnProfileClicked) },
                 onGalleryClick = { onIntent(CoachHomeContract.Intent.OnGalleryClicked) }
             )
@@ -68,6 +71,10 @@ fun CoachHomeScreen(
                 CompletionCard(profile = profile, onIntent = onIntent)
             }
 
+            if (profile.certifications.isEmpty()) {
+                CertificationsNudge()
+            }
+
             AvailabilityRow(
                 accepting = profile.availabilitySet,
                 onToggle = { onIntent(CoachHomeContract.Intent.OnAvailabilityToggled) }
@@ -76,6 +83,7 @@ fun CoachHomeScreen(
             StatsRow(
                 requestCount = state.requestCount,
                 unreadCount = state.unreadCount,
+                replyRatePercent = state.replyRatePercent,
                 onRequestsClick = { onIntent(CoachHomeContract.Intent.OnQueriesClicked) }
             )
 
@@ -92,6 +100,7 @@ fun CoachHomeScreen(
 private fun IdentityHeader(
     name: String,
     photoBytes: ByteArray?,
+    verified: Boolean,
     onProfileClick: () -> Unit,
     onGalleryClick: () -> Unit
 ) {
@@ -112,11 +121,17 @@ private fun IdentityHeader(
             )
             Spacer(Modifier.width(CoachTheme.spacing.medium))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = name,
-                    style = CoachTheme.typography.titleLarge,
-                    color = CoachTheme.colors.textPrimary
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = name,
+                        style = CoachTheme.typography.titleLarge,
+                        color = CoachTheme.colors.textPrimary
+                    )
+                    if (verified) {
+                        Spacer(Modifier.width(CoachTheme.spacing.small))
+                        VerifiedBadge()
+                    }
+                }
                 Text(
                     text = "View my profile",
                     style = CoachTheme.typography.bodyMedium,
@@ -139,6 +154,25 @@ private fun IdentityHeader(
                 )
             }
         }
+    }
+}
+
+/** Small badge next to the coach's name — shown only once admin-verified. */
+@Composable
+private fun VerifiedBadge() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = Lucide.CircleCheck,
+            contentDescription = "Verified",
+            modifier = Modifier.size(16.dp),
+            tint = CoachTheme.colors.feedbackSuccess
+        )
+        Spacer(Modifier.width(CoachTheme.spacing.small / 2))
+        Text(
+            text = "Verified",
+            style = CoachTheme.typography.labelSmall,
+            color = CoachTheme.colors.feedbackSuccess
+        )
     }
 }
 
@@ -287,6 +321,30 @@ private fun ProfileCompleteBadge() {
     }
 }
 
+/** Informational nudge shown only while the coach has no certifications on file. */
+@Composable
+private fun CertificationsNudge() {
+    CoachCard(modifier = Modifier.fillMaxWidth(), variant = CoachCardVariant.Outlined) {
+        Row(
+            modifier = Modifier.padding(CoachTheme.spacing.medium),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Lucide.Award,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = CoachTheme.colors.textSecondary
+            )
+            Spacer(Modifier.width(CoachTheme.spacing.medium))
+            Text(
+                text = "Add certifications to boost your ranking",
+                style = CoachTheme.typography.bodyMedium,
+                color = CoachTheme.colors.textSecondary
+            )
+        }
+    }
+}
+
 @Composable
 private fun UpcomingSessionsCard() {
     Column {
@@ -320,11 +378,16 @@ private fun UpcomingSessionsCard() {
     }
 }
 
-/** Live inbox numbers — both cards open the Queries screen. */
+/**
+ * Live inbox numbers plus the coach's coarse reply rate — all three cards
+ * open the Queries screen. Reply rate is computed once per screen load (not
+ * a live ticker), so it renders "—" until the ViewModel's batch scan lands.
+ */
 @Composable
 private fun StatsRow(
     requestCount: Int,
     unreadCount: Int,
+    replyRatePercent: Int?,
     onRequestsClick: () -> Unit
 ) {
     Column {
@@ -344,6 +407,12 @@ private fun StatsRow(
             StatCard(
                 label = "Unread",
                 value = unreadCount.toString(),
+                modifier = Modifier.weight(1f),
+                onClick = onRequestsClick
+            )
+            StatCard(
+                label = "Reply rate",
+                value = replyRatePercent?.let { "$it%" } ?: "—",
                 modifier = Modifier.weight(1f),
                 onClick = onRequestsClick
             )
