@@ -3,9 +3,13 @@ package com.example.coach.core.data
 import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.Category
+import com.example.coach.core.model.Certification
 import com.example.coach.core.model.Coach
+import com.example.coach.core.model.CoachRankingScorer
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.ResponsiveTier
 import com.example.coach.core.model.SessionPackage
+import com.example.coach.core.model.VerificationStatus
 import kotlinx.coroutines.delay
 import kotlinx.datetime.DayOfWeek
 
@@ -47,7 +51,8 @@ class MockCoachRepository(
                 SessionPackage("Guitar for beginners", hourlyPrice = 800, monthlyPrice = 9000, note = "Minimum 12 classes a month recommended for steady progress."),
                 SessionPackage("Songwriting intensive", hourlyPrice = 1200, monthlyPrice = 13500)
             ),
-            interestedCount = 6
+            interestedCount = 6,
+            responsiveTier = ResponsiveTier.RESPONSIVE
         ),
         Coach(
             id = "c2", name = "Priya Sharma", categoryIds = listOf("music"),
@@ -61,7 +66,8 @@ class MockCoachRepository(
             packages = listOf(
                 SessionPackage("Classical foundation", hourlyPrice = 1000, monthlyPrice = 11000, note = "Riyaz discipline expected between sessions.")
             ),
-            interestedCount = 3
+            interestedCount = 3,
+            verificationStatus = VerificationStatus.VERIFIED
         ),
         Coach(
             id = "c3", name = "Rohan Iyer", categoryIds = listOf("fitness"),
@@ -73,7 +79,9 @@ class MockCoachRepository(
             audienceTypes = listOf(AudienceType.ADULTS),
             batchTypes = listOf(BatchType.ONE_ON_ONE, BatchType.GROUP),
             sessionDays = weekdays,
-            interestedCount = 2
+            interestedCount = 2,
+            certifications = listOf(Certification("NSCA-CPT", "NSCA")),
+            responsiveTier = ResponsiveTier.RESPONSIVE
         ),
         Coach(
             id = "c4", name = "Ananya Rao", categoryIds = listOf("fitness"),
@@ -88,7 +96,10 @@ class MockCoachRepository(
                 SessionPackage("Yoga for kids & youth", hourlyPrice = 199, monthlyPrice = 5000, note = "Minimum 30 classes for visible flexibility gains."),
                 SessionPackage("Therapeutic yoga 1-on-1", hourlyPrice = 500, monthlyPrice = 12000)
             ),
-            interestedCount = 6
+            interestedCount = 6,
+            certifications = listOf(Certification("RYT-500", "Yoga Alliance")),
+            verificationStatus = VerificationStatus.VERIFIED,
+            responsiveTier = ResponsiveTier.RESPONSIVE
         ),
         Coach(
             id = "c5", name = "Vikram Nair", categoryIds = listOf("fitness"),
@@ -140,7 +151,13 @@ class MockCoachRepository(
                 SessionPackage("Compose bootcamp", hourlyPrice = 1200, monthlyPrice = 14000, note = "Ship a portfolio app in 8 weeks."),
                 SessionPackage("Interview prep sprint", hourlyPrice = 1500, monthlyPrice = 16000)
             ),
-            interestedCount = 8
+            interestedCount = 8,
+            certifications = listOf(
+                Certification("Associate Android Developer", "Google"),
+                Certification("Kotlin Certified Developer", "JetBrains")
+            ),
+            verificationStatus = VerificationStatus.VERIFIED,
+            responsiveTier = ResponsiveTier.RESPONSIVE
         ),
         Coach(
             id = "c9", name = "Arjun Desai", categoryIds = listOf("coding"),
@@ -165,7 +182,9 @@ class MockCoachRepository(
             packages = listOf(
                 SessionPackage("Conversational Spanish", hourlyPrice = 650, monthlyPrice = 7500, note = "A2 in ~4 months at 3 sessions a week.")
             ),
-            interestedCount = 5
+            interestedCount = 5,
+            certifications = listOf(Certification("DELE", "Instituto Cervantes")),
+            responsiveTier = ResponsiveTier.RESPONSIVE
         )
     )
 
@@ -189,15 +208,37 @@ class MockCoachRepository(
         return coaches.filter { categoryId in it.categoryIds }
     }
 
+    override suspend fun getRankedCoaches(categoryId: String?): List<Coach> {
+        delay(500)
+        val filtered = if (categoryId != null) {
+            coaches.filter { categoryId in it.categoryIds }
+        } else {
+            coaches
+        }
+        return filtered.sortedByDescending { CoachRankingScorer.score(it) }
+    }
+
     override suspend fun getCoachById(id: String): Coach? {
         delay(400)
         val coach = coaches.find { it.id == id } ?: return null
         // Mock-only seam: there is no backend, so every coach listing is backed
-        // by the single signed-in demo account. Overlay its portfolio refs so
-        // the coach-side gallery shows up on the coachee-side detail hero.
-        // A real API returns photoGallery per coach and this block disappears.
-        val ownGallery = coachProfileRepository.profile.value.galleryRefs
-        return if (ownGallery.isNotEmpty()) coach.copy(photoGallery = ownGallery) else coach
+        // by the single signed-in demo account. Overlay its portfolio refs,
+        // certifications, and verification status so a coach previewing "their"
+        // own listing sees their profile edits reflected on the coachee-side
+        // detail page. responsiveTier is intentionally NOT overlaid — it's an
+        // admin/platform-computed tier (see CoachCredibility.kt), not something
+        // a coach sets on their own profile, so CoachProfile has no such field.
+        // A real API returns these fields per coach and this block disappears.
+        val profile = coachProfileRepository.profile.value
+        return coach.copy(
+            photoGallery = profile.galleryRefs.ifEmpty { coach.photoGallery },
+            certifications = profile.certifications.ifEmpty { coach.certifications },
+            verificationStatus = if (profile.verificationStatus != VerificationStatus.NONE) {
+                profile.verificationStatus
+            } else {
+                coach.verificationStatus
+            }
+        )
     }
 
     override suspend fun searchCoaches(query: String): List<Coach> {

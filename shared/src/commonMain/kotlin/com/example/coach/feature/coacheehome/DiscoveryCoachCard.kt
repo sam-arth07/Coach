@@ -20,8 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.CircleCheck
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.MessageCircle
 import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.Coach
+import com.example.coach.core.model.ResponsiveTier
+import com.example.coach.core.model.VerificationStatus
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachRatingStars
@@ -36,10 +41,11 @@ import com.example.coach.designsystem.theme.CoachTheme
  *   │  [photo area 4:3]   │  ← colored surface + initials avatar centred
  *   │ [cat icon] [COACH]  │  ← overlays bottom-left and top-right
  *   ├─────────────────────┤
- *   │ Name           [NEW]│
+ *   │ Name    [✓][NEW]    │  ← verified check icon, then NEW badge
  *   │ Location            │
  *   │ Audience            │
  *   │ ★ ★ ★ ★ ☆  (N)     │
+ *   │ [RESPONSIVE]        │  ← only if responsiveTier == RESPONSIVE
  *   └─────────────────────┘
  *
  * [CoachRatingStars] is always rendered; the parallel-agent component shows
@@ -123,7 +129,7 @@ fun DiscoveryCoachCard(
 
             // Text details
             Column(modifier = Modifier.padding(CoachTheme.spacing.small)) {
-                // Name row with optional NEW badge
+                // Name row with optional verified check + NEW badge
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
@@ -136,6 +142,15 @@ fun DiscoveryCoachCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
+                    if (coach.verificationStatus == VerificationStatus.VERIFIED) {
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Lucide.CircleCheck,
+                            contentDescription = "Verified coach",
+                            modifier = Modifier.size(16.dp),
+                            tint = CoachTheme.colors.brandPrimary
+                        )
+                    }
                     if (coach.isNew) {
                         Spacer(Modifier.width(4.dp))
                         Box(
@@ -189,6 +204,33 @@ fun DiscoveryCoachCard(
                     rating = coach.rating,
                     ratingCount = coach.ratingCount
                 )
+
+                // Responsive tier badge — same pill language as COACH/NEW above
+                if (coach.responsiveTier == ResponsiveTier.RESPONSIVE) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier
+                            .background(
+                                color = CoachTheme.colors.feedbackInfo,
+                                shape = CoachTheme.shapes.pill
+                            )
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Icon(
+                            imageVector = Lucide.MessageCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(10.dp),
+                            tint = CoachTheme.colors.textOnPrimary
+                        )
+                        Text(
+                            text = "RESPONSIVE",
+                            style = CoachTheme.typography.labelSmall,
+                            color = CoachTheme.colors.textOnPrimary
+                        )
+                    }
+                }
             }
         }
     }
