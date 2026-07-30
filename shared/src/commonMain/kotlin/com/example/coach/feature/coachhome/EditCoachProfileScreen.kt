@@ -45,6 +45,7 @@ import com.preat.peekaboo.image.picker.rememberImagePickerLauncher
 import com.preat.peekaboo.image.picker.toImageBitmap
 import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
+import com.example.coach.core.model.Certification
 import com.example.coach.core.model.SessionPackage
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
@@ -265,6 +266,46 @@ fun EditCoachProfileScreen(
 
                 SectionDivider()
 
+                // ── Certifications ───────────────────────────────────────────
+                SectionTitle("Certifications")
+                Text(
+                    text = "Credential badges coachees see as trust signals on your public profile.",
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary
+                )
+                Spacer(Modifier.height(CoachTheme.spacing.small))
+                state.certifications.forEachIndexed { index, certification ->
+                    CertificationCard(
+                        certification = certification,
+                        onRemove = { onIntent(EditCoachProfileContract.Intent.OnRemoveCertificationClicked(index)) }
+                    )
+                    Spacer(Modifier.height(CoachTheme.spacing.small))
+                }
+
+                // Add-certification form
+                CoachTextField(
+                    value = state.newCertificationName,
+                    onValueChange = { onIntent(EditCoachProfileContract.Intent.OnNewCertificationNameChanged(it)) },
+                    label = "Certification name",
+                    placeholder = "e.g. Certified Personal Trainer"
+                )
+                Spacer(Modifier.height(CoachTheme.spacing.small))
+                CoachTextField(
+                    value = state.newCertificationIssuer,
+                    onValueChange = { onIntent(EditCoachProfileContract.Intent.OnNewCertificationIssuerChanged(it)) },
+                    label = "Issuing body",
+                    placeholder = "e.g. ACE"
+                )
+                Spacer(Modifier.height(CoachTheme.spacing.small))
+                CoachButton(
+                    text = "Add certification",
+                    onClick = { onIntent(EditCoachProfileContract.Intent.OnAddCertificationClicked) },
+                    variant = CoachButtonVariant.Outlined,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                SectionDivider()
+
                 // ── Session days ─────────────────────────────────────────────
                 SectionTitle("Session days")
                 FlowRow(
@@ -370,6 +411,48 @@ private fun PackageCard(
                 Icon(
                     imageVector = Lucide.Trash2,
                     contentDescription = "Remove package",
+                    modifier = Modifier.size(20.dp),
+                    tint = CoachTheme.colors.feedbackError
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CertificationCard(
+    certification: Certification,
+    onRemove: () -> Unit
+) {
+    CoachCard(
+        modifier = Modifier.fillMaxWidth(),
+        variant = CoachCardVariant.Outlined
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = CoachTheme.spacing.medium,
+                    vertical = CoachTheme.spacing.small
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = certification.name,
+                    style = CoachTheme.typography.titleMedium,
+                    color = CoachTheme.colors.textPrimary
+                )
+                Text(
+                    text = certification.issuer,
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary
+                )
+            }
+            IconButton(onClick = onRemove) {
+                Icon(
+                    imageVector = Lucide.Trash2,
+                    contentDescription = "Remove certification",
                     modifier = Modifier.size(20.dp),
                     tint = CoachTheme.colors.feedbackError
                 )

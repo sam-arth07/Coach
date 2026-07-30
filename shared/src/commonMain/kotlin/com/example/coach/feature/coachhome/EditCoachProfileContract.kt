@@ -3,6 +3,7 @@ package com.example.coach.feature.coachhome
 import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.Category
+import com.example.coach.core.model.Certification
 import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.model.SessionPackage
 import com.example.coach.designsystem.components.CoachSnackbarType
@@ -42,7 +43,11 @@ interface EditCoachProfileContract {
         // Session days / audience / batch
         val selectedSessionDays: Set<DayOfWeek> = emptySet(),
         val selectedAudienceTypes: Set<AudienceType> = emptySet(),
-        val selectedBatchTypes: Set<BatchType> = emptySet()
+        val selectedBatchTypes: Set<BatchType> = emptySet(),
+        // Certifications
+        val certifications: List<Certification> = emptyList(),
+        val newCertificationName: String = "",
+        val newCertificationIssuer: String = ""
     )
 
     sealed interface Intent {
@@ -69,6 +74,11 @@ interface EditCoachProfileContract {
         data class OnSessionDayToggled(val day: DayOfWeek) : Intent
         data class OnAudienceToggled(val audience: AudienceType) : Intent
         data class OnBatchTypeToggled(val batchType: BatchType) : Intent
+        // Certification draft intents
+        data class OnNewCertificationNameChanged(val name: String) : Intent
+        data class OnNewCertificationIssuerChanged(val issuer: String) : Intent
+        data object OnAddCertificationClicked : Intent
+        data class OnRemoveCertificationClicked(val index: Int) : Intent
     }
 
     sealed interface Effect {
