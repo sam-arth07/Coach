@@ -17,6 +17,13 @@ interface QueriesRepository {
      */
     fun threads(asCoach: Boolean): StateFlow<List<QueryThread>>
     suspend fun getMessages(threadId: String): List<QueryMessage>
+    /**
+     * Read-only: unlike [getMessages] (which clears the thread's unread
+     * marker as a side effect of "opening" it), this does not mutate state.
+     * For scans that only need to check reply status without simulating the
+     * coach actually opening every thread — e.g. a reply-rate stat.
+     */
+    suspend fun hasCoachReplied(threadId: String): Boolean
     suspend fun sendMessage(threadId: String, text: String, senderIsCoach: Boolean): QueryMessage
     /**
      * Idempotent per (coachId, coacheeName): if a thread between the pair

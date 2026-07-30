@@ -92,7 +92,7 @@ class CoachHomeViewModel(
             return
         }
         val repliedCount = threads.count { thread ->
-            queriesRepository.getMessages(thread.id).any { it.senderIsCoach }
+            queriesRepository.hasCoachReplied(thread.id)
         }
         val percent = repliedCount * 100 / threads.size
         _state.update { it.copy(replyRatePercent = percent) }

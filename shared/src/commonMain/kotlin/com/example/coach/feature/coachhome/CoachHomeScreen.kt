@@ -163,7 +163,9 @@ private fun VerifiedBadge() {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             imageVector = Lucide.CircleCheck,
-            contentDescription = "Verified",
+            // Adjacent "Verified" Text already conveys this to screen readers —
+            // a second contentDescription would announce it twice.
+            contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = CoachTheme.colors.feedbackSuccess
         )

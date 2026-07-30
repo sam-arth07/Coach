@@ -60,6 +60,11 @@ class MockQueriesRepository : QueriesRepository {
         return messagesByThread[threadId].orEmpty().toList()
     }
 
+    override suspend fun hasCoachReplied(threadId: String): Boolean {
+        delay(100)
+        return messagesByThread[threadId].orEmpty().any { it.senderIsCoach }
+    }
+
     override suspend fun sendMessage(threadId: String, text: String, senderIsCoach: Boolean): QueryMessage {
         delay(300)
         val message = QueryMessage(
