@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.ProfileImageRepository
+import com.example.coach.core.model.Certification
 import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.model.SessionPackage
 import com.example.coach.designsystem.components.CoachSnackbarType
@@ -137,6 +138,24 @@ class EditCoachProfileViewModel(
                     )
                 }
             }
+            // Certification draft intents
+            is EditCoachProfileContract.Intent.OnNewCertificationNameChanged -> {
+                _state.update { it.copy(newCertificationName = intent.name) }
+            }
+            is EditCoachProfileContract.Intent.OnNewCertificationIssuerChanged -> {
+                _state.update { it.copy(newCertificationIssuer = intent.issuer) }
+            }
+            EditCoachProfileContract.Intent.OnAddCertificationClicked -> {
+                addCertification()
+            }
+            is EditCoachProfileContract.Intent.OnRemoveCertificationClicked -> {
+                _state.update { s ->
+                    if (intent.index !in s.certifications.indices) return@update s
+                    s.copy(
+                        certifications = s.certifications.toMutableList().also { it.removeAt(intent.index) }
+                    )
+                }
+            }
         }
     }
 
@@ -197,6 +216,47 @@ class EditCoachProfileViewModel(
         }
     }
 
+    private fun addCertification() {
+        val s = _state.value
+        val name = s.newCertificationName.trim()
+        val issuer = s.newCertificationIssuer.trim()
+
+        if (name.isBlank()) {
+            viewModelScope.launch {
+                _effect.emit(
+                    EditCoachProfileContract.Effect.ShowSnackbar(
+                        "Certification name cannot be empty",
+                        CoachSnackbarType.Error
+                    )
+                )
+            }
+            return
+        }
+        if (issuer.isBlank()) {
+            viewModelScope.launch {
+                _effect.emit(
+                    EditCoachProfileContract.Effect.ShowSnackbar(
+                        "Issuing body cannot be empty",
+                        CoachSnackbarType.Error
+                    )
+                )
+            }
+            return
+        }
+
+        val newCertification = Certification(
+            name = name,
+            issuer = issuer
+        )
+        _state.update {
+            it.copy(
+                certifications = it.certifications + newCertification,
+                newCertificationName = "",
+                newCertificationIssuer = ""
+            )
+        }
+    }
+
     private fun uploadPickedPhotos(images: List<ByteArray>) {
         if (images.isEmpty()) return
         viewModelScope.launch {
@@ -241,7 +301,8 @@ class EditCoachProfileViewModel(
                     packages = profile.packages,
                     selectedSessionDays = profile.sessionDays.toSet(),
                     selectedAudienceTypes = profile.audienceTypes.toSet(),
-                    selectedBatchTypes = profile.batchTypes.toSet()
+                    selectedBatchTypes = profile.batchTypes.toSet(),
+                    certifications = profile.certifications
                 )
             }
         }
@@ -266,7 +327,8 @@ class EditCoachProfileViewModel(
                     packages = current.packages,
                     sessionDays = current.selectedSessionDays.toList(),
                     audienceTypes = current.selectedAudienceTypes.toList(),
-                    batchTypes = current.selectedBatchTypes.toList()
+                    batchTypes = current.selectedBatchTypes.toList(),
+                    certifications = current.certifications
                 )
             )
             _state.update { it.copy(isSaving = false) }
