@@ -11,12 +11,18 @@ import com.example.coach.designsystem.components.CoachSnackbarType
 interface CoachHomeContract {
     data class State(
         val profile: CoachProfile? = null,
+        val photoBytes: ByteArray? = null,
+        // Real numbers from the coach-side query inbox.
+        val requestCount: Int = 0,
+        val unreadCount: Int = 0,
         val isLoading: Boolean = true
     )
 
     sealed interface Intent {
         data class OnChecklistItemClicked(val section: ProfileSection?) : Intent
         data object OnEditProfileClicked : Intent
+        data object OnProfileClicked : Intent
+        data object OnAvailabilityToggled : Intent
         data object OnQueriesClicked : Intent
         data object OnGalleryClicked : Intent
         data object Refresh : Intent
@@ -24,6 +30,7 @@ interface CoachHomeContract {
 
     sealed interface Effect {
         data class NavigateToEditProfile(val section: ProfileSection?) : Effect
+        data object NavigateToCoachProfile : Effect
         data object NavigateToQueries : Effect
         data object NavigateToGallery : Effect
         data class ShowSnackbar(

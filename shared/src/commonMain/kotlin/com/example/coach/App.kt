@@ -21,9 +21,15 @@ import com.example.coach.feature.coacheehome.CoachListViewModel
 import com.example.coach.feature.coacheehome.CoacheeHomeContract
 import com.example.coach.feature.coacheehome.CoacheeHomeScreen
 import com.example.coach.feature.coacheehome.CoacheeHomeViewModel
+import com.example.coach.feature.coacheehome.CoacheeProfileContract
+import com.example.coach.feature.coacheehome.CoacheeProfileScreen
+import com.example.coach.feature.coacheehome.CoacheeProfileViewModel
 import com.example.coach.feature.coachhome.CoachHomeContract
 import com.example.coach.feature.coachhome.CoachHomeScreen
 import com.example.coach.feature.coachhome.CoachHomeViewModel
+import com.example.coach.feature.coachhome.CoachProfileContract
+import com.example.coach.feature.coachhome.CoachProfileScreen
+import com.example.coach.feature.coachhome.CoachProfileViewModel
 import com.example.coach.feature.coachhome.EditCoachProfileContract
 import com.example.coach.feature.coachhome.EditCoachProfileScreen
 import com.example.coach.feature.coachhome.EditCoachProfileViewModel
@@ -141,9 +147,13 @@ fun App() {
                             }
                         )
                     }
-                    entry<Routes.VerifyOtp> {
+                    entry<Routes.VerifyOtp> { key ->
                         val verifyOtpViewModel: VerifyOtpViewModel = koinViewModel()
                         val state by verifyOtpViewModel.state.collectAsState()
+
+                        LaunchedEffect(key) {
+                            verifyOtpViewModel.handleIntent(VerifyOtpContract.Intent.Load(key.phoneNumber))
+                        }
 
                         LaunchedEffect(verifyOtpViewModel) {
                             verifyOtpViewModel.effect.collect { effect ->
@@ -251,6 +261,9 @@ fun App() {
                                     CoacheeHomeContract.Effect.NavigateToWelcome -> {
                                         navViewModel.navigateTo(Routes.Welcome)
                                     }
+                                    CoacheeHomeContract.Effect.NavigateToCoacheeProfile -> {
+                                        navViewModel.navigateTo(Routes.CoacheeProfile)
+                                    }
                                 }
                             }
                         }
@@ -333,6 +346,9 @@ fun App() {
                                             Routes.EditCoachProfile(effect.section?.name)
                                         )
                                     }
+                                    CoachHomeContract.Effect.NavigateToCoachProfile -> {
+                                        navViewModel.navigateTo(Routes.CoachProfile)
+                                    }
                                     CoachHomeContract.Effect.NavigateToQueries -> {
                                         navViewModel.navigateTo(Routes.Queries)
                                     }
@@ -350,6 +366,62 @@ fun App() {
                             state = state,
                             onIntent = { intent ->
                                 coachHomeViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.CoachProfile> {
+                        val coachProfileViewModel: CoachProfileViewModel = koinViewModel()
+                        val state by coachProfileViewModel.state.collectAsState()
+
+                        LaunchedEffect(Unit) {
+                            coachProfileViewModel.handleIntent(CoachProfileContract.Intent.Load)
+                        }
+
+                        LaunchedEffect(coachProfileViewModel) {
+                            coachProfileViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    CoachProfileContract.Effect.NavigateToEdit -> {
+                                        navViewModel.navigateTo(Routes.EditCoachProfile(null))
+                                    }
+                                    CoachProfileContract.Effect.NavigateBack -> {
+                                        navViewModel.pop()
+                                    }
+                                }
+                            }
+                        }
+
+                        CoachProfileScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                coachProfileViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.CoacheeProfile> {
+                        val coacheeProfileViewModel: CoacheeProfileViewModel = koinViewModel()
+                        val state by coacheeProfileViewModel.state.collectAsState()
+
+                        LaunchedEffect(Unit) {
+                            coacheeProfileViewModel.handleIntent(CoacheeProfileContract.Intent.Load)
+                        }
+
+                        LaunchedEffect(coacheeProfileViewModel) {
+                            coacheeProfileViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    is CoacheeProfileContract.Effect.ShowSnackbar -> {
+                                        CoachSnackbarManager.show(effect.message, effect.type)
+                                    }
+                                    CoacheeProfileContract.Effect.NavigateBack -> {
+                                        navViewModel.pop()
+                                    }
+                                }
+                            }
+                        }
+
+                        CoacheeProfileScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                coacheeProfileViewModel.handleIntent(intent)
                             }
                         )
                     }

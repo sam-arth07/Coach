@@ -1,5 +1,6 @@
 package com.example.coach.feature.coacheehome
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,12 +31,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +61,7 @@ import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachDivider
 import com.example.coach.designsystem.components.CoachErrorScreen
+import com.example.coach.designsystem.components.InitialsAvatar
 import com.example.coach.designsystem.components.CoachModalBottomSheet
 import com.example.coach.designsystem.components.CoachPagerDots
 import com.example.coach.designsystem.components.CoachRatingStars
@@ -66,6 +70,7 @@ import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachStickyBottomBar
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.rememberShareText
+import com.preat.peekaboo.image.picker.toImageBitmap
 import kotlinx.datetime.DayOfWeek
 
 // ── Display helpers ──────────────────────────────────────────────────────────
@@ -152,7 +157,7 @@ private fun CoachDetailContent(
     coach: Coach,
     onIntent: (CoachDetailContract.Intent) -> Unit
 ) {
-    val pagerPageCount = maxOf(1, coach.photoGallery.size)
+    val pagerPageCount = maxOf(1, state.galleryImages.size)
     val pagerState = rememberPagerState(initialPage = state.heroPage) { pagerPageCount }
     val shareText = rememberShareText()
     val clipboardManager = LocalClipboardManager.current
@@ -181,7 +186,8 @@ private fun CoachDetailContent(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 96.dp) // reserve height for sticky bar
         ) {
-            // ① Hero: HorizontalPager — gradient + avatar per page
+            // ① Hero: HorizontalPager — the coach's portfolio photos when they
+            //    have posted any; gradient + avatar as the no-photos fallback.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -191,14 +197,41 @@ private fun CoachDetailContent(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize()
                 ) { page ->
-                    val (startColor, endColor) = heroGradients[page % heroGradients.size]
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Brush.verticalGradient(listOf(startColor, endColor))),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        InitialsAvatar(name = coach.name, size = 96.dp)
+                    val photoBytes = state.galleryImages.getOrNull(page)
+                    val bitmap = remember(photoBytes) {
+                        photoBytes?.let { runCatching { it.toImageBitmap() }.getOrNull() }
+                    }
+                    if (bitmap != null) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            Image(
+                                bitmap = bitmap,
+                                contentDescription = "${coach.name}'s portfolio photo",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                            // Bottom scrim keeps the pager dots and interest
+                            // pill readable over bright photos.
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            0.6f to Color.Transparent,
+                                            1f to Color.Black.copy(alpha = 0.45f)
+                                        )
+                                    )
+                            )
+                        }
+                    } else {
+                        val (startColor, endColor) = heroGradients[page % heroGradients.size]
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Brush.verticalGradient(listOf(startColor, endColor))),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            InitialsAvatar(name = coach.name, size = 96.dp)
+                        }
                     }
                 }
 

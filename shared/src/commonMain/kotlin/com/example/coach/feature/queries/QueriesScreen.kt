@@ -55,7 +55,7 @@ import com.example.coach.designsystem.components.CoachModalBottomSheet
 import com.example.coach.designsystem.components.CoachShimmerBox
 import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.theme.CoachTheme
-import com.example.coach.feature.coacheehome.InitialsAvatar
+import com.example.coach.designsystem.components.InitialsAvatar
 import kotlin.time.Clock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant

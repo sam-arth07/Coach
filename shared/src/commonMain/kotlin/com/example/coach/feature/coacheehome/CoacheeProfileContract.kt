@@ -1,0 +1,36 @@
+package com.example.coach.feature.coacheehome
+
+import com.example.coach.designsystem.components.CoachSnackbarType
+
+/**
+ * MVI Contract for the coachee's own profile screen — identity basics with
+ * inline editing (no separate edit screen needed at this size).
+ */
+interface CoacheeProfileContract {
+    data class State(
+        val photoBytes: ByteArray? = null,
+        val phone: String? = null,
+        val nameDraft: String = "",
+        val locationDraft: String = "",
+        val isSaving: Boolean = false,
+        val isLoading: Boolean = true
+    ) {
+        val canSave: Boolean get() = nameDraft.isNotBlank() && !isSaving
+    }
+
+    sealed interface Intent {
+        data object Load : Intent
+        data class OnNameChanged(val name: String) : Intent
+        data class OnLocationChanged(val location: String) : Intent
+        data object OnSaveClicked : Intent
+        data object OnBackClicked : Intent
+    }
+
+    sealed interface Effect {
+        data object NavigateBack : Effect
+        data class ShowSnackbar(
+            val message: String,
+            val type: CoachSnackbarType = CoachSnackbarType.Info
+        ) : Effect
+    }
+}

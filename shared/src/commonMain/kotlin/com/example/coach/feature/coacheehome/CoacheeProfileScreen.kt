@@ -1,0 +1,132 @@
+package com.example.coach.feature.coacheehome
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Phone
+import com.example.coach.designsystem.components.CoachBaseScreen
+import com.example.coach.designsystem.components.CoachButton
+import com.example.coach.designsystem.components.CoachProfileAvatar
+import com.example.coach.designsystem.components.CoachTextField
+import com.example.coach.designsystem.theme.CoachTheme
+
+@Composable
+fun CoacheeProfileScreen(
+    state: CoacheeProfileContract.State,
+    onIntent: (CoacheeProfileContract.Intent) -> Unit
+) {
+    CoachBaseScreen(
+        isLoading = state.isLoading,
+        topBar = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = CoachTheme.spacing.small, vertical = CoachTheme.spacing.small),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { onIntent(CoacheeProfileContract.Intent.OnBackClicked) }) {
+                    Icon(
+                        imageVector = Lucide.ArrowLeft,
+                        contentDescription = "Back",
+                        tint = CoachTheme.colors.textPrimary
+                    )
+                }
+                Text(
+                    text = "My profile",
+                    style = CoachTheme.typography.titleLarge,
+                    color = CoachTheme.colors.textPrimary
+                )
+            }
+        }
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                CoachProfileAvatar(
+                    photoBytes = state.photoBytes,
+                    name = state.nameDraft.ifBlank { "You" },
+                    size = 96.dp
+                )
+
+                state.phone?.let { phone ->
+                    Spacer(Modifier.height(CoachTheme.spacing.small))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Lucide.Phone,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = CoachTheme.colors.textSecondary
+                        )
+                        Spacer(Modifier.width(CoachTheme.spacing.extraSmall))
+                        Text(
+                            text = "+91 $phone · verified",
+                            style = CoachTheme.typography.bodyMedium,
+                            color = CoachTheme.colors.textSecondary
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(CoachTheme.spacing.large))
+
+                Text(
+                    text = "Name",
+                    style = CoachTheme.typography.labelMedium,
+                    color = CoachTheme.colors.textPrimary,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(CoachTheme.spacing.extraSmall))
+                CoachTextField(
+                    value = state.nameDraft,
+                    onValueChange = { onIntent(CoacheeProfileContract.Intent.OnNameChanged(it)) },
+                    placeholder = "Your name"
+                )
+
+                Spacer(Modifier.height(CoachTheme.spacing.medium))
+
+                Text(
+                    text = "Location",
+                    style = CoachTheme.typography.labelMedium,
+                    color = CoachTheme.colors.textPrimary,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(CoachTheme.spacing.extraSmall))
+                CoachTextField(
+                    value = state.locationDraft,
+                    onValueChange = { onIntent(CoacheeProfileContract.Intent.OnLocationChanged(it)) },
+                    placeholder = "Where should we look for coaches?"
+                )
+            }
+
+            CoachButton(
+                text = "Save",
+                onClick = { onIntent(CoacheeProfileContract.Intent.OnSaveClicked) },
+                enabled = state.canSave,
+                loading = state.isSaving,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = CoachTheme.spacing.small)
+            )
+        }
+    }
+}

@@ -7,7 +7,7 @@ import com.example.coach.designsystem.components.CoachSnackbarType
  */
 interface VerifyOtpContract {
     data class State(
-        val phoneNumber: String = "+91 98989XXXXX",
+        val phoneNumber: String = "",
         val otpCode: String = "",
         val timerText: String = "00:30s",
         val isResendEnabled: Boolean = false,
@@ -17,6 +17,8 @@ interface VerifyOtpContract {
     )
 
     sealed interface Intent {
+        /** Binds the number the user entered on the previous screen (from the route key). */
+        data class Load(val phoneNumber: String) : Intent
         data class OnOtpChange(val otp: String) : Intent
         data object OnResendClick : Intent
         data object OnVerifyClick : Intent

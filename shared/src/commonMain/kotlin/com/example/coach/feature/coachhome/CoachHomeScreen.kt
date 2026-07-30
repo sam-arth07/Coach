@@ -35,6 +35,8 @@ import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachCircularProgress
 import com.example.coach.designsystem.components.CoachDivider
+import com.example.coach.designsystem.components.CoachProfileAvatar
+import com.example.coach.designsystem.components.CoachSwitch
 import com.example.coach.designsystem.theme.CoachTheme
 
 @Composable
@@ -53,7 +55,12 @@ fun CoachHomeScreen(
                 .padding(padding),
             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
         ) {
-            Header(onGalleryClick = { onIntent(CoachHomeContract.Intent.OnGalleryClicked) })
+            IdentityHeader(
+                name = profile.name,
+                photoBytes = state.photoBytes,
+                onProfileClick = { onIntent(CoachHomeContract.Intent.OnProfileClicked) },
+                onGalleryClick = { onIntent(CoachHomeContract.Intent.OnGalleryClicked) }
+            )
 
             if (profile.isComplete) {
                 ProfileCompleteBadge()
@@ -61,29 +68,66 @@ fun CoachHomeScreen(
                 CompletionCard(profile = profile, onIntent = onIntent)
             }
 
-            UpcomingSessionsCard()
+            AvailabilityRow(
+                accepting = profile.availabilitySet,
+                onToggle = { onIntent(CoachHomeContract.Intent.OnAvailabilityToggled) }
+            )
 
-            StatsRow()
+            StatsRow(
+                requestCount = state.requestCount,
+                unreadCount = state.unreadCount,
+                onRequestsClick = { onIntent(CoachHomeContract.Intent.OnQueriesClicked) }
+            )
+
+            UpcomingSessionsCard()
         }
     }
 }
 
+/**
+ * Identity header — the coach's photo and name, tappable to open My Profile.
+ * Doubles as the only profile entry point once the completion card is gone.
+ */
 @Composable
-private fun Header(onGalleryClick: () -> Unit) {
+private fun IdentityHeader(
+    name: String,
+    photoBytes: ByteArray?,
+    onProfileClick: () -> Unit,
+    onGalleryClick: () -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "Your coaching hub",
-                style = CoachTheme.typography.titleLarge,
-                color = CoachTheme.colors.textPrimary
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClick = onProfileClick),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CoachProfileAvatar(
+                photoBytes = photoBytes,
+                name = name,
+                size = 48.dp
             )
-            Text(
-                text = "Grow your presence, reach more coachees",
-                style = CoachTheme.typography.bodyMedium,
-                color = CoachTheme.colors.textSecondary
+            Spacer(Modifier.width(CoachTheme.spacing.medium))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = name,
+                    style = CoachTheme.typography.titleLarge,
+                    color = CoachTheme.colors.textPrimary
+                )
+                Text(
+                    text = "View my profile",
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary
+                )
+            }
+            Icon(
+                imageVector = Lucide.ChevronRight,
+                contentDescription = "My profile",
+                modifier = Modifier.size(20.dp),
+                tint = CoachTheme.colors.textSecondary
             )
         }
         if (BuildInfo.isDebug) {
@@ -94,6 +138,42 @@ private fun Header(onGalleryClick: () -> Unit) {
                     tint = CoachTheme.colors.textSecondary
                 )
             }
+        }
+    }
+}
+
+/** One-tap control for the profile's "accepting new coachees" flag. */
+@Composable
+private fun AvailabilityRow(
+    accepting: Boolean,
+    onToggle: () -> Unit
+) {
+    CoachCard(modifier = Modifier.fillMaxWidth(), variant = CoachCardVariant.Outlined) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = CoachTheme.spacing.medium,
+                    vertical = CoachTheme.spacing.small
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Accepting new coachees",
+                    style = CoachTheme.typography.labelMedium,
+                    color = CoachTheme.colors.textPrimary
+                )
+                Text(
+                    text = if (accepting) "You're open for requests" else "You're hidden from new requests",
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary
+                )
+            }
+            CoachSwitch(
+                checked = accepting,
+                onCheckedChange = { onToggle() }
+            )
         }
     }
 }
@@ -240,34 +320,51 @@ private fun UpcomingSessionsCard() {
     }
 }
 
+/** Live inbox numbers — both cards open the Queries screen. */
 @Composable
-private fun StatsRow() {
+private fun StatsRow(
+    requestCount: Int,
+    unreadCount: Int,
+    onRequestsClick: () -> Unit
+) {
     Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "Your stats",
-                style = CoachTheme.typography.titleMedium,
-                color = CoachTheme.colors.textPrimary
-            )
-            Spacer(Modifier.width(CoachTheme.spacing.small))
-            Text(
-                text = "Demo data",
-                style = CoachTheme.typography.labelSmall,
-                color = CoachTheme.colors.textSecondary
-            )
-        }
+        Text(
+            text = "Your requests",
+            style = CoachTheme.typography.titleMedium,
+            color = CoachTheme.colors.textPrimary
+        )
         Spacer(Modifier.height(CoachTheme.spacing.small))
         Row(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
-            StatCard(label = "Profile views", value = "0", modifier = Modifier.weight(1f))
-            StatCard(label = "Requests", value = "0", modifier = Modifier.weight(1f))
+            StatCard(
+                label = "Total requests",
+                value = requestCount.toString(),
+                modifier = Modifier.weight(1f),
+                onClick = onRequestsClick
+            )
+            StatCard(
+                label = "Unread",
+                value = unreadCount.toString(),
+                modifier = Modifier.weight(1f),
+                onClick = onRequestsClick
+            )
         }
     }
 }
 
 @Composable
-private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
+private fun StatCard(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
+) {
     CoachCard(modifier = modifier, variant = CoachCardVariant.Filled) {
-        Column(modifier = Modifier.padding(CoachTheme.spacing.medium)) {
+        Column(
+            modifier = Modifier
+                .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+                .fillMaxWidth()
+                .padding(CoachTheme.spacing.medium)
+        ) {
             Text(
                 text = value,
                 style = CoachTheme.typography.titleLarge,

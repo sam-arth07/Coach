@@ -13,8 +13,18 @@ import kotlinx.datetime.DayOfWeek
  * covering every checklist section of the coach's profile.
  */
 interface EditCoachProfileContract {
+
+    /** One portfolio photo: uploaded [ref] plus the resolved [bytes] for the thumbnail. */
+    data class GalleryPhoto(
+        val ref: String,
+        val bytes: ByteArray
+    )
+
     data class State(
+        val name: String = "",
         val bio: String = "",
+        val galleryPhotos: List<GalleryPhoto> = emptyList(),
+        val isUploadingPhotos: Boolean = false,
         val selectedCategoryIds: Set<String> = emptySet(),
         val experienceYears: Int = 0, // 0 means "not set yet"
         val priceText: String = "",
@@ -37,7 +47,11 @@ interface EditCoachProfileContract {
 
     sealed interface Intent {
         data class Load(val section: ProfileSection?) : Intent
+        data class OnNameChanged(val name: String) : Intent
         data class OnBioChanged(val bio: String) : Intent
+        /** Picker result from the UI layer — VM uploads and tracks the refs. */
+        data class OnPhotosPicked(val images: List<ByteArray>) : Intent
+        data class OnRemovePhotoClicked(val index: Int) : Intent
         data class OnCategoryToggled(val categoryId: String) : Intent
         data class OnExperienceChanged(val years: Int) : Intent
         data class OnPriceChanged(val text: String) : Intent

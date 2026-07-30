@@ -1,0 +1,13 @@
+package com.example.coach.core.data
+
+import com.example.coach.core.model.CoacheeProfile
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * The signed-in coachee's own profile. StateFlow so the home header greeting
+ * and avatar update live when the profile screen saves.
+ */
+interface CoacheeProfileRepository {
+    val profile: StateFlow<CoacheeProfile>
+    suspend fun update(profile: CoacheeProfile)
+}

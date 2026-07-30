@@ -2,10 +2,12 @@ package com.example.coach.feature.onboarding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.data.CoachProfileRepository
+import com.example.coach.core.data.CoacheeProfileRepository
+import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.session.UserRole
 import com.example.coach.core.session.UserSessionRepository
 import com.example.coach.designsystem.components.CoachSnackbarType
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -17,7 +19,10 @@ import kotlinx.coroutines.launch
  * ViewModel for the Selfie Capture Screen implementing MVI with Peekaboo integration.
  */
 class SelfieCaptureViewModel(
-    private val session: UserSessionRepository
+    private val session: UserSessionRepository,
+    private val profileImageRepository: ProfileImageRepository,
+    private val coachProfileRepository: CoachProfileRepository,
+    private val coacheeProfileRepository: CoacheeProfileRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SelfieCaptureContract.State())
@@ -79,13 +84,33 @@ class SelfieCaptureViewModel(
 
     private fun confirmCapturedImage() {
         viewModelScope.launch {
+            val bytes = _state.value.capturedPhotoBytes
+            if (bytes == null) {
+                _effect.emit(
+                    SelfieCaptureContract.Effect.ShowSnackbar(
+                        "No photo to upload — please retake your selfie.",
+                        CoachSnackbarType.Error
+                    )
+                )
+                return@launch
+            }
             _state.update { it.copy(isLoading = true) }
 
-            // Simulate secure processing/upload
-            delay(1500)
+            // Upload to the image store and hang the returned ref on the
+            // role-appropriate profile — UI only ever consumes the ref.
+            val ref = profileImageRepository.upload(bytes)
+            val role = session.activeRole.value ?: UserRole.COACHEE
+            if (role == UserRole.COACH) {
+                coachProfileRepository.update(
+                    coachProfileRepository.profile.value.copy(photoRef = ref, photoDone = true)
+                )
+            } else {
+                coacheeProfileRepository.update(
+                    coacheeProfileRepository.profile.value.copy(photoRef = ref)
+                )
+            }
 
             _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Selfie verified successfully!", CoachSnackbarType.Success))
-            val role = session.activeRole.value ?: UserRole.COACHEE
             _effect.emit(SelfieCaptureContract.Effect.CompleteOnboarding(role))
 
             // Keep the screen locked until the navigation effect above has been

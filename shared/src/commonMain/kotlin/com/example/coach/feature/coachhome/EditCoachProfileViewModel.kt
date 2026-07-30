@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
+import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.model.SessionPackage
 import com.example.coach.designsystem.components.CoachSnackbarType
@@ -19,7 +20,8 @@ import kotlinx.coroutines.launch
  */
 class EditCoachProfileViewModel(
     private val profileRepository: CoachProfileRepository,
-    private val coachRepository: CoachRepository
+    private val coachRepository: CoachRepository,
+    private val profileImageRepository: ProfileImageRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EditCoachProfileContract.State())
@@ -38,8 +40,23 @@ class EditCoachProfileViewModel(
                     load(intent.section)
                 }
             }
+            is EditCoachProfileContract.Intent.OnNameChanged -> {
+                _state.update { it.copy(name = intent.name) }
+            }
             is EditCoachProfileContract.Intent.OnBioChanged -> {
                 _state.update { it.copy(bio = intent.bio) }
+            }
+            is EditCoachProfileContract.Intent.OnPhotosPicked -> {
+                uploadPickedPhotos(intent.images)
+            }
+            is EditCoachProfileContract.Intent.OnRemovePhotoClicked -> {
+                _state.update { s ->
+                    s.copy(
+                        galleryPhotos = s.galleryPhotos
+                            .toMutableList()
+                            .also { it.removeAt(intent.index) }
+                    )
+                }
             }
             is EditCoachProfileContract.Intent.OnCategoryToggled -> {
                 _state.update {
@@ -180,14 +197,41 @@ class EditCoachProfileViewModel(
         }
     }
 
+    private fun uploadPickedPhotos(images: List<ByteArray>) {
+        if (images.isEmpty()) return
+        viewModelScope.launch {
+            _state.update { it.copy(isUploadingPhotos = true) }
+            val uploaded = images.map { bytes ->
+                EditCoachProfileContract.GalleryPhoto(
+                    ref = profileImageRepository.upload(bytes),
+                    bytes = bytes
+                )
+            }
+            _state.update {
+                it.copy(
+                    isUploadingPhotos = false,
+                    galleryPhotos = it.galleryPhotos + uploaded
+                )
+            }
+        }
+    }
+
     private fun load(section: ProfileSection?) {
         viewModelScope.launch {
             val profile = profileRepository.profile.value
             val categories = coachRepository.getCategories()
+            // Resolve existing portfolio refs so thumbnails render on re-edit.
+            val galleryPhotos = profile.galleryRefs.mapNotNull { ref ->
+                profileImageRepository.load(ref)?.let { bytes ->
+                    EditCoachProfileContract.GalleryPhoto(ref = ref, bytes = bytes)
+                }
+            }
             _state.update {
                 it.copy(
                     isLoading = false,
+                    name = profile.name,
                     bio = profile.bio,
+                    galleryPhotos = galleryPhotos,
                     selectedCategoryIds = profile.categoryIds.toSet(),
                     experienceYears = profile.experienceYears ?: 0,
                     priceText = profile.pricePerSession?.toString() ?: "",
@@ -210,7 +254,10 @@ class EditCoachProfileViewModel(
             val existing = profileRepository.profile.value
             profileRepository.update(
                 existing.copy(
+                    // Blank name falls back to the model default rather than erasing it.
+                    name = current.name.trim().ifBlank { existing.name },
                     bio = current.bio.trim(),
+                    galleryRefs = current.galleryPhotos.map { it.ref },
                     categoryIds = current.selectedCategoryIds.toList(),
                     // 0 on the slider means "not set" — keeps the checklist honest.
                     experienceYears = current.experienceYears.takeIf { it > 0 },
