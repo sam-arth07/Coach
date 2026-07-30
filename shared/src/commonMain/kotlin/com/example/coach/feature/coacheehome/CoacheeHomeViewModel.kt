@@ -138,7 +138,7 @@ class CoacheeHomeViewModel(
             _state.update { it.copy(isLoading = true, error = null) }
             val categories = coachRepository.getCategories()
             val featured = coachRepository.getFeaturedCoaches()
-            val all = coachRepository.getAllCoaches()
+            val all = coachRepository.getRankedCoaches(categoryId = null)
             _state.update { s ->
                 s.copy(
                     isLoading = false,

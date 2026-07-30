@@ -16,8 +16,10 @@ interface CoachRepository {
     /**
      * Same category-filtering semantics as [getCoachesByCategory]/[getAllCoaches]
      * (null categoryId = all coaches), sorted descending by
-     * [com.example.coach.core.model.CoachRankingScorer]. Discovery surfaces
-     * should call this instead of the unranked getters above.
+     * [com.example.coach.core.model.CoachRankingScorer]. General browse/discovery
+     * grids (e.g. CoachListScreen, the coachee home "all coaches" grid) should
+     * call this instead of [getAllCoaches]/[getCoachesByCategory]. [getFeaturedCoaches]
+     * is a separate curated section (its own criteria) and isn't superseded by this.
      */
     suspend fun getRankedCoaches(categoryId: String?): List<Coach>
 

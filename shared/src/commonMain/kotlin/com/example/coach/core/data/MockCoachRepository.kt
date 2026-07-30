@@ -215,7 +215,12 @@ class MockCoachRepository(
         } else {
             coaches
         }
-        return filtered.sortedByDescending { CoachRankingScorer.score(it) }
+        // Score once per coach up front — sortedByDescending{} would otherwise
+        // re-invoke the selector on every comparison during the sort.
+        return filtered
+            .map { it to CoachRankingScorer.score(it) }
+            .sortedByDescending { (_, score) -> score }
+            .map { (coach, _) -> coach }
     }
 
     override suspend fun getCoachById(id: String): Coach? {
