@@ -150,6 +150,7 @@ class EditCoachProfileViewModel(
             }
             is EditCoachProfileContract.Intent.OnRemoveCertificationClicked -> {
                 _state.update { s ->
+                    if (intent.index !in s.certifications.indices) return@update s
                     s.copy(
                         certifications = s.certifications.toMutableList().also { it.removeAt(intent.index) }
                     )
