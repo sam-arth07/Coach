@@ -25,6 +25,7 @@ import com.example.coach.core.model.Coach
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachRatingStars
+import com.example.coach.designsystem.components.InitialsAvatar
 import com.example.coach.designsystem.theme.CoachTheme
 
 /**

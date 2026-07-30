@@ -10,6 +10,8 @@ import com.example.coach.designsystem.components.CoachSnackbarType
 interface CoachDetailContract {
     data class State(
         val coach: Coach? = null,
+        /** Resolved bytes for coach.photoGallery refs — hero carousel pages. */
+        val galleryImages: List<ByteArray> = emptyList(),
         val categoryNames: List<String> = emptyList(),
         val isGuest: Boolean = false,
         val isLoading: Boolean = false,

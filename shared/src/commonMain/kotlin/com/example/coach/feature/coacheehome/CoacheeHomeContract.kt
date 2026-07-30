@@ -10,6 +10,7 @@ interface CoacheeHomeContract {
 
     data class State(
         val greetingName: String = "there",
+        val photoBytes: ByteArray? = null,
         val isGuest: Boolean = false,
         // Category browsing
         val categories: List<Category> = emptyList(),
@@ -57,9 +58,11 @@ interface CoacheeHomeContract {
         // Quick actions
         data object OnQueriesClicked : Intent
         data object OnBecomeCoachClicked : Intent
+        data object OnProfileClicked : Intent
     }
 
     sealed interface Effect {
+        data object NavigateToCoacheeProfile : Effect
         data class NavigateToCoachList(val categoryId: String) : Effect
         data class NavigateToCoachDetail(val coachId: String) : Effect
         data object NavigateToGallery : Effect

@@ -2,6 +2,7 @@ package com.example.coach.feature.onboarding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.session.UserSessionRepository
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -15,7 +16,9 @@ import kotlinx.coroutines.launch
 /**
  * ViewModel for the OTP Verification Screen implementing MVI.
  */
-class VerifyOtpViewModel : ViewModel() {
+class VerifyOtpViewModel(
+    private val session: UserSessionRepository
+) : ViewModel() {
 
     private val _state = MutableStateFlow(VerifyOtpContract.State())
     val state = _state.asStateFlow()
@@ -25,12 +28,21 @@ class VerifyOtpViewModel : ViewModel() {
 
     private var timerJob: Job? = null
 
+    /** Guards against Load re-firing when the route key recomposes. */
+    private var loaded = false
+
     init {
         startResendTimer()
     }
 
     fun handleIntent(intent: VerifyOtpContract.Intent) {
         when (intent) {
+            is VerifyOtpContract.Intent.Load -> {
+                if (!loaded) {
+                    loaded = true
+                    _state.update { it.copy(phoneNumber = intent.phoneNumber) }
+                }
+            }
             is VerifyOtpContract.Intent.OnOtpChange -> {
                 val filteredOtp = intent.otp.filter { it.isDigit() }.take(6)
                 _state.update { 
@@ -83,6 +95,8 @@ class VerifyOtpViewModel : ViewModel() {
             _state.update { it.copy(isLoading = true, error = null) }
             delay(1500) // Mock network call
             _state.update { it.copy(isLoading = false) }
+            // Persist only once verified — profile screens read this from the session.
+            session.setPhoneNumber(_state.value.phoneNumber)
             _effect.emit(VerifyOtpContract.Effect.MapsToVerificationSuccess)
         }
     }

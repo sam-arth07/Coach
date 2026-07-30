@@ -3,6 +3,7 @@ package com.example.coach.core.model
 import kotlinx.datetime.DayOfWeek
 
 enum class ProfileSection {
+    PHOTOS,
     BIO,
     CATEGORIES,
     EXPERIENCE,
@@ -25,6 +26,10 @@ data class ChecklistItem(
 data class CoachProfile(
     val name: String = "Coach",
     val photoDone: Boolean = true,
+    // Opaque ProfileImageRepository ref for the onboarding selfie; null until uploaded.
+    val photoRef: String? = null,
+    // Portfolio photo refs shown as the hero carousel on the coachee-side detail page.
+    val galleryRefs: List<String> = emptyList(),
     val bio: String = "",
     val categoryIds: List<String> = emptyList(),
     val experienceYears: Int? = null,
@@ -37,6 +42,7 @@ data class CoachProfile(
 ) {
     fun checklist(): List<ChecklistItem> = listOf(
         ChecklistItem(section = null, label = "Profile photo", done = photoDone),
+        ChecklistItem(ProfileSection.PHOTOS, "Add portfolio photos", galleryRefs.isNotEmpty()),
         ChecklistItem(ProfileSection.BIO, "Write your bio", bio.isNotBlank()),
         ChecklistItem(ProfileSection.CATEGORIES, "Pick what you teach", categoryIds.isNotEmpty()),
         ChecklistItem(ProfileSection.EXPERIENCE, "Add your experience", experienceYears != null),

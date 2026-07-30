@@ -3,6 +3,7 @@ package com.example.coach.feature.coacheehome
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachRepository
+import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.ReviewRepository
 import com.example.coach.core.session.UserRole
 import com.example.coach.core.session.UserSessionRepository
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 class CoachDetailViewModel(
     private val coachRepository: CoachRepository,
     private val reviewRepository: ReviewRepository,
+    private val profileImageRepository: ProfileImageRepository,
     session: UserSessionRepository
 ) : ViewModel() {
 
@@ -101,10 +103,15 @@ class CoachDetailViewModel(
             } else emptyList()
             val reviews = runCatching { reviewRepository.getReviewsForCoach(coachId) }
                 .getOrDefault(emptyList())
+            // Resolve portfolio refs to bytes for the hero carousel; unknown
+            // refs are skipped so the gradient fallback still renders.
+            val galleryImages = coach?.photoGallery.orEmpty()
+                .mapNotNull { ref -> profileImageRepository.load(ref) }
             _state.update {
                 it.copy(
                     isLoading = false,
                     coach = coach,
+                    galleryImages = galleryImages,
                     categoryNames = categoryNames,
                     reviews = reviews,
                     error = if (coach == null) "Coach not found" else null

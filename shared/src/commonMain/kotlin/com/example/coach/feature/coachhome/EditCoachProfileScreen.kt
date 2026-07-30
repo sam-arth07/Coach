@@ -1,6 +1,10 @@
 package com.example.coach.feature.coachhome
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -12,21 +16,33 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
+import com.composables.icons.lucide.X
+import com.preat.peekaboo.image.picker.SelectionMode
+import com.preat.peekaboo.image.picker.rememberImagePickerLauncher
+import com.preat.peekaboo.image.picker.toImageBitmap
 import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.SessionPackage
@@ -80,6 +96,42 @@ fun EditCoachProfileScreen(
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
             ) {
+                SectionTitle("Full name")
+                CoachTextField(
+                    value = state.name,
+                    onValueChange = { onIntent(EditCoachProfileContract.Intent.OnNameChanged(it)) },
+                    placeholder = "Your name as coachees will see it"
+                )
+
+                SectionDivider()
+
+                SectionTitle("Portfolio photos")
+                Text(
+                    text = "Shown as the photo carousel coachees see on your page.",
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary
+                )
+                Spacer(Modifier.height(CoachTheme.spacing.small))
+                if (state.galleryPhotos.isNotEmpty()) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+                        itemsIndexed(state.galleryPhotos) { index, photo ->
+                            GalleryThumbnail(
+                                photo = photo,
+                                onRemove = {
+                                    onIntent(EditCoachProfileContract.Intent.OnRemovePhotoClicked(index))
+                                }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(CoachTheme.spacing.small))
+                }
+                PhotoPickerButton(
+                    isUploading = state.isUploadingPhotos,
+                    onPicked = { onIntent(EditCoachProfileContract.Intent.OnPhotosPicked(it)) }
+                )
+
+                SectionDivider()
+
                 SectionTitle("Bio")
                 CoachTextField(
                     value = state.bio,
@@ -339,6 +391,67 @@ private fun SectionTitle(text: String) {
 @Composable
 private fun SectionDivider() {
     CoachDivider(modifier = Modifier.padding(vertical = CoachTheme.spacing.medium))
+}
+
+// ── Portfolio photo pieces ────────────────────────────────────────────────────
+
+/** 96dp rounded thumbnail with a remove button in the top-right corner. */
+@Composable
+private fun GalleryThumbnail(
+    photo: EditCoachProfileContract.GalleryPhoto,
+    onRemove: () -> Unit
+) {
+    val bitmap = remember(photo.ref) {
+        runCatching { photo.bytes.toImageBitmap() }.getOrNull()
+    } ?: return
+    Box {
+        Image(
+            bitmap = bitmap,
+            contentDescription = "Portfolio photo",
+            modifier = Modifier
+                .size(96.dp)
+                .clip(CoachTheme.shapes.medium),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(2.dp)
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.55f))
+                .clickable(onClick = onRemove),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Lucide.X,
+                contentDescription = "Remove photo",
+                tint = Color.White,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+    }
+}
+
+/** Launches the system gallery picker; peekaboo returns raw bytes cross-platform. */
+@Composable
+private fun PhotoPickerButton(
+    isUploading: Boolean,
+    onPicked: (List<ByteArray>) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val pickerLauncher = rememberImagePickerLauncher(
+        selectionMode = SelectionMode.Multiple(maxSelection = 6),
+        scope = scope,
+        onResult = { images -> if (images.isNotEmpty()) onPicked(images) }
+    )
+    CoachButton(
+        text = "Add photos",
+        onClick = { pickerLauncher.launch() },
+        variant = CoachButtonVariant.Outlined,
+        enabled = !isUploading,
+        loading = isUploading
+    )
 }
 
 // ── Display label helpers (private to this file) ─────────────────────────────

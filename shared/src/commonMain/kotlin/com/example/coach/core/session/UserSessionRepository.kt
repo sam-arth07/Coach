@@ -12,14 +12,26 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 interface UserSessionRepository {
     val activeRole: StateFlow<UserRole?>
+
+    /** Verified mobile number captured during onboarding; null until OTP verification succeeds. */
+    val phoneNumber: StateFlow<String?>
+
     fun setActiveRole(role: UserRole)
+    fun setPhoneNumber(number: String)
 }
 
 class InMemoryUserSessionRepository : UserSessionRepository {
     private val _activeRole = MutableStateFlow<UserRole?>(null)
     override val activeRole: StateFlow<UserRole?> = _activeRole.asStateFlow()
 
+    private val _phoneNumber = MutableStateFlow<String?>(null)
+    override val phoneNumber: StateFlow<String?> = _phoneNumber.asStateFlow()
+
     override fun setActiveRole(role: UserRole) {
         _activeRole.value = role
+    }
+
+    override fun setPhoneNumber(number: String) {
+        _phoneNumber.value = number
     }
 }

@@ -36,6 +36,7 @@ import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
+import com.example.coach.designsystem.components.InitialsAvatar
 import com.example.coach.designsystem.components.CoachRatingStars
 import com.example.coach.designsystem.theme.CoachTheme
 
@@ -59,37 +60,6 @@ fun deliveryModeLabel(mode: DeliveryMode): String = when (mode) {
 fun deliveryModeIcon(mode: DeliveryMode): ImageVector = when (mode) {
     DeliveryMode.REMOTE -> Lucide.Video
     else -> Lucide.MapPin
-}
-
-/**
- * Circular avatar showing the coach's initials — no image-loading library in
- * the project yet, so initials stand in for photos.
- */
-@Composable
-fun InitialsAvatar(
-    name: String,
-    modifier: Modifier = Modifier,
-    size: Dp = 48.dp
-) {
-    val initials = name.split(" ")
-        .filter { it.isNotBlank() }
-        .take(2)
-        .map { it.first().uppercaseChar() }
-        .joinToString("")
-
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(CoachTheme.colors.brandPrimary.copy(alpha = 0.15f)),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = initials,
-            style = if (size >= 72.dp) CoachTheme.typography.titleLarge else CoachTheme.typography.labelMedium,
-            color = CoachTheme.colors.brandPrimary
-        )
-    }
 }
 
 /**

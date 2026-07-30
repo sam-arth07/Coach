@@ -14,7 +14,9 @@ import kotlinx.datetime.DayOfWeek
  * have no coaches, some coaches are unrated, and some have no packages — so
  * empty/placeholder states get exercised during dev.
  */
-class MockCoachRepository : CoachRepository {
+class MockCoachRepository(
+    private val coachProfileRepository: CoachProfileRepository
+) : CoachRepository {
 
     private val categories = listOf(
         Category("music", "Music"),
@@ -189,7 +191,13 @@ class MockCoachRepository : CoachRepository {
 
     override suspend fun getCoachById(id: String): Coach? {
         delay(400)
-        return coaches.find { it.id == id }
+        val coach = coaches.find { it.id == id } ?: return null
+        // Mock-only seam: there is no backend, so every coach listing is backed
+        // by the single signed-in demo account. Overlay its portfolio refs so
+        // the coach-side gallery shows up on the coachee-side detail hero.
+        // A real API returns photoGallery per coach and this block disappears.
+        val ownGallery = coachProfileRepository.profile.value.galleryRefs
+        return if (ownGallery.isNotEmpty()) coach.copy(photoGallery = ownGallery) else coach
     }
 
     override suspend fun searchCoaches(query: String): List<Coach> {

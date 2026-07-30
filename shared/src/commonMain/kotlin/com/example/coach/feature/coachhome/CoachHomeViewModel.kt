@@ -3,6 +3,8 @@ package com.example.coach.feature.coachhome
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachProfileRepository
+import com.example.coach.core.data.ProfileImageRepository
+import com.example.coach.core.data.QueriesRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -15,8 +17,13 @@ import kotlinx.coroutines.launch
  * ViewModel for the Coach Home Screen implementing MVI.
  */
 class CoachHomeViewModel(
-    private val profileRepository: CoachProfileRepository
+    private val profileRepository: CoachProfileRepository,
+    private val queriesRepository: QueriesRepository,
+    private val profileImageRepository: ProfileImageRepository
 ) : ViewModel() {
+
+    /** Last resolved photo ref — avoids re-fetching bytes on unrelated profile updates. */
+    private var loadedPhotoRef: String? = null
 
     private val _state = MutableStateFlow(CoachHomeContract.State())
     val state = _state.asStateFlow()
@@ -28,6 +35,23 @@ class CoachHomeViewModel(
         viewModelScope.launch {
             profileRepository.profile.collect { profile ->
                 _state.update { it.copy(profile = profile, isLoading = false) }
+                val ref = profile.photoRef
+                if (ref != null && ref != loadedPhotoRef) {
+                    loadedPhotoRef = ref
+                    val bytes = profileImageRepository.load(ref)
+                    _state.update { it.copy(photoBytes = bytes) }
+                }
+            }
+        }
+        // Live inbox numbers for the stats row.
+        viewModelScope.launch {
+            queriesRepository.threads(asCoach = true).collect { threads ->
+                _state.update {
+                    it.copy(
+                        requestCount = threads.size,
+                        unreadCount = threads.count { t -> t.unread }
+                    )
+                }
             }
         }
         // Nudge the coach toward completion on every visit to this screen.
@@ -58,6 +82,19 @@ class CoachHomeViewModel(
             CoachHomeContract.Intent.OnEditProfileClicked -> {
                 viewModelScope.launch {
                     _effect.emit(CoachHomeContract.Effect.NavigateToEditProfile(null))
+                }
+            }
+            CoachHomeContract.Intent.OnProfileClicked -> {
+                viewModelScope.launch {
+                    _effect.emit(CoachHomeContract.Effect.NavigateToCoachProfile)
+                }
+            }
+            CoachHomeContract.Intent.OnAvailabilityToggled -> {
+                viewModelScope.launch {
+                    val profile = profileRepository.profile.value
+                    profileRepository.update(
+                        profile.copy(availabilitySet = !profile.availabilitySet)
+                    )
                 }
             }
             CoachHomeContract.Intent.OnQueriesClicked -> {

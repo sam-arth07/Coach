@@ -41,6 +41,7 @@ import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachFilterChip
+import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachShimmerBox
 import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.theme.CoachTheme
@@ -82,10 +83,12 @@ fun CoacheeHomeScreen(
             // Header: avatar + greeting + location
             DiscoveryHeader(
                 greetingName = state.greetingName,
+                photoBytes = state.photoBytes,
                 isGuest = state.isGuest,
                 selectedLocation = state.selectedLocation,
                 onGalleryClick = { onIntent(CoacheeHomeContract.Intent.OnGalleryClicked) },
-                onLocationClick = { onIntent(CoacheeHomeContract.Intent.OnLocationClicked) }
+                onLocationClick = { onIntent(CoacheeHomeContract.Intent.OnLocationClicked) },
+                onProfileClick = { onIntent(CoacheeHomeContract.Intent.OnProfileClicked) }
             )
 
             Spacer(Modifier.height(CoachTheme.spacing.medium))
@@ -122,18 +125,23 @@ fun CoacheeHomeScreen(
 @Composable
 private fun DiscoveryHeader(
     greetingName: String,
+    photoBytes: ByteArray?,
     isGuest: Boolean,
     selectedLocation: String,
     onGalleryClick: () -> Unit,
-    onLocationClick: () -> Unit
+    onLocationClick: () -> Unit,
+    onProfileClick: () -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        InitialsAvatar(
+        // Guests have no profile to open, so the avatar is inert for them.
+        CoachProfileAvatar(
+            photoBytes = photoBytes,
             name = if (isGuest) "G" else greetingName,
-            size = 40.dp
+            size = 40.dp,
+            modifier = if (isGuest) Modifier else Modifier.clickable(onClick = onProfileClick)
         )
 
         Spacer(Modifier.width(CoachTheme.spacing.medium))

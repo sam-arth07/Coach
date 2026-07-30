@@ -3,6 +3,8 @@ package com.example.coach.feature.coacheehome
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachRepository
+import com.example.coach.core.data.CoacheeProfileRepository
+import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.session.UserRole
@@ -20,7 +22,9 @@ import kotlinx.coroutines.launch
  */
 class CoacheeHomeViewModel(
     private val coachRepository: CoachRepository,
-    session: UserSessionRepository
+    session: UserSessionRepository,
+    coacheeProfileRepository: CoacheeProfileRepository,
+    private val profileImageRepository: ProfileImageRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -33,8 +37,25 @@ class CoacheeHomeViewModel(
 
     private var searchJob: Job? = null
 
+    /** Last resolved photo ref — avoids re-fetching bytes on unrelated profile updates. */
+    private var loadedPhotoRef: String? = null
+
     init {
         loadHome()
+        // Live identity for the header: real name + onboarding selfie.
+        viewModelScope.launch {
+            coacheeProfileRepository.profile.collect { profile ->
+                _state.update {
+                    it.copy(greetingName = profile.name.ifBlank { "there" })
+                }
+                val ref = profile.photoRef
+                if (ref != null && ref != loadedPhotoRef) {
+                    loadedPhotoRef = ref
+                    val bytes = profileImageRepository.load(ref)
+                    _state.update { it.copy(photoBytes = bytes) }
+                }
+            }
+        }
     }
 
     fun handleIntent(intent: CoacheeHomeContract.Intent) {
@@ -104,6 +125,10 @@ class CoacheeHomeViewModel(
 
             CoacheeHomeContract.Intent.OnBecomeCoachClicked -> viewModelScope.launch {
                 _effect.emit(CoacheeHomeContract.Effect.NavigateToWelcome)
+            }
+
+            CoacheeHomeContract.Intent.OnProfileClicked -> viewModelScope.launch {
+                _effect.emit(CoacheeHomeContract.Effect.NavigateToCoacheeProfile)
             }
         }
     }
