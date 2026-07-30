@@ -15,6 +15,11 @@ interface CoachHomeContract {
         // Real numbers from the coach-side query inbox.
         val requestCount: Int = 0,
         val unreadCount: Int = 0,
+        // Coarse, computed-on-load % of threads with at least one coach reply.
+        // Null until the first batch computation completes (or there are no
+        // threads yet). Deliberately not a live ticker — see
+        // docs/prd-coach-visibility.md G2.
+        val replyRatePercent: Int? = null,
         val isLoading: Boolean = true
     )
 
