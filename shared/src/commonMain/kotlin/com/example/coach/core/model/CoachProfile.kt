@@ -38,7 +38,11 @@ data class CoachProfile(
     val packages: List<SessionPackage> = emptyList(),
     val sessionDays: List<DayOfWeek> = emptyList(),
     val audienceTypes: List<AudienceType> = emptyList(),
-    val batchTypes: List<BatchType> = emptyList()
+    val batchTypes: List<BatchType> = emptyList(),
+    val certifications: List<Certification> = emptyList(),
+    // Admin/manually set for now — see docs/prd-coach-visibility.md; not editable
+    // from EditCoachProfileScreen, no self-serve "verify yourself" button.
+    val verificationStatus: VerificationStatus = VerificationStatus.NONE
 ) {
     fun checklist(): List<ChecklistItem> = listOf(
         ChecklistItem(section = null, label = "Profile photo", done = photoDone),

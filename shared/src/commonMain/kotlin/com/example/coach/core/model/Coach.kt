@@ -28,5 +28,8 @@ data class Coach(
     val batchTypes: List<BatchType> = listOf(BatchType.GROUP),
     val sessionDays: List<DayOfWeek> = emptyList(),
     val packages: List<SessionPackage> = emptyList(),
-    val interestedCount: Int = 0
+    val interestedCount: Int = 0,
+    val certifications: List<Certification> = emptyList(),
+    val verificationStatus: VerificationStatus = VerificationStatus.NONE,
+    val responsiveTier: ResponsiveTier = ResponsiveTier.STANDARD
 )
