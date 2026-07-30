@@ -330,9 +330,9 @@ private fun CoachDetailContent(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
-                        // Rating stars — always visible; rating=0.0 when null (component shows "--").
+                        // Rating stars — always visible; CoachRatingStars renders "--" for null itself.
                         CoachRatingStars(
-                            rating = coach.rating ?: 0.0,
+                            rating = coach.rating,
                             ratingCount = coach.ratingCount,
                             interactive = false,
                             onRatingChanged = {}
@@ -745,7 +745,7 @@ private fun SharePreviewCard(
                 color = CoachTheme.colors.textSecondary
             )
             CoachRatingStars(
-                rating = coach.rating ?: 0.0,
+                rating = coach.rating,
                 ratingCount = coach.ratingCount,
                 interactive = false,
                 onRatingChanged = {}
