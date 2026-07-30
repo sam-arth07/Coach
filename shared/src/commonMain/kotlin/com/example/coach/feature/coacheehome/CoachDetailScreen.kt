@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.BadgeCheck
 import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.Copy
@@ -53,10 +54,13 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
 import com.composables.icons.lucide.Share2
 import com.composables.icons.lucide.Users
+import com.composables.icons.lucide.Zap
 import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.Coach
+import com.example.coach.core.model.ResponsiveTier
 import com.example.coach.core.model.Review
+import com.example.coach.core.model.VerificationStatus
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachDivider
@@ -301,6 +305,22 @@ private fun CoachDetailContent(
                             style = CoachTheme.typography.titleLarge,
                             color = CoachTheme.colors.textPrimary
                         )
+                        // Credibility/responsiveness badges — only rendered when applicable.
+                        if (coach.verificationStatus == VerificationStatus.VERIFIED ||
+                            coach.responsiveTier == ResponsiveTier.RESPONSIVE
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(sp.extraSmall),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (coach.verificationStatus == VerificationStatus.VERIFIED) {
+                                    VerifiedBadge()
+                                }
+                                if (coach.responsiveTier == ResponsiveTier.RESPONSIVE) {
+                                    ResponsiveBadge()
+                                }
+                            }
+                        }
                         // Bio excerpt (max 2 lines); full bio is in the About section below.
                         Text(
                             text = coach.bio,
@@ -310,9 +330,9 @@ private fun CoachDetailContent(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
-                        // Rating stars — always visible; rating=0.0 when null (component shows "--").
+                        // Rating stars — always visible; CoachRatingStars renders "--" for null itself.
                         CoachRatingStars(
-                            rating = coach.rating ?: 0.0,
+                            rating = coach.rating,
                             ratingCount = coach.ratingCount,
                             interactive = false,
                             onRatingChanged = {}
@@ -390,7 +410,37 @@ private fun CoachDetailContent(
 
             Spacer(Modifier.height(sp.medium))
 
-            // ⑤ Fee & Packages
+            // ⑤ Certifications (only when the coach has listed any)
+            if (coach.certifications.isNotEmpty()) {
+                SectionCard(
+                    title = "Certifications",
+                    modifier = Modifier.padding(horizontal = sp.medium)
+                ) {
+                    coach.certifications.forEachIndexed { index, certification ->
+                        if (index > 0) {
+                            CoachDivider(modifier = Modifier.padding(vertical = sp.small))
+                        }
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(sp.extraSmall)
+                        ) {
+                            Text(
+                                text = certification.name,
+                                style = CoachTheme.typography.titleMedium,
+                                color = CoachTheme.colors.textPrimary
+                            )
+                            Text(
+                                text = certification.issuer,
+                                style = CoachTheme.typography.bodyMedium,
+                                color = CoachTheme.colors.textSecondary
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(sp.medium))
+            }
+
+            // ⑥ Fee & Packages
             SectionCard(
                 title = "Fee & Packages",
                 modifier = Modifier.padding(horizontal = sp.medium)
@@ -433,7 +483,7 @@ private fun CoachDetailContent(
 
             Spacer(Modifier.height(sp.medium))
 
-            // ⑥ Reviews (only when non-empty)
+            // ⑦ Reviews (only when non-empty)
             if (state.reviews.isNotEmpty()) {
                 SectionCard(
                     title = "Reviews",
@@ -450,7 +500,7 @@ private fun CoachDetailContent(
             }
         }
 
-        // ── ⑦ Sticky bottom bar — always visible, content scrolls behind it ──
+        // ── ⑧ Sticky bottom bar — always visible, content scrolls behind it ──
         CoachStickyBottomBar(
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
@@ -475,7 +525,7 @@ private fun CoachDetailContent(
             )
         }
 
-        // ── ⑧ Share sheet ────────────────────────────────────────────────────
+        // ── ⑨ Share sheet ────────────────────────────────────────────────────
         if (state.isShareSheetOpen) {
             CoachModalBottomSheet(
                 onDismissRequest = { onIntent(CoachDetailContract.Intent.OnShareSheetDismissed) }
@@ -489,6 +539,15 @@ private fun CoachDetailContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = sp.small)
+                )
+                Spacer(Modifier.height(sp.large))
+                // Visual-only branded preview — the same "preview card" mental model as
+                // District's booking share card. This is NOT rendered to an image; the
+                // actual Copy Link / Share buttons below still send the plain deep-link text.
+                SharePreviewCard(
+                    coach = coach,
+                    categoryName = coach.subcategory ?: state.categoryNames.firstOrNull(),
+                    modifier = Modifier.padding(horizontal = sp.large)
                 )
                 Spacer(Modifier.height(sp.large))
                 Row(
@@ -567,6 +626,142 @@ private fun InterestPill(count: Int, modifier: Modifier = Modifier) {
                 vertical = CoachTheme.spacing.extraSmall
             )
         )
+    }
+}
+
+/**
+ * Small checkmark chip shown next to the coach's name when
+ * [VerificationStatus.VERIFIED] — mirrors [InterestPill]'s pill/tint pattern.
+ */
+@Composable
+private fun VerifiedBadge(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = CoachTheme.shapes.pill,
+        color = CoachTheme.colors.feedbackSuccess.copy(alpha = 0.12f)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall),
+            modifier = Modifier.padding(
+                horizontal = CoachTheme.spacing.small,
+                vertical = CoachTheme.spacing.extraSmall
+            )
+        ) {
+            Icon(
+                imageVector = Lucide.BadgeCheck,
+                contentDescription = null,
+                tint = CoachTheme.colors.feedbackSuccess,
+                modifier = Modifier.size(14.dp)
+            )
+            Text(
+                text = "Verified",
+                style = CoachTheme.typography.labelSmall,
+                color = CoachTheme.colors.feedbackSuccess
+            )
+        }
+    }
+}
+
+/**
+ * "Responsive Coach" chip shown when [ResponsiveTier.RESPONSIVE] — a coarse,
+ * periodically recomputed tier (Airbnb Superhost / Etsy Star Seller pattern,
+ * see docs/prd-coach-visibility.md §3/§6). Deliberately no numeric time claim.
+ */
+@Composable
+private fun ResponsiveBadge(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = CoachTheme.shapes.pill,
+        color = CoachTheme.colors.feedbackInfo.copy(alpha = 0.12f)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall),
+            modifier = Modifier.padding(
+                horizontal = CoachTheme.spacing.small,
+                vertical = CoachTheme.spacing.extraSmall
+            )
+        ) {
+            Icon(
+                imageVector = Lucide.Zap,
+                contentDescription = null,
+                tint = CoachTheme.colors.feedbackInfo,
+                modifier = Modifier.size(14.dp)
+            )
+            Text(
+                text = "Responsive Coach",
+                style = CoachTheme.typography.labelSmall,
+                color = CoachTheme.colors.feedbackInfo
+            )
+        }
+    }
+}
+
+/**
+ * Branded summary card shown inside the share sheet, above the Copy Link /
+ * Share actions — the same "preview card" mental model as District-by-Zomato's
+ * booking share card (see docs/prd-coach-visibility.md §6 Phase 1.4). This is
+ * purely an in-app visual preview: it is NOT rendered to an image and is not
+ * what gets sent by Copy Link / Share — those still send the plain deep-link
+ * text exactly as before. Rendering this to a shareable PNG would need new
+ * platform `expect`/`actual` code and is explicitly out of scope for this pass.
+ */
+@Composable
+private fun SharePreviewCard(
+    coach: Coach,
+    categoryName: String?,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = CoachTheme.shapes.extraLarge,
+        color = CoachTheme.colors.surfaceSecondary
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(CoachTheme.spacing.large),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+        ) {
+            InitialsAvatar(name = coach.name, size = 56.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall)
+            ) {
+                Text(
+                    text = coach.name,
+                    style = CoachTheme.typography.titleMedium,
+                    color = CoachTheme.colors.textPrimary
+                )
+                if (coach.verificationStatus == VerificationStatus.VERIFIED) {
+                    VerifiedBadge()
+                }
+            }
+            Text(
+                text = categoryName ?: "Coach",
+                style = CoachTheme.typography.bodyMedium,
+                color = CoachTheme.colors.textSecondary
+            )
+            CoachRatingStars(
+                rating = coach.rating,
+                ratingCount = coach.ratingCount,
+                interactive = false,
+                onRatingChanged = {}
+            )
+            Text(
+                text = "₹${coach.pricePerSession} per session",
+                style = CoachTheme.typography.labelMedium,
+                color = CoachTheme.colors.brandPrimary
+            )
+            CoachDivider(modifier = Modifier.padding(top = CoachTheme.spacing.extraSmall))
+            Text(
+                text = "Shared via Coach",
+                style = CoachTheme.typography.labelSmall,
+                color = CoachTheme.colors.textSecondary
+            )
+        }
     }
 }
 
