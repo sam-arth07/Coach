@@ -80,10 +80,11 @@ fun List<Coach>.applyFilters(filters: CoachFilters): List<Coach> {
     }
 
     return when (filters.sort) {
-        SortOption.RECOMMENDED -> result.sortedWith(
-            compareByDescending<Coach> { it.rating ?: Double.NEGATIVE_INFINITY }
-                .thenByDescending { it.experienceYears }
-        )
+        // "Recommended" means "trust the caller's ordering" — for discovery
+        // surfaces that's CoachRankingScorer's ranked order (CoachRepository.
+        // getRankedCoaches). Re-sorting by rating/experience here would silently
+        // discard that ranking, so RECOMMENDED is a no-op sort.
+        SortOption.RECOMMENDED -> result
         SortOption.RATING -> result.sortedWith(
             compareByDescending { it.rating ?: Double.NEGATIVE_INFINITY }
         )

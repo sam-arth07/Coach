@@ -73,11 +73,7 @@ class CoachListViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
 
-            val coaches = if (categoryId != null) {
-                coachRepository.getCoachesByCategory(categoryId)
-            } else {
-                coachRepository.getAllCoaches()
-            }
+            val coaches = coachRepository.getRankedCoaches(categoryId)
 
             val categoryName = when {
                 categoryId == null -> "All Coaches"
