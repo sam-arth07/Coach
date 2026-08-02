@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug-only override (Gradle merges src/debug/res over src/main/res for
+  debug builds). Allows cleartext HTTP only to the local dev backend
+  addresses NetworkConfig.localBackendBaseUrl() points at — 10.0.2.2 is the
+  Android emulator's alias for the host machine, localhost covers a
+  physical device using `adb reverse`. Everything else stays cleartext-blocked.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>
