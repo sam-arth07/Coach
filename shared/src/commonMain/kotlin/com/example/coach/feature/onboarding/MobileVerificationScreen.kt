@@ -1,5 +1,6 @@
 package com.example.coach.feature.onboarding
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.text.KeyboardOptions
@@ -70,7 +71,7 @@ fun MobileVerificationScreen(
                 Spacer(modifier = Modifier.height(CoachTheme.spacing.small))
 
                 Text(
-                    text = "Enter your 10-digit mobile number\nto continue.",
+                    text = "Enter your mobile number\nto continue.",
                     style = CoachTheme.typography.bodyLarge,
                     color = CoachTheme.colors.textSecondary,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -87,12 +88,27 @@ fun MobileVerificationScreen(
                 placeholder = "Mobile Number",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 leadingIcon = {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 12.dp)) {
-                        Text(text = "🇮🇳", style = CoachTheme.typography.bodyLarge)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .padding(start = 12.dp)
+                            .clickable { onIntent(MobileVerificationContract.Intent.OnCountryClicked) }
+                    ) {
+                        Text(text = state.selectedCountry.flagEmoji, style = CoachTheme.typography.bodyLarge)
+                        Spacer(Modifier.width(4.dp))
+                        Text(text = state.selectedCountry.dialCode, style = CoachTheme.typography.bodyLarge)
                         Spacer(Modifier.width(8.dp))
                     }
                 }
             )
+
+            if (state.isCountryPickerOpen) {
+                CountryPickerSheet(
+                    selectedCountry = state.selectedCountry,
+                    onSelect = { onIntent(MobileVerificationContract.Intent.OnCountrySelected(it)) },
+                    onDismiss = { onIntent(MobileVerificationContract.Intent.OnCountryPickerDismissed) }
+                )
+            }
 
             Spacer(modifier = Modifier.height(CoachTheme.spacing.large))
 

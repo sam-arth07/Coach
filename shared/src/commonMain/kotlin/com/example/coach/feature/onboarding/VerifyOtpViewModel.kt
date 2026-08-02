@@ -100,10 +100,12 @@ class VerifyOtpViewModel(
     private fun verifyOtp() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
+            // Already a full E.164 string — MobileVerificationViewModel applies
+            // the selected country's dial code before this screen is reached.
             val phoneNumber = _state.value.phoneNumber
             val code = _state.value.otpCode
             try {
-                val jwt = phoneAuthClient.verifyOtp(toE164(phoneNumber), code)
+                val jwt = phoneAuthClient.verifyOtp(phoneNumber, code)
                 // Belt-and-suspenders for iOS: Swift's own ClerkKit session
                 // listener is the primary writer, but setting this here too
                 // means the token is usable immediately, not after Swift's
@@ -152,7 +154,4 @@ class VerifyOtpViewModel(
             )
         }
     }
-
-    // India-only per the seed data/product scope today — see backend-integration-handoff.md "Testing".
-    private fun toE164(localNumber: String) = "+91$localNumber"
 }

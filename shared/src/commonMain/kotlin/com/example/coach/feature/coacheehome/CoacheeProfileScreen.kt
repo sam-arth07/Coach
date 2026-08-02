@@ -80,7 +80,8 @@ fun CoacheeProfileScreen(
                         )
                         Spacer(Modifier.width(CoachTheme.spacing.extraSmall))
                         Text(
-                            text = "+91 $phone · verified",
+                            // phone is already a full E.164 string (+<country><number>).
+                            text = "$phone · verified",
                             style = CoachTheme.typography.bodyMedium,
                             color = CoachTheme.colors.textSecondary
                         )
