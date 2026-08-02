@@ -66,7 +66,7 @@ class CoacheeProfileViewModel(
                 )
             }
             profile.photoRef?.let { ref ->
-                val bytes = profileImageRepository.load(ref)
+                val bytes = runCatching { profileImageRepository.load(ref) }.getOrNull()
                 _state.update { it.copy(photoBytes = bytes) }
             }
         }
@@ -77,17 +77,27 @@ class CoacheeProfileViewModel(
         if (!s.canSave) return
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true) }
-            profileRepository.update(
-                profileRepository.profile.value.copy(
-                    name = s.nameDraft.trim(),
-                    location = s.locationDraft.trim()
+            try {
+                profileRepository.update(
+                    profileRepository.profile.value.copy(
+                        name = s.nameDraft.trim(),
+                        location = s.locationDraft.trim()
+                    )
                 )
-            )
-            _state.update { it.copy(isSaving = false) }
-            _effect.emit(
-                CoacheeProfileContract.Effect.ShowSnackbar("Profile saved", CoachSnackbarType.Success)
-            )
-            _effect.emit(CoacheeProfileContract.Effect.NavigateBack)
+                _state.update { it.copy(isSaving = false) }
+                _effect.emit(
+                    CoacheeProfileContract.Effect.ShowSnackbar("Profile saved", CoachSnackbarType.Success)
+                )
+                _effect.emit(CoacheeProfileContract.Effect.NavigateBack)
+            } catch (e: Exception) {
+                _state.update { it.copy(isSaving = false) }
+                _effect.emit(
+                    CoacheeProfileContract.Effect.ShowSnackbar(
+                        e.message ?: "Couldn't save profile",
+                        CoachSnackbarType.Error
+                    )
+                )
+            }
         }
     }
 }

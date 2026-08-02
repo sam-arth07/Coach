@@ -136,21 +136,25 @@ class CoacheeHomeViewModel(
     private fun loadHome() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
-            val categories = coachRepository.getCategories()
-            val featured = coachRepository.getFeaturedCoaches()
-            val all = coachRepository.getRankedCoaches(categoryId = null)
-            _state.update { s ->
-                s.copy(
-                    isLoading = false,
-                    categories = categories,
-                    featuredCoaches = featured,
-                    allCoaches = all,
-                    filteredCoaches = computeFilteredCoaches(
-                        all = all,
-                        filters = s.filters,
-                        selectedLocation = s.selectedLocation
+            try {
+                val categories = coachRepository.getCategories()
+                val featured = coachRepository.getFeaturedCoaches()
+                val all = coachRepository.getRankedCoaches(categoryId = null)
+                _state.update { s ->
+                    s.copy(
+                        isLoading = false,
+                        categories = categories,
+                        featuredCoaches = featured,
+                        allCoaches = all,
+                        filteredCoaches = computeFilteredCoaches(
+                            all = all,
+                            filters = s.filters,
+                            selectedLocation = s.selectedLocation
+                        )
                     )
-                )
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load coaches") }
             }
         }
     }
@@ -164,7 +168,7 @@ class CoacheeHomeViewModel(
         }
         searchJob = viewModelScope.launch {
             _state.update { it.copy(isSearching = true) }
-            val results = coachRepository.searchCoaches(query)
+            val results = runCatching { coachRepository.searchCoaches(query) }.getOrDefault(emptyList())
             _state.update { it.copy(searchResults = results, isSearching = false) }
         }
     }

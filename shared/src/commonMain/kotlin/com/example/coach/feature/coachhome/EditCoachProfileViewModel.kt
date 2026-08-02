@@ -270,16 +270,26 @@ class EditCoachProfileViewModel(
         if (images.isEmpty()) return
         viewModelScope.launch {
             _state.update { it.copy(isUploadingPhotos = true) }
-            val uploaded = images.map { bytes ->
-                EditCoachProfileContract.GalleryPhoto(
-                    ref = profileImageRepository.upload(bytes),
-                    bytes = bytes
-                )
-            }
-            _state.update {
-                it.copy(
-                    isUploadingPhotos = false,
-                    galleryPhotos = it.galleryPhotos + uploaded
+            try {
+                val uploaded = images.map { bytes ->
+                    EditCoachProfileContract.GalleryPhoto(
+                        ref = profileImageRepository.upload(bytes),
+                        bytes = bytes
+                    )
+                }
+                _state.update {
+                    it.copy(
+                        isUploadingPhotos = false,
+                        galleryPhotos = it.galleryPhotos + uploaded
+                    )
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(isUploadingPhotos = false) }
+                _effect.emit(
+                    EditCoachProfileContract.Effect.ShowSnackbar(
+                        e.message ?: "Couldn't upload photo",
+                        CoachSnackbarType.Error
+                    )
                 )
             }
         }
@@ -289,10 +299,10 @@ class EditCoachProfileViewModel(
         viewModelScope.launch {
             profileRepository.ensureLoaded()
             val profile = profileRepository.profile.value
-            val categories = coachRepository.getCategories()
+            val categories = runCatching { coachRepository.getCategories() }.getOrDefault(emptyList())
             // Resolve existing portfolio refs so thumbnails render on re-edit.
             val galleryPhotos = profile.galleryRefs.mapNotNull { ref ->
-                profileImageRepository.load(ref)?.let { bytes ->
+                runCatching { profileImageRepository.load(ref) }.getOrNull()?.let { bytes ->
                     EditCoachProfileContract.GalleryPhoto(ref = ref, bytes = bytes)
                 }
             }
@@ -326,35 +336,45 @@ class EditCoachProfileViewModel(
             val current = _state.value
             _state.update { it.copy(isSaving = true) }
             val existing = profileRepository.profile.value
-            profileRepository.update(
-                existing.copy(
-                    // Blank name falls back to the model default rather than erasing it.
-                    name = current.name.trim().ifBlank { existing.name },
-                    bio = current.bio.trim(),
-                    galleryRefs = current.galleryPhotos.map { it.ref },
-                    categoryIds = current.selectedCategoryIds.toList(),
-                    subcategory = current.subcategory.trim().ifBlank { null },
-                    deliveryMode = current.deliveryMode,
-                    location = current.location.trim(),
-                    // 0 on the slider means "not set" — keeps the checklist honest.
-                    experienceYears = current.experienceYears.takeIf { it > 0 },
-                    pricePerSession = current.priceText.toIntOrNull(),
-                    availabilitySet = current.availabilityEnabled,
-                    packages = current.packages,
-                    sessionDays = current.selectedSessionDays.toList(),
-                    audienceTypes = current.selectedAudienceTypes.toList(),
-                    batchTypes = current.selectedBatchTypes.toList(),
-                    certifications = current.certifications
+            try {
+                profileRepository.update(
+                    existing.copy(
+                        // Blank name falls back to the model default rather than erasing it.
+                        name = current.name.trim().ifBlank { existing.name },
+                        bio = current.bio.trim(),
+                        galleryRefs = current.galleryPhotos.map { it.ref },
+                        categoryIds = current.selectedCategoryIds.toList(),
+                        subcategory = current.subcategory.trim().ifBlank { null },
+                        deliveryMode = current.deliveryMode,
+                        location = current.location.trim(),
+                        // 0 on the slider means "not set" — keeps the checklist honest.
+                        experienceYears = current.experienceYears.takeIf { it > 0 },
+                        pricePerSession = current.priceText.toIntOrNull(),
+                        availabilitySet = current.availabilityEnabled,
+                        packages = current.packages,
+                        sessionDays = current.selectedSessionDays.toList(),
+                        audienceTypes = current.selectedAudienceTypes.toList(),
+                        batchTypes = current.selectedBatchTypes.toList(),
+                        certifications = current.certifications
+                    )
                 )
-            )
-            _state.update { it.copy(isSaving = false) }
-            _effect.emit(
-                EditCoachProfileContract.Effect.ShowSnackbar(
-                    "Profile saved",
-                    CoachSnackbarType.Success
+                _state.update { it.copy(isSaving = false) }
+                _effect.emit(
+                    EditCoachProfileContract.Effect.ShowSnackbar(
+                        "Profile saved",
+                        CoachSnackbarType.Success
+                    )
                 )
-            )
-            _effect.emit(EditCoachProfileContract.Effect.NavigateBack)
+                _effect.emit(EditCoachProfileContract.Effect.NavigateBack)
+            } catch (e: Exception) {
+                _state.update { it.copy(isSaving = false) }
+                _effect.emit(
+                    EditCoachProfileContract.Effect.ShowSnackbar(
+                        e.message ?: "Couldn't save profile",
+                        CoachSnackbarType.Error
+                    )
+                )
+            }
         }
     }
 }

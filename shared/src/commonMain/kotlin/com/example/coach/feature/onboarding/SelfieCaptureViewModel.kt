@@ -96,27 +96,37 @@ class SelfieCaptureViewModel(
             }
             _state.update { it.copy(isLoading = true) }
 
-            // Upload to the image store and hang the returned ref on the
-            // role-appropriate profile — UI only ever consumes the ref.
-            val ref = profileImageRepository.upload(bytes)
-            val role = session.activeRole.value ?: UserRole.COACHEE
-            if (role == UserRole.COACH) {
-                coachProfileRepository.update(
-                    coachProfileRepository.profile.value.copy(photoRef = ref, photoDone = true)
-                )
-            } else {
-                coacheeProfileRepository.update(
-                    coacheeProfileRepository.profile.value.copy(photoRef = ref)
+            try {
+                // Upload to the image store and hang the returned ref on the
+                // role-appropriate profile — UI only ever consumes the ref.
+                val ref = profileImageRepository.upload(bytes)
+                val role = session.activeRole.value ?: UserRole.COACHEE
+                if (role == UserRole.COACH) {
+                    coachProfileRepository.update(
+                        coachProfileRepository.profile.value.copy(photoRef = ref, photoDone = true)
+                    )
+                } else {
+                    coacheeProfileRepository.update(
+                        coacheeProfileRepository.profile.value.copy(photoRef = ref)
+                    )
+                }
+
+                _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Selfie verified successfully!", CoachSnackbarType.Success))
+                _effect.emit(SelfieCaptureContract.Effect.CompleteOnboarding(role))
+
+                // Keep the screen locked until the navigation effect above has been
+                // consumed (emit suspends until collected); only then release the
+                // loader so the screen isn't stuck if the user navigates back to it.
+                _state.update { it.copy(isLoading = false) }
+            } catch (e: Exception) {
+                _state.update { it.copy(isLoading = false, error = e.message) }
+                _effect.emit(
+                    SelfieCaptureContract.Effect.ShowSnackbar(
+                        e.message ?: "Couldn't upload your selfie — try again",
+                        CoachSnackbarType.Error
+                    )
                 )
             }
-
-            _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Selfie verified successfully!", CoachSnackbarType.Success))
-            _effect.emit(SelfieCaptureContract.Effect.CompleteOnboarding(role))
-
-            // Keep the screen locked until the navigation effect above has been
-            // consumed (emit suspends until collected); only then release the
-            // loader so the screen isn't stuck if the user navigates back to it.
-            _state.update { it.copy(isLoading = false) }
         }
     }
 }

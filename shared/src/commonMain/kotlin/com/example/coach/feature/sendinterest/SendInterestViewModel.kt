@@ -61,24 +61,34 @@ class SendInterestViewModel(
     private fun load(coachId: String) {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
-            val coach = coachRepository.getCoachById(coachId)
-            val services = if (coach != null) {
-                val categories = coachRepository.getCategories()
-                val categoryNames = coach.categoryIds.mapNotNull { id ->
-                    categories.find { it.id == id }?.name
+            try {
+                val coach = coachRepository.getCoachById(coachId)
+                val services = if (coach != null) {
+                    val categories = coachRepository.getCategories()
+                    val categoryNames = coach.categoryIds.mapNotNull { id ->
+                        categories.find { it.id == id }?.name
+                    }
+                    // Subcategory first, then category display names; deduplicate while preserving order
+                    (listOfNotNull(coach.subcategory) + categoryNames).distinct()
+                } else {
+                    emptyList()
                 }
-                // Subcategory first, then category display names; deduplicate while preserving order
-                (listOfNotNull(coach.subcategory) + categoryNames).distinct()
-            } else {
-                emptyList()
-            }
-            _state.update {
-                it.copy(
-                    isLoading = false,
-                    coachId = coachId,
-                    coachName = coach?.name.orEmpty(),
-                    availableServices = services,
-                    selectedService = services.firstOrNull()
+                _state.update {
+                    it.copy(
+                        isLoading = false,
+                        coachId = coachId,
+                        coachName = coach?.name.orEmpty(),
+                        availableServices = services,
+                        selectedService = services.firstOrNull()
+                    )
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(isLoading = false) }
+                _effect.emit(
+                    SendInterestContract.Effect.ShowSnackbar(
+                        message = e.message ?: "Couldn't load coach details",
+                        type = CoachSnackbarType.Error
+                    )
                 )
             }
         }

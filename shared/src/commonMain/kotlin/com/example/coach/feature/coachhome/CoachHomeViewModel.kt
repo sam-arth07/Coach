@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.QueriesRepository
+import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -92,9 +93,9 @@ class CoachHomeViewModel(
             _state.update { it.copy(replyRatePercent = null) }
             return
         }
-        val repliedCount = threads.count { thread ->
-            queriesRepository.hasCoachReplied(thread.id)
-        }
+        val repliedCount = runCatching {
+            threads.count { thread -> queriesRepository.hasCoachReplied(thread.id) }
+        }.getOrNull() ?: return // leave the last known rate rather than show a wrong 0%
         val percent = repliedCount * 100 / threads.size
         _state.update { it.copy(replyRatePercent = percent) }
     }
@@ -119,9 +120,16 @@ class CoachHomeViewModel(
             CoachHomeContract.Intent.OnAvailabilityToggled -> {
                 viewModelScope.launch {
                     val profile = profileRepository.profile.value
-                    profileRepository.update(
-                        profile.copy(availabilitySet = !profile.availabilitySet)
-                    )
+                    try {
+                        profileRepository.update(profile.copy(availabilitySet = !profile.availabilitySet))
+                    } catch (e: Exception) {
+                        _effect.emit(
+                            CoachHomeContract.Effect.ShowSnackbar(
+                                e.message ?: "Couldn't update availability",
+                                CoachSnackbarType.Error
+                            )
+                        )
+                    }
                 }
             }
             CoachHomeContract.Intent.OnQueriesClicked -> {

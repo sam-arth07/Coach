@@ -59,7 +59,7 @@ class CoachProfileViewModel(
 
     private fun load() {
         viewModelScope.launch {
-            val categories = coachRepository.getCategories()
+            val categories = runCatching { coachRepository.getCategories() }.getOrDefault(emptyList())
             profileRepository.profile.collect { profile ->
                 _state.update {
                     it.copy(

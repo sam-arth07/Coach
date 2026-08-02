@@ -72,22 +72,25 @@ class CoachListViewModel(
     private fun load(categoryId: String?) {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
+            try {
+                val coaches = coachRepository.getRankedCoaches(categoryId)
 
-            val coaches = coachRepository.getRankedCoaches(categoryId)
+                val categoryName = when {
+                    categoryId == null -> "All Coaches"
+                    else -> coachRepository.getCategories()
+                        .find { it.id == categoryId }?.name ?: ""
+                }
 
-            val categoryName = when {
-                categoryId == null -> "All Coaches"
-                else -> coachRepository.getCategories()
-                    .find { it.id == categoryId }?.name ?: ""
-            }
-
-            _state.update { s ->
-                s.copy(
-                    isLoading = false,
-                    categoryName = categoryName,
-                    coaches = coaches,
-                    filteredCoaches = coaches.applyFilters(s.filters)
-                )
+                _state.update { s ->
+                    s.copy(
+                        isLoading = false,
+                        categoryName = categoryName,
+                        coaches = coaches,
+                        filteredCoaches = coaches.applyFilters(s.filters)
+                    )
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load coaches") }
             }
         }
     }

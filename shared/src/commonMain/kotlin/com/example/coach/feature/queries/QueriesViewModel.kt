@@ -85,8 +85,18 @@ class QueriesViewModel(
             it.copy(selectedThread = thread, isChatLoading = true, messages = emptyList())
         }
         viewModelScope.launch {
-            val messages = queriesRepository.getMessages(thread.id)
-            _state.update { it.copy(messages = messages, isChatLoading = false) }
+            try {
+                val messages = queriesRepository.getMessages(thread.id)
+                _state.update { it.copy(messages = messages, isChatLoading = false) }
+            } catch (e: Exception) {
+                _state.update { it.copy(isChatLoading = false) }
+                _effect.emit(
+                    QueriesContract.Effect.ShowSnackbar(
+                        e.message ?: "Couldn't load messages",
+                        CoachSnackbarType.Error
+                    )
+                )
+            }
         }
     }
 
@@ -97,16 +107,26 @@ class QueriesViewModel(
         if (draft.isBlank()) return
         _state.update { it.copy(isSending = true) }
         viewModelScope.launch {
-            val message = queriesRepository.sendMessage(
-                threadId = thread.id,
-                text = draft,
-                senderIsCoach = current.isCoachView
-            )
-            _state.update {
-                it.copy(
-                    messages = it.messages + message,
-                    draftMessage = "",
-                    isSending = false
+            try {
+                val message = queriesRepository.sendMessage(
+                    threadId = thread.id,
+                    text = draft,
+                    senderIsCoach = current.isCoachView
+                )
+                _state.update {
+                    it.copy(
+                        messages = it.messages + message,
+                        draftMessage = "",
+                        isSending = false
+                    )
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(isSending = false) }
+                _effect.emit(
+                    QueriesContract.Effect.ShowSnackbar(
+                        e.message ?: "Couldn't send message",
+                        CoachSnackbarType.Error
+                    )
                 )
             }
         }
@@ -118,26 +138,36 @@ class QueriesViewModel(
         if (current.ratingValue !in 1..5) return
         _state.update { it.copy(isSubmittingRating = true) }
         viewModelScope.launch {
-            reviewRepository.submitReview(
-                coachId = thread.coachId,
-                coacheeName = "You",
-                rating = current.ratingValue,
-                comment = current.ratingComment
-            )
-            _state.update {
-                it.copy(
-                    isRatingDialogOpen = false,
-                    ratingValue = 0,
-                    ratingComment = "",
-                    isSubmittingRating = false
+            try {
+                reviewRepository.submitReview(
+                    coachId = thread.coachId,
+                    coacheeName = "You",
+                    rating = current.ratingValue,
+                    comment = current.ratingComment
+                )
+                _state.update {
+                    it.copy(
+                        isRatingDialogOpen = false,
+                        ratingValue = 0,
+                        ratingComment = "",
+                        isSubmittingRating = false
+                    )
+                }
+                _effect.emit(
+                    QueriesContract.Effect.ShowSnackbar(
+                        message = "Thanks for rating!",
+                        type = CoachSnackbarType.Success
+                    )
+                )
+            } catch (e: Exception) {
+                _state.update { it.copy(isSubmittingRating = false) }
+                _effect.emit(
+                    QueriesContract.Effect.ShowSnackbar(
+                        message = e.message ?: "Couldn't submit rating",
+                        type = CoachSnackbarType.Error
+                    )
                 )
             }
-            _effect.emit(
-                QueriesContract.Effect.ShowSnackbar(
-                    message = "Thanks for rating!",
-                    type = CoachSnackbarType.Success
-                )
-            )
         }
     }
 }
