@@ -10,4 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 interface CoacheeProfileRepository {
     val profile: StateFlow<CoacheeProfile>
     suspend fun update(profile: CoacheeProfile)
+
+    /** See [CoachProfileRepository.ensureLoaded] — same seam, coachee side. */
+    suspend fun ensureLoaded()
 }

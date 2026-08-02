@@ -1,6 +1,7 @@
 package com.example.coach.core.model
 
 import kotlinx.datetime.DayOfWeek
+import kotlinx.serialization.Serializable
 
 enum class ProfileSection {
     PHOTOS,
@@ -10,7 +11,8 @@ enum class ProfileSection {
     PRICING,
     AVAILABILITY,
     PACKAGES,
-    SESSION_DAYS
+    SESSION_DAYS,
+    DELIVERY_MODE
 }
 
 data class ChecklistItem(
@@ -23,6 +25,7 @@ data class ChecklistItem(
  * The signed-in coach's own profile. Photo is considered done because the
  * onboarding selfie was captured before this screen is reachable.
  */
+@Serializable
 data class CoachProfile(
     val name: String = "Coach",
     val photoDone: Boolean = true,
@@ -32,11 +35,16 @@ data class CoachProfile(
     val galleryRefs: List<String> = emptyList(),
     val bio: String = "",
     val categoryIds: List<String> = emptyList(),
+    val subcategory: String? = null,
+    // Required (alongside pricePerSession) for GET /coaches marketplace visibility —
+    // see docs/backend-integration-handoff.md "CoachProfile field gap".
+    val deliveryMode: DeliveryMode? = null,
+    val location: String = "",
     val experienceYears: Int? = null,
     val pricePerSession: Int? = null,
     val availabilitySet: Boolean = false,
     val packages: List<SessionPackage> = emptyList(),
-    val sessionDays: List<DayOfWeek> = emptyList(),
+    val sessionDays: List<@Serializable(with = DayOfWeekSerializer::class) DayOfWeek> = emptyList(),
     val audienceTypes: List<AudienceType> = emptyList(),
     val batchTypes: List<BatchType> = emptyList(),
     val certifications: List<Certification> = emptyList(),
@@ -51,6 +59,7 @@ data class CoachProfile(
         ChecklistItem(ProfileSection.CATEGORIES, "Pick what you teach", categoryIds.isNotEmpty()),
         ChecklistItem(ProfileSection.EXPERIENCE, "Add your experience", experienceYears != null),
         ChecklistItem(ProfileSection.PRICING, "Set your price per session", pricePerSession != null),
+        ChecklistItem(ProfileSection.DELIVERY_MODE, "Set how you deliver sessions", deliveryMode != null),
         ChecklistItem(ProfileSection.AVAILABILITY, "Set your availability", availabilitySet),
         ChecklistItem(ProfileSection.PACKAGES, "Set your packages", packages.isNotEmpty()),
         ChecklistItem(ProfileSection.SESSION_DAYS, "Pick your session days", sessionDays.isNotEmpty())

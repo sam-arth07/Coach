@@ -1,13 +1,16 @@
 package com.example.coach.core.model
 
 import kotlinx.datetime.DayOfWeek
+import kotlinx.serialization.Serializable
 
+@Serializable
 enum class DeliveryMode {
     REMOTE,
     IN_PERSON,
     BOTH
 }
 
+@Serializable
 data class Coach(
     val id: String,
     val name: String,
@@ -26,7 +29,7 @@ data class Coach(
     val location: String = "Nearby",
     val audienceTypes: List<AudienceType> = listOf(AudienceType.ADULTS),
     val batchTypes: List<BatchType> = listOf(BatchType.GROUP),
-    val sessionDays: List<DayOfWeek> = emptyList(),
+    val sessionDays: List<@Serializable(with = DayOfWeekSerializer::class) DayOfWeek> = emptyList(),
     val packages: List<SessionPackage> = emptyList(),
     val interestedCount: Int = 0,
     val certifications: List<Certification> = emptyList(),

@@ -4,6 +4,7 @@ import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.Category
 import com.example.coach.core.model.Certification
+import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.model.SessionPackage
 import com.example.coach.designsystem.components.CoachSnackbarType
@@ -27,6 +28,9 @@ interface EditCoachProfileContract {
         val galleryPhotos: List<GalleryPhoto> = emptyList(),
         val isUploadingPhotos: Boolean = false,
         val selectedCategoryIds: Set<String> = emptySet(),
+        val subcategory: String = "",
+        val deliveryMode: DeliveryMode? = null,
+        val location: String = "",
         val experienceYears: Int = 0, // 0 means "not set yet"
         val priceText: String = "",
         val availabilityEnabled: Boolean = false,
@@ -58,6 +62,9 @@ interface EditCoachProfileContract {
         data class OnPhotosPicked(val images: List<ByteArray>) : Intent
         data class OnRemovePhotoClicked(val index: Int) : Intent
         data class OnCategoryToggled(val categoryId: String) : Intent
+        data class OnSubcategoryChanged(val subcategory: String) : Intent
+        data class OnDeliveryModeChanged(val deliveryMode: DeliveryMode) : Intent
+        data class OnLocationChanged(val location: String) : Intent
         data class OnExperienceChanged(val years: Int) : Intent
         data class OnPriceChanged(val text: String) : Intent
         data object OnAvailabilityToggled : Intent

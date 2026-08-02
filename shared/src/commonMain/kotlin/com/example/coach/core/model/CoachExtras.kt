@@ -1,10 +1,14 @@
 package com.example.coach.core.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 enum class AudienceType {
     ADULTS,
     KIDS
 }
 
+@Serializable
 enum class BatchType {
     ONE_ON_ONE,
     GROUP,
@@ -16,6 +20,7 @@ enum class BatchType {
  * "Yoga for beginners @499/hr (9000 monthly)". [note] carries optional
  * expectation-setting copy shown under the package list.
  */
+@Serializable
 data class SessionPackage(
     val name: String,
     val hourlyPrice: Int,

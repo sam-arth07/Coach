@@ -2,6 +2,9 @@ package com.example.coach.feature.onboarding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.auth.ClerkAuthException
+import com.example.coach.core.auth.PhoneAuthClient
+import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,7 +16,9 @@ import kotlinx.coroutines.launch
 /**
  * ViewModel for the Mobile Verification Screen implementing MVI.
  */
-class MobileVerificationViewModel : ViewModel() {
+class MobileVerificationViewModel(
+    private val phoneAuthClient: PhoneAuthClient
+) : ViewModel() {
 
     private val _state = MutableStateFlow(MobileVerificationContract.State())
     val state = _state.asStateFlow()
@@ -75,9 +80,23 @@ class MobileVerificationViewModel : ViewModel() {
     private fun sendOtp() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
-            delay(1500) // Mock network delay
-            _state.update { it.copy(isLoading = false) }
-            _effect.emit(MobileVerificationContract.Effect.MapsToOtp(_state.value.mobileNumber))
+            val number = _state.value.mobileNumber
+            try {
+                phoneAuthClient.sendOtp(toE164(number))
+                _state.update { it.copy(isLoading = false) }
+                _effect.emit(MobileVerificationContract.Effect.MapsToOtp(number))
+            } catch (e: ClerkAuthException) {
+                _state.update { it.copy(isLoading = false) }
+                _effect.emit(
+                    MobileVerificationContract.Effect.ShowSnackbar(
+                        e.message ?: "Could not send OTP",
+                        CoachSnackbarType.Error
+                    )
+                )
+            }
         }
     }
+
+    // India-only per the seed data/product scope today — see backend-integration-handoff.md "Testing".
+    private fun toE164(localNumber: String) = "+91$localNumber"
 }

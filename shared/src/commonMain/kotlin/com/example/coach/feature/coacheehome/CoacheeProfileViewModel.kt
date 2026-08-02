@@ -55,6 +55,7 @@ class CoacheeProfileViewModel(
 
     private fun load() {
         viewModelScope.launch {
+            profileRepository.ensureLoaded()
             val profile = profileRepository.profile.value
             _state.update {
                 it.copy(

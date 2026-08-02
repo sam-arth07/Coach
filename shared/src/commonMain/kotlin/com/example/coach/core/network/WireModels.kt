@@ -1,0 +1,52 @@
+package com.example.coach.core.network
+
+import com.example.coach.core.session.UserRole
+import kotlinx.serialization.Serializable
+
+/**
+ * Request/response shapes that don't correspond 1:1 to a domain model —
+ * either write-only fields the backend doesn't echo back (e.g. [CreateInterestRequestBody.coachName]),
+ * or server-generated response wrappers. See docs/backend-integration-handoff.md "Endpoint reference".
+ */
+
+@Serializable
+data class MeResponse(val roles: List<UserRole> = emptyList())
+
+@Serializable
+data class SetRoleRequest(val role: UserRole)
+
+@Serializable
+data class CreateInterestRequestBody(
+    val coachId: String,
+    val coachName: String,
+    val serviceName: String,
+    val message: String,
+    val consentGiven: Boolean
+)
+
+@Serializable
+data class SubmitReviewRequestBody(
+    val coacheeName: String,
+    val rating: Int,
+    val comment: String
+)
+
+@Serializable
+data class CreateThreadRequestBody(
+    val coachId: String,
+    val coachName: String,
+    val coacheeName: String,
+    val firstMessage: String
+)
+
+@Serializable
+data class SendMessageRequestBody(val text: String)
+
+@Serializable
+data class HasReplyResponse(val hasReply: Boolean)
+
+@Serializable
+data class PresignRequestBody(val contentType: String)
+
+@Serializable
+data class PresignResponse(val uploadUrl: String, val ref: String)

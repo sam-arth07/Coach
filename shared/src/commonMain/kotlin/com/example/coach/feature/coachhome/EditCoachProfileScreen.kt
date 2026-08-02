@@ -46,6 +46,7 @@ import com.preat.peekaboo.image.picker.toImageBitmap
 import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.Certification
+import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.SessionPackage
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
@@ -184,6 +185,46 @@ fun EditCoachProfileScreen(
                     placeholder = "e.g. 500",
                     label = "₹ per session",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+
+                SectionDivider()
+
+                SectionTitle("How you deliver sessions")
+                Text(
+                    text = "Required to appear in coachee search — coachees filter by this.",
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary
+                )
+                Spacer(Modifier.height(CoachTheme.spacing.small))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
+                    verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+                ) {
+                    DeliveryMode.entries.forEach { mode ->
+                        CoachFilterChip(
+                            label = mode.displayLabel(),
+                            selected = mode == state.deliveryMode,
+                            onClick = { onIntent(EditCoachProfileContract.Intent.OnDeliveryModeChanged(mode)) }
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(CoachTheme.spacing.medium))
+
+                CoachTextField(
+                    value = state.subcategory,
+                    onValueChange = { onIntent(EditCoachProfileContract.Intent.OnSubcategoryChanged(it)) },
+                    placeholder = "e.g. Hatha Yoga",
+                    label = "Subcategory (optional)"
+                )
+
+                Spacer(Modifier.height(CoachTheme.spacing.medium))
+
+                CoachTextField(
+                    value = state.location,
+                    onValueChange = { onIntent(EditCoachProfileContract.Intent.OnLocationChanged(it)) },
+                    placeholder = "e.g. Koramangala, Bengaluru",
+                    label = "Location"
                 )
 
                 SectionDivider()
@@ -548,6 +589,12 @@ private fun DayOfWeek.shortLabel(): String = when (this) {
     DayOfWeek.SATURDAY -> "Sat"
     DayOfWeek.SUNDAY -> "Sun"
     else -> name.take(3).lowercase().replaceFirstChar { it.uppercase() }
+}
+
+private fun DeliveryMode.displayLabel(): String = when (this) {
+    DeliveryMode.REMOTE -> "Remote"
+    DeliveryMode.IN_PERSON -> "In-person"
+    DeliveryMode.BOTH -> "Both"
 }
 
 private fun AudienceType.displayLabel(): String = when (this) {

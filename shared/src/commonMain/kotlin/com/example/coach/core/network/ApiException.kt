@@ -1,0 +1,23 @@
+package com.example.coach.core.network
+
+import kotlinx.serialization.Serializable
+
+/** Wire shape of every non-2xx response — see backend-integration-handoff.md "Error contract". */
+@Serializable
+data class ApiErrorBody(val code: String, val message: String)
+
+/**
+ * Thrown by every Remote*Repository call on a non-2xx response or transport
+ * failure. [message] is already human-readable copy (backend's, or a generic
+ * fallback), safe to show directly in a snackbar.
+ */
+class ApiException(
+    override val message: String,
+    val code: String? = null,
+    val httpStatus: Int? = null
+) : Exception(message) {
+    /** Session missing/expired — needs re-auth, not just an error toast. */
+    val isUnauthorized: Boolean get() = httpStatus == 401
+    val isForbidden: Boolean get() = httpStatus == 403
+    val isNotFound: Boolean get() = httpStatus == 404
+}

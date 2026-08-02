@@ -1,10 +1,13 @@
 package com.example.coach.core.model
 
+import kotlinx.serialization.Serializable
+
 /**
  * A conversation between a coachee and a coach, started by a coachee's
  * interest request. Denormalized names/preview keep the inbox list cheap
  * to render without loading every message.
  */
+@Serializable
 data class QueryThread(
     val id: String,
     val coachId: String,
@@ -15,6 +18,7 @@ data class QueryThread(
     val unread: Boolean = false
 )
 
+@Serializable
 data class QueryMessage(
     val id: String,
     val threadId: String,

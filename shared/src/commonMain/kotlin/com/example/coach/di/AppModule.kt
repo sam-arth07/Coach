@@ -1,5 +1,11 @@
 package com.example.coach.di
 
+import com.example.coach.core.auth.AuthTokenProvider
+import com.example.coach.core.auth.MockPhoneAuthClient
+import com.example.coach.core.auth.NoOpAuthTokenProvider
+import com.example.coach.core.auth.PhoneAuthClient
+import com.example.coach.core.auth.createAuthTokenProvider
+import com.example.coach.core.auth.createPhoneAuthClient
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.CoacheeProfileRepository
@@ -12,8 +18,22 @@ import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.MockInterestRepository
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.MockReviewRepository
+import com.example.coach.core.data.MockUserRepository
 import com.example.coach.core.data.QueriesRepository
+import com.example.coach.core.data.RemoteCoachProfileRepository
+import com.example.coach.core.data.RemoteCoachRepository
+import com.example.coach.core.data.RemoteCoacheeProfileRepository
+import com.example.coach.core.data.RemoteInterestRepository
+import com.example.coach.core.data.RemoteProfileImageRepository
+import com.example.coach.core.data.RemoteQueriesRepository
+import com.example.coach.core.data.RemoteReviewRepository
+import com.example.coach.core.data.RemoteUserRepository
 import com.example.coach.core.data.ReviewRepository
+import com.example.coach.core.data.UserRepository
+import com.example.coach.core.network.NetworkConfig
+import com.example.coach.core.network.createMediaHttpClient
+import com.example.coach.core.network.createPlatformHttpClient
+import com.example.coach.core.network.createRepositoryScope
 import com.example.coach.core.session.InMemoryUserSessionRepository
 import com.example.coach.core.session.UserSessionRepository
 import com.example.coach.feature.coacheehome.CoachDetailViewModel
@@ -33,18 +53,60 @@ import com.example.coach.feature.onboarding.VerifyOtpViewModel
 import com.example.coach.feature.onboarding.WelcomeViewModel
 import com.example.coach.navigation.NavViewModel
 import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
+/**
+ * [NetworkConfig.useRemoteBackend] is the single switch between this backend
+ * and the original in-memory Mock*Repository set — see handoff doc §12
+ * ("repository-by-repository, no big-bang cutover") and
+ * docs/backend-integration-handoff.md. Flip it off for UI-only iteration
+ * without coach-backend running locally.
+ */
 val appModule = module {
 
     single<UserSessionRepository> { InMemoryUserSessionRepository() }
-    single<CoachRepository> { MockCoachRepository(get()) }
-    single<CoachProfileRepository> { MockCoachProfileRepository() }
-    single<CoacheeProfileRepository> { MockCoacheeProfileRepository() }
-    single<ProfileImageRepository> { MockProfileImageRepository() }
-    single<QueriesRepository> { MockQueriesRepository() }
-    single<InterestRepository> { MockInterestRepository(get()) }
-    single<ReviewRepository> { MockReviewRepository() }
+
+    // Networking — only touched when useRemoteBackend is on, but always
+    // registered so DI graph resolution doesn't depend on the flag's value.
+    single { createRepositoryScope() }
+    single<AuthTokenProvider> {
+        if (NetworkConfig.useRemoteBackend) createAuthTokenProvider() else NoOpAuthTokenProvider()
+    }
+    single<PhoneAuthClient> {
+        if (NetworkConfig.useRemoteBackend) createPhoneAuthClient() else MockPhoneAuthClient()
+    }
+    single { createPlatformHttpClient(get()) }
+    single(named("media")) { createMediaHttpClient() }
+
+    single<CoachRepository> {
+        if (NetworkConfig.useRemoteBackend) RemoteCoachRepository(get()) else MockCoachRepository(get())
+    }
+    single<CoachProfileRepository> {
+        if (NetworkConfig.useRemoteBackend) RemoteCoachProfileRepository(get(), get()) else MockCoachProfileRepository()
+    }
+    single<CoacheeProfileRepository> {
+        if (NetworkConfig.useRemoteBackend) RemoteCoacheeProfileRepository(get(), get()) else MockCoacheeProfileRepository()
+    }
+    single<ProfileImageRepository> {
+        if (NetworkConfig.useRemoteBackend) {
+            RemoteProfileImageRepository(get(), get(named("media")))
+        } else {
+            MockProfileImageRepository()
+        }
+    }
+    single<QueriesRepository> {
+        if (NetworkConfig.useRemoteBackend) RemoteQueriesRepository(get(), get()) else MockQueriesRepository()
+    }
+    single<InterestRepository> {
+        if (NetworkConfig.useRemoteBackend) RemoteInterestRepository(get()) else MockInterestRepository(get())
+    }
+    single<ReviewRepository> {
+        if (NetworkConfig.useRemoteBackend) RemoteReviewRepository(get()) else MockReviewRepository()
+    }
+    single<UserRepository> {
+        if (NetworkConfig.useRemoteBackend) RemoteUserRepository(get()) else MockUserRepository()
+    }
 
     viewModelOf(::NavViewModel)
     viewModelOf(::LandingViewModel)

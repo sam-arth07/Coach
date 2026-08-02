@@ -14,4 +14,8 @@ class MockCoachProfileRepository : CoachProfileRepository {
         delay(500)
         _profile.value = profile
     }
+
+    override suspend fun ensureLoaded() {
+        // In-memory since construction — nothing to await.
+    }
 }

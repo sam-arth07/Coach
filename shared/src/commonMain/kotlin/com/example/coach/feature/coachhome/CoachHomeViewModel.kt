@@ -68,6 +68,7 @@ class CoachHomeViewModel(
         // screen's effect collector attaches.
         viewModelScope.launch {
             _effect.subscriptionCount.first { it > 0 }
+            profileRepository.ensureLoaded()
             val profile = profileRepository.profile.value
             if (!profile.isComplete) {
                 _effect.emit(

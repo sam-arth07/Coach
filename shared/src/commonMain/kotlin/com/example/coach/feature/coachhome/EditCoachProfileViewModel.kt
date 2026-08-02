@@ -71,6 +71,15 @@ class EditCoachProfileViewModel(
                     )
                 }
             }
+            is EditCoachProfileContract.Intent.OnSubcategoryChanged -> {
+                _state.update { it.copy(subcategory = intent.subcategory) }
+            }
+            is EditCoachProfileContract.Intent.OnDeliveryModeChanged -> {
+                _state.update { it.copy(deliveryMode = intent.deliveryMode) }
+            }
+            is EditCoachProfileContract.Intent.OnLocationChanged -> {
+                _state.update { it.copy(location = intent.location) }
+            }
             is EditCoachProfileContract.Intent.OnExperienceChanged -> {
                 _state.update { it.copy(experienceYears = intent.years.coerceIn(0, 30)) }
             }
@@ -278,6 +287,7 @@ class EditCoachProfileViewModel(
 
     private fun load(section: ProfileSection?) {
         viewModelScope.launch {
+            profileRepository.ensureLoaded()
             val profile = profileRepository.profile.value
             val categories = coachRepository.getCategories()
             // Resolve existing portfolio refs so thumbnails render on re-edit.
@@ -293,6 +303,9 @@ class EditCoachProfileViewModel(
                     bio = profile.bio,
                     galleryPhotos = galleryPhotos,
                     selectedCategoryIds = profile.categoryIds.toSet(),
+                    subcategory = profile.subcategory ?: "",
+                    deliveryMode = profile.deliveryMode,
+                    location = profile.location,
                     experienceYears = profile.experienceYears ?: 0,
                     priceText = profile.pricePerSession?.toString() ?: "",
                     availabilityEnabled = profile.availabilitySet,
@@ -320,6 +333,9 @@ class EditCoachProfileViewModel(
                     bio = current.bio.trim(),
                     galleryRefs = current.galleryPhotos.map { it.ref },
                     categoryIds = current.selectedCategoryIds.toList(),
+                    subcategory = current.subcategory.trim().ifBlank { null },
+                    deliveryMode = current.deliveryMode,
+                    location = current.location.trim(),
                     // 0 on the slider means "not set" — keeps the checklist honest.
                     experienceYears = current.experienceYears.takeIf { it > 0 },
                     pricePerSession = current.priceText.toIntOrNull(),

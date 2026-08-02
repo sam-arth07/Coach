@@ -16,6 +16,7 @@ kotlin {
 dependencies {
     implementation(libs.androidx.material3)
     implementation(projects.shared)
+    implementation(libs.clerk.android.api)
     implementation("com.composables:icons-feather-cmp:2.2.1")
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.uiToolingPreview)

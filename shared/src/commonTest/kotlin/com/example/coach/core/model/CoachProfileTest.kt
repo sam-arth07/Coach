@@ -10,8 +10,10 @@ class CoachProfileTest {
 
     private val completeProfile = CoachProfile(
         photoDone = true,
+        galleryRefs = listOf("portfolio1"),
         bio = "Experienced coach",
         categoryIds = listOf("music"),
+        deliveryMode = DeliveryMode.REMOTE,
         experienceYears = 5,
         pricePerSession = 500,
         availabilitySet = true,
@@ -22,8 +24,8 @@ class CoachProfileTest {
     )
 
     @Test
-    fun checklistHasEightItems() {
-        assertEquals(8, CoachProfile().checklist().size)
+    fun checklistHasTenItems() {
+        assertEquals(10, CoachProfile().checklist().size)
     }
 
     @Test
@@ -50,7 +52,7 @@ class CoachProfileTest {
         assertTrue(completeProfile.isComplete)
 
         val withoutPackages = completeProfile.copy(packages = emptyList())
-        assertEquals(87, withoutPackages.completionPercent) // 7/8 truncated
+        assertEquals(90, withoutPackages.completionPercent) // 9/10 truncated
         assertFalse(withoutPackages.isComplete)
     }
 }
