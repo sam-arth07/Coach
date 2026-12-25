@@ -41,7 +41,7 @@ class MobileVerificationViewModel(
                 _state.update { it.copy(isCountryPickerOpen = false) }
             }
             is MobileVerificationContract.Intent.OnTermsAcceptedChange -> {
-                updateTermsAccepted(intent.accepted)
+                _state.update { it.copy(isTermsAccepted = intent.accepted) }
             }
             MobileVerificationContract.Intent.OnSendOtpClick -> {
                 sendOtp()
@@ -66,35 +66,17 @@ class MobileVerificationViewModel(
         }
     }
 
+    // Kept as typed, "+" included; Country.toE164 works out the number to send to.
     private fun updateMobileNumber(number: String) {
-        // Digits only. Length varies by country (a local number can be
-        // anywhere from ~6 to ~12 digits depending on the selected country),
-        // so this is a generic bound, not India's fixed 10 — precise
-        // per-country length validation is out of scope for now.
-        val filteredNumber = number.filter { it.isDigit() }.take(MAX_LOCAL_NUMBER_LENGTH)
-        _state.update {
-            it.copy(
-                mobileNumber = filteredNumber,
-                isSendOtpEnabled = filteredNumber.length in MIN_LOCAL_NUMBER_LENGTH..MAX_LOCAL_NUMBER_LENGTH && it.isTermsAccepted
-            )
-        }
-    }
-
-    private fun updateTermsAccepted(accepted: Boolean) {
-        _state.update {
-            it.copy(
-                isTermsAccepted = accepted,
-                isSendOtpEnabled = it.mobileNumber.length in MIN_LOCAL_NUMBER_LENGTH..MAX_LOCAL_NUMBER_LENGTH && accepted
-            )
-        }
+        val filtered = number.filterIndexed { index, char -> char in '0'..'9' || (index == 0 && char == '+') }
+        _state.update { it.copy(mobileNumber = filtered.take(MAX_INPUT_LENGTH)) }
     }
 
     private fun sendOtp() {
         if (_state.value.isLoading) return
+        val e164Number = _state.value.e164Number ?: return
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
-            val number = _state.value.mobileNumber
-            val e164Number = toE164(number)
             try {
                 authClient.sendOtp(e164Number)
                 _state.update { it.copy(isLoading = false) }
@@ -113,15 +95,8 @@ class MobileVerificationViewModel(
         }
     }
 
-    // Dial code comes from whatever country the user picked in the country
-    // picker (default India, matching the previous hardcoded behavior) —
-    // see backend-integration-handoff.md "Testing" for the India-only test
-    // number if the auth provider's own config doesn't yet allow other
-    // countries' SMS delivery.
-    private fun toE164(localNumber: String) = "${_state.value.selectedCountry.dialCode}$localNumber"
-
     private companion object {
-        const val MIN_LOCAL_NUMBER_LENGTH = 6
-        const val MAX_LOCAL_NUMBER_LENGTH = 12
+        /** The longest E.164 number with its "+", and room for a leading "00". */
+        const val MAX_INPUT_LENGTH = 18
     }
 }

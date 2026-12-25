@@ -13,10 +13,13 @@ interface MobileVerificationContract {
         val selectedCountry: Country = DEFAULT_COUNTRY,
         val isCountryPickerOpen: Boolean = false,
         val isTermsAccepted: Boolean = false,
-        val isSendOtpEnabled: Boolean = false,
         val isLoading: Boolean = false,
         val error: String? = null
-    )
+    ) {
+        /** The number to send the code to, or null while it is incomplete. */
+        val e164Number: String? get() = selectedCountry.toE164(mobileNumber)
+        val isSendOtpEnabled: Boolean get() = isTermsAccepted && e164Number != null
+    }
 
     sealed interface Intent {
         data class OnMobileNumberChange(val number: String) : Intent

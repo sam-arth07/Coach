@@ -82,8 +82,11 @@ class VerifyOtpViewModelTest {
     @Test
     fun verifyingSavesTheRoleBeforeMovingOn() = runTest(dispatcher) {
         val viewModel = viewModel()
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnOtpChange("42424"))
+        runCurrent()
+        assertEquals(emptyList(), users.roles, "not before the last digit")
+
         viewModel.handleIntent(VerifyOtpContract.Intent.OnOtpChange("424242"))
-        viewModel.handleIntent(VerifyOtpContract.Intent.OnVerifyClick)
         runCurrent()
 
         assertEquals(listOf(UserRole.COACHEE), users.roles)
@@ -98,5 +101,22 @@ class VerifyOtpViewModelTest {
         runCurrent()
 
         assertEquals<Any>(VerifyOtpContract.Effect.SessionUnresolved(SessionState.Unavailable), effects.single())
+    }
+
+    @Test
+    fun wrongCodeIsNotSentAgainUntilItChanges() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        auth.failWith = "Wrong code"
+        repeat(2) {
+            viewModel.handleIntent(VerifyOtpContract.Intent.OnOtpChange("111111"))
+            runCurrent()
+        }
+        assertEquals(1, effects.size)
+
+        auth.failWith = null
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnOtpChange("11111"))
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnOtpChange("111112"))
+        runCurrent()
+        assertEquals<Any>(VerifyOtpContract.Effect.MapsToVerificationSuccess, effects.last())
     }
 }
