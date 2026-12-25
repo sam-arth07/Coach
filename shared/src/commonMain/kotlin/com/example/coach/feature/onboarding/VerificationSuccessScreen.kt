@@ -23,8 +23,8 @@ import com.example.coach.designsystem.theme.CoachTheme
  * Pixel-perfect implementation of the Verification Success Screen.
  * Analysis:
  * - Header: Brand logo ("COACH") at the top.
- * - Center: Large circular success icon, bold "Verification Complete!" title, and body subtitle.
- * - Bottom: "Continue to Dashboard" button and DigiLocker verification footer.
+ * - Center: Large circular success icon, bold "Phone number verified" title, and body subtitle.
+ * - Bottom: A button that says where it leads.
  * - Spacing: Perfectly centered content group in the vertical space.
  */
 @Composable
@@ -84,7 +84,7 @@ fun VerificationSuccessScreen(
                 Spacer(modifier = Modifier.height(CoachTheme.spacing.large))
 
                 Text(
-                    text = "Verification Complete!",
+                    text = "Phone number verified",
                     style = CoachTheme.typography.headlineMedium,
                     color = CoachTheme.colors.textPrimary,
                     textAlign = TextAlign.Center
@@ -93,7 +93,11 @@ fun VerificationSuccessScreen(
                 Spacer(modifier = Modifier.height(CoachTheme.spacing.small))
 
                 Text(
-                    text = "Welcome to COACH - you're all set.\nStart Learning or Coaching.",
+                    text = if (state.needsPhoto) {
+                        "One more step: add a photo so people know who they are talking to."
+                    } else {
+                        "Welcome back to COACH."
+                    },
                     style = CoachTheme.typography.bodyLarge,
                     color = CoachTheme.colors.textSecondary,
                     textAlign = TextAlign.Center
@@ -109,19 +113,12 @@ fun VerificationSuccessScreen(
                 verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
             ) {
                 CoachButton(
-                    text = "Capture Selfie",
+                    text = if (state.needsPhoto) "Add a photo" else "Continue",
                     onClick = { onIntent(VerificationSuccessContract.Intent.OnContinueClick) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !state.isLoading,
                     loading = state.isLoading,
                     variant = CoachButtonVariant.Filled
-                )
-
-                Text(
-                    text = "Your information has been securely verified via DigiLocker.",
-                    style = CoachTheme.typography.labelSmall,
-                    color = CoachTheme.colors.textSecondary,
-                    textAlign = TextAlign.Center
                 )
             }
         }

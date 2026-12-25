@@ -34,5 +34,7 @@ data class Coach(
     val interestedCount: Int = 0,
     val certifications: List<Certification> = emptyList(),
     val verificationStatus: VerificationStatus = VerificationStatus.NONE,
-    val responsiveTier: ResponsiveTier = ResponsiveTier.STANDARD
+    val responsiveTier: ResponsiveTier = ResponsiveTier.STANDARD,
+    // False once the coach paused new coachees. Lists and search leave them out.
+    val acceptingRequests: Boolean = true
 )

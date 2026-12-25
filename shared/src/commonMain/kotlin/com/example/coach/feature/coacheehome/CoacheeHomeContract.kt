@@ -20,6 +20,7 @@ interface CoacheeHomeContract {
         val searchQuery: String = "",
         val searchResults: List<Coach> = emptyList(),
         val isSearching: Boolean = false,
+        val searchFailed: Boolean = false,
         // Loading / error
         val isLoading: Boolean = false,
         val error: String? = null,
@@ -30,8 +31,9 @@ interface CoacheeHomeContract {
         // Sheet visibility
         val isFilterSheetOpen: Boolean = false,
         val isLocationSheetOpen: Boolean = false,
-        // Location picker
-        val selectedLocation: String = "Sector 57, Gurugram",
+        // Location picker: where the loaded coaches teach in person; null means anywhere
+        val locations: List<CoachLocation> = emptyList(),
+        val selectedLocation: String? = null,
         // Promo banner
         val promoBannerDismissed: Boolean = false,
         // Queries red-dot indicator
@@ -41,6 +43,7 @@ interface CoacheeHomeContract {
     sealed interface Intent {
         // Existing
         data class OnSearchQueryChanged(val query: String) : Intent
+        data object OnSearchRetried : Intent
         data class OnCategoryClicked(val categoryId: String) : Intent
         data class OnCoachClicked(val coachId: String) : Intent
         data object OnGalleryClicked : Intent
@@ -53,7 +56,7 @@ interface CoacheeHomeContract {
 
         // Location
         data object OnLocationClicked : Intent
-        data class OnLocationSelected(val location: String) : Intent
+        data class OnLocationSelected(val location: String?) : Intent
         data object OnLocationSheetDismissed : Intent
 
         // Promo banner

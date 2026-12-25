@@ -15,7 +15,9 @@ interface SendInterestContract {
         val message: String = "",
         val consentGiven: Boolean = true,
         val isSubmitting: Boolean = false,
-        val isLoading: Boolean = true
+        val isLoading: Boolean = true,
+        /** Set when the coach couldn't be loaded, so there is nothing to send to yet. */
+        val error: String? = null
     ) {
         val canSubmit: Boolean
             get() = selectedService != null && message.isNotBlank() && consentGiven && !isSubmitting
@@ -23,6 +25,7 @@ interface SendInterestContract {
 
     sealed interface Intent {
         data class Load(val coachId: String) : Intent
+        data object OnRetryClicked : Intent
         data class OnServiceSelected(val service: String) : Intent
         data class OnMessageChanged(val text: String) : Intent
         data object OnConsentToggled : Intent

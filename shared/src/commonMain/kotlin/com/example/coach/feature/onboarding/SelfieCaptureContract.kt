@@ -11,7 +11,7 @@ interface SelfieCaptureContract {
         val isLoading: Boolean = false,
         val error: String? = null,
         val title: String = "Take a Quick Selfie",
-        val subtitle: String = "We'll match this with your verified Aadhaar photo to confirm your identity."
+        val subtitle: String = "This is the photo people will see on your profile."
     )
 
     sealed interface Intent {

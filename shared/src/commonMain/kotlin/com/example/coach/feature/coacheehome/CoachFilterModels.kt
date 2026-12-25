@@ -92,3 +92,23 @@ fun List<Coach>.applyFilters(filters: CoachFilters): List<Coach> {
         SortOption.EXPERIENCE -> result.sortedByDescending { it.experienceYears }
     }
 }
+
+/** A place where [coachCount] coaches teach in person. */
+data class CoachLocation(val name: String, val coachCount: Int)
+
+/**
+ * The places these coaches teach in person, busiest first. Coaches type their
+ * own location, so spellings that differ only in case or spaces count as one.
+ */
+fun List<Coach>.inPersonLocations(): List<CoachLocation> =
+    filter { it.deliveryMode != DeliveryMode.REMOTE && it.location.isNotBlank() }
+        .groupBy { it.location.trim().lowercase() }
+        .map { (_, coaches) -> CoachLocation(coaches.first().location.trim(), coaches.size) }
+        .sortedWith(compareByDescending<CoachLocation> { it.coachCount }.thenBy { it.name })
+
+/** Coaches who teach at [location] or online, which works from everywhere. Null means anywhere. */
+fun List<Coach>.reachableFrom(location: String?): List<Coach> = if (location == null) {
+    this
+} else {
+    filter { it.deliveryMode != DeliveryMode.IN_PERSON || it.location.trim().equals(location, ignoreCase = true) }
+}

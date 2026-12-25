@@ -6,17 +6,21 @@ import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.CoacheeProfileRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.model.Coach
-import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.session.AccountDataException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** How long typing has to pause before a search is sent. */
+private const val SEARCH_DEBOUNCE_MS = 300L
 
 /**
  * ViewModel for the Coachee Home Screen implementing MVI.
@@ -64,6 +68,8 @@ class CoacheeHomeViewModel(
     fun handleIntent(intent: CoacheeHomeContract.Intent) {
         when (intent) {
             is CoacheeHomeContract.Intent.OnSearchQueryChanged -> onSearchQueryChanged(intent.query)
+
+            CoacheeHomeContract.Intent.OnSearchRetried -> onSearchQueryChanged(_state.value.searchQuery)
 
             is CoacheeHomeContract.Intent.OnCategoryClicked -> viewModelScope.launch {
                 _effect.emit(CoacheeHomeContract.Effect.NavigateToCoachList(intent.categoryId))
@@ -151,16 +157,20 @@ class CoacheeHomeViewModel(
                 val categories = coachRepository.getCategories()
                 val featured = coachRepository.getFeaturedCoaches()
                 val all = coachRepository.getRankedCoaches(categoryId = null)
+                val locations = all.inPersonLocations()
                 _state.update { s ->
+                    val selected = s.selectedLocation?.takeIf { name -> locations.any { it.name.equals(name, ignoreCase = true) } }
                     s.copy(
                         isLoading = false,
+                        locations = locations,
+                        selectedLocation = selected,
                         categories = categories,
                         featuredCoaches = featured,
                         allCoaches = all,
                         filteredCoaches = computeFilteredCoaches(
                             all = all,
                             filters = s.filters,
-                            selectedLocation = s.selectedLocation
+                            selectedLocation = selected
                         )
                     )
                 }
@@ -171,40 +181,33 @@ class CoacheeHomeViewModel(
     }
 
     private fun onSearchQueryChanged(query: String) {
-        _state.update { it.copy(searchQuery = query) }
         searchJob?.cancel()
-        if (query.isBlank()) {
-            _state.update { it.copy(searchResults = emptyList(), isSearching = false) }
-            return
+        val isBlank = query.isBlank()
+        _state.update {
+            it.copy(
+                searchQuery = query,
+                isSearching = !isBlank,
+                searchFailed = false,
+                searchResults = if (isBlank) emptyList() else it.searchResults
+            )
         }
+        if (isBlank) return
         searchJob = viewModelScope.launch {
-            _state.update { it.copy(isSearching = true) }
-            val results = runCatching { coachRepository.searchCoaches(query) }.getOrDefault(emptyList())
-            _state.update { it.copy(searchResults = results, isSearching = false) }
+            delay(SEARCH_DEBOUNCE_MS)
+            try {
+                val results = coachRepository.searchCoaches(query.trim())
+                _state.update { it.copy(searchResults = results, isSearching = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("SwallowedException") e: Exception) {
+                _state.update { it.copy(searchResults = emptyList(), isSearching = false, searchFailed = true) }
+            }
         }
     }
 
-    /**
-     * Applies location pre-filter then the user-controlled [CoachFilters].
-     *
-     * Location semantics: if [selectedLocation] is "Anywhere" all coaches pass;
-     * otherwise only coaches whose [Coach.location] matches OR who offer remote /
-     * hybrid delivery (they can reach any learner).
-     */
     private fun computeFilteredCoaches(
         all: List<Coach>,
         filters: CoachFilters,
-        selectedLocation: String
-    ): List<Coach> {
-        val locationFiltered = if (selectedLocation == "Anywhere") {
-            all
-        } else {
-            all.filter { coach ->
-                coach.location == selectedLocation ||
-                    coach.deliveryMode == DeliveryMode.REMOTE ||
-                    coach.deliveryMode == DeliveryMode.BOTH
-            }
-        }
-        return locationFiltered.applyFilters(filters)
-    }
+        selectedLocation: String?
+    ): List<Coach> = all.reachableFrom(selectedLocation).applyFilters(filters)
 }

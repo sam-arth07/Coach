@@ -4,13 +4,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.InterestRepository
+import com.example.coach.core.model.Category
+import com.example.coach.core.model.Coach
+import com.example.coach.core.network.ApiException
 import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** Always offered, so a coach who hasn't said what they teach can be asked too. */
+internal const val GENERAL_ENQUIRY = "General enquiry"
 
 /**
  * ViewModel for the Send Interest screen, implementing MVI via [SendInterestContract].
@@ -40,6 +47,7 @@ class SendInterestViewModel(
                     load(intent.coachId)
                 }
             }
+            SendInterestContract.Intent.OnRetryClicked -> loadedCoachId?.let(::load)
             is SendInterestContract.Intent.OnServiceSelected -> {
                 _state.update { it.copy(selectedService = intent.service) }
             }
@@ -60,38 +68,35 @@ class SendInterestViewModel(
 
     private fun load(coachId: String) {
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
+            _state.update { it.copy(isLoading = true, error = null) }
             try {
                 val coach = coachRepository.getCoachById(coachId)
-                val services = if (coach != null) {
-                    val categories = coachRepository.getCategories()
-                    val categoryNames = coach.categoryIds.mapNotNull { id ->
-                        categories.find { it.id == id }?.name
-                    }
-                    // Subcategory first, then category display names; deduplicate while preserving order
-                    (listOfNotNull(coach.subcategory) + categoryNames).distinct()
-                } else {
-                    emptyList()
+                if (coach == null) {
+                    _state.update { it.copy(isLoading = false, error = "This coach is no longer listed") }
+                    return@launch
                 }
+                val services = coach.services(coachRepository.getCategories())
                 _state.update {
                     it.copy(
                         isLoading = false,
                         coachId = coachId,
-                        coachName = coach?.name.orEmpty(),
+                        coachName = coach.name,
                         availableServices = services,
-                        selectedService = services.firstOrNull()
+                        selectedService = services.first()
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _state.update { it.copy(isLoading = false) }
-                _effect.emit(
-                    SendInterestContract.Effect.ShowSnackbar(
-                        message = e.message ?: "Couldn't load coach details",
-                        type = CoachSnackbarType.Error
-                    )
-                )
+                _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load this coach") }
             }
         }
+    }
+
+    /** What the coach can be asked about: their subject first, then its categories. */
+    private fun Coach.services(categories: List<Category>): List<String> {
+        val categoryNames = categoryIds.mapNotNull { id -> categories.find { it.id == id }?.name }
+        return (listOfNotNull(subcategory) + categoryNames + GENERAL_ENQUIRY).distinct()
     }
 
     private fun submit() {
@@ -122,7 +127,11 @@ class SendInterestViewModel(
                 _state.update { it.copy(isSubmitting = false) }
                 _effect.emit(
                     SendInterestContract.Effect.ShowSnackbar(
-                        message = "Failed to send interest. Please try again.",
+                        message = if ((e as? ApiException)?.isCoachNotAccepting == true) {
+                            "${s.coachName} isn't accepting new coachees right now"
+                        } else {
+                            "Failed to send interest. Please try again."
+                        },
                         type = CoachSnackbarType.Error
                     )
                 )

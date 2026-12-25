@@ -493,25 +493,35 @@ private fun CoachDetailContent(
         CoachStickyBottomBar(
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = coach.subcategory ?: "Coaching",
-                    style = CoachTheme.typography.labelMedium,
-                    color = CoachTheme.colors.textSecondary
-                )
+            if (coach.acceptingRequests) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = coach.subcategory ?: "Coaching",
+                        style = CoachTheme.typography.labelMedium,
+                        color = CoachTheme.colors.textSecondary
+                    )
+                    CoachButton(
+                        text = "Add Note",
+                        onClick = { onIntent(CoachDetailContract.Intent.OnAddNoteClicked) },
+                        variant = CoachButtonVariant.Text,
+                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)
+                    )
+                }
+                Spacer(Modifier.width(sp.medium))
                 CoachButton(
-                    text = "Add Note",
-                    onClick = { onIntent(CoachDetailContract.Intent.OnAddNoteClicked) },
-                    variant = CoachButtonVariant.Text,
-                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)
+                    text = "Instant Connect",
+                    onClick = { onIntent(CoachDetailContract.Intent.OnSendInterestClicked) },
+                    modifier = Modifier.weight(1.5f)
+                )
+            } else {
+                Text(
+                    text = "Not accepting new coachees right now",
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(Modifier.width(sp.medium))
-            CoachButton(
-                text = "Instant Connect",
-                onClick = { onIntent(CoachDetailContract.Intent.OnSendInterestClicked) },
-                modifier = Modifier.weight(1.5f)
-            )
         }
 
         // ── ⑨ Share sheet ────────────────────────────────────────────────────
