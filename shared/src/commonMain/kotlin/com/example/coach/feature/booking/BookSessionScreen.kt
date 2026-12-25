@@ -32,6 +32,7 @@ import com.example.coach.designsystem.components.CoachCounterTextField
 import com.example.coach.designsystem.components.CoachEmptyState
 import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.components.CoachStickyBottomBar
+import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
 
 @Composable
@@ -52,7 +53,7 @@ fun BookSessionScreen(
         error = state.error,
         onRetry = { onIntent(BookSessionContract.Intent.OnRetryClicked) },
         topBar = {
-            BookingTopBar(
+            CoachTopBar(
                 title = if (state.isReviewing) "Check and book" else "Book a session",
                 onBack = { onIntent(BookSessionContract.Intent.OnBackClicked) }
             )

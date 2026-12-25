@@ -19,7 +19,8 @@ interface SessionDetailContract {
 
         /** Learners rate a coach once a session took place. */
         val canRate: Boolean
-            get() = !isCoachView && booking?.status == BookingStatus.CONFIRMED && !booking.upcoming
+            get() = !isCoachView && booking != null && !booking.accountDeleted &&
+                booking.status == BookingStatus.CONFIRMED && !booking.upcoming
     }
 
     sealed interface Intent {

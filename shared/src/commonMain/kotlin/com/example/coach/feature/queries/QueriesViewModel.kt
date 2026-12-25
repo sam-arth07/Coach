@@ -8,6 +8,7 @@ import com.example.coach.core.data.ReviewRepository
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
+import com.example.coach.core.network.ApiException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
 import com.example.coach.designsystem.components.CoachSnackbarType
@@ -109,8 +110,12 @@ class QueriesViewModel(
         loadJob = viewModelScope.launch {
             queriesRepository.inbox(isCoachView).collect { inbox ->
                 _state.update {
+                    val threads = (inbox as? Inbox.Loaded)?.threads.orEmpty()
                     it.copy(
-                        threads = (inbox as? Inbox.Loaded)?.threads.orEmpty(),
+                        threads = threads,
+                        // The other person may have deleted their account by now.
+                        selectedThread = threads.firstOrNull { t -> t.id == it.selectedThread?.id }
+                            ?: it.selectedThread,
                         isLoading = inbox == Inbox.Loading,
                         error = (inbox as? Inbox.Failed)?.message
                     )
@@ -196,6 +201,7 @@ class QueriesViewModel(
                 }
             } catch (e: Exception) {
                 _state.update { it.copy(isSending = false) }
+                if ((e as? ApiException)?.isAccountDeleted == true) queriesRepository.refreshInbox()
                 showError(e, "Couldn't send message")
             }
         }

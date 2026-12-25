@@ -24,6 +24,7 @@ import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachConfirmDialog
 import com.example.coach.designsystem.components.CoachCounterTextField
 import com.example.coach.designsystem.components.CoachProfileAvatar
+import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
 import kotlinx.datetime.TimeZone
 
@@ -38,7 +39,7 @@ fun SessionDetailScreen(
         isLoading = state.booking == null && state.error == null,
         error = state.error,
         onRetry = { onIntent(SessionDetailContract.Intent.OnRetryClicked) },
-        topBar = { BookingTopBar("Session", onBack = { onIntent(SessionDetailContract.Intent.OnBackClicked) }) }
+        topBar = { CoachTopBar("Session", onBack = { onIntent(SessionDetailContract.Intent.OnBackClicked) }) }
     ) { padding ->
         val booking = state.booking ?: return@CoachBaseScreen
         val otherName = booking.otherName(state.isCoachView).ifBlank { "Coachee" }
@@ -68,7 +69,7 @@ fun SessionDetailScreen(
                 )
             }
             CoachButton(
-                text = "Message $otherFirstName",
+                text = if (booking.accountDeleted) "Open chat" else "Message $otherFirstName",
                 onClick = { onIntent(SessionDetailContract.Intent.OnMessageClicked) },
                 variant = if (state.canRate) CoachButtonVariant.Outlined else CoachButtonVariant.Filled,
                 modifier = Modifier.fillMaxWidth()

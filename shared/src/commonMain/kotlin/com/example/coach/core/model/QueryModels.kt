@@ -15,7 +15,9 @@ data class QueryThread(
     val coacheeName: String,
     val lastMessagePreview: String,
     val lastMessageAtEpochMs: Long,
-    val unread: Boolean = false
+    val unread: Boolean = false,
+    /** The other person deleted their account, so the chat can only be read. */
+    val accountDeleted: Boolean = false
 )
 
 @Serializable

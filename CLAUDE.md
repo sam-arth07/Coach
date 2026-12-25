@@ -65,6 +65,7 @@ Adding a screen requires touching four places:
 - Repositories live as long as the process, so anything they cache for the signed-in person must go through `AccountScoped` (or follow `SessionManager.userIdAs`), or the next person to sign in will see it.
 - Anything that polls the backend must follow `AppVisibility`, as `RemoteQueriesRepository` does. Fetching a chat marks it as read, so polling while the app is hidden would mark messages nobody has seen.
 - Signing out needs no navigation from the screen: `App.kt` follows `SessionManager.signOuts`. The same goes for changing role: it follows `roleSwitches`.
+- `SessionManager.deleteAccount()` deletes the account (`feature/account/`) and ends the session like a sign-out, with `SignOutReason.AccountDeleted`. Someone who is gone stays in the other person's chats and sessions with `accountDeleted` set: don't offer writing to or rating them.
 - ViewModels are scoped to their back stack entry and are recreated when a screen is opened again.
 
 ### Sessions (booking)

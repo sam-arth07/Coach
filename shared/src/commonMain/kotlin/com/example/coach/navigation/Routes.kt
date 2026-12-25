@@ -39,6 +39,9 @@ sealed interface Routes : NavKey {
     @Serializable
     data object CoacheeProfile : Routes
 
+    @Serializable
+    data object DeleteAccount : Routes
+
     // null categoryId means "browse all" (explore entry point)
     @Serializable
     data class CoachList(val categoryId: String? = null) : Routes

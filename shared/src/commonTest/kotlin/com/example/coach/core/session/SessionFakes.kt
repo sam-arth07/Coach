@@ -56,4 +56,9 @@ class FakeUserRepository(
     override suspend fun getRoles(): List<UserRole> = respond { roles }
     override suspend fun setRole(role: UserRole) = respond { roles = roles + role }
     override suspend fun hasProfilePhoto(role: UserRole): Boolean = respond { role in rolesWithPhoto }
+
+    /** What deleting the account ends with; null when it works. */
+    var deletionFailure: Exception? = null
+
+    override suspend fun deleteAccount() = respond { deletionFailure?.let { throw it } ?: Unit }
 }

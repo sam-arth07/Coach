@@ -21,6 +21,9 @@ class ApiException(
     val isForbidden: Boolean get() = httpStatus == 403
     val isNotFound: Boolean get() = httpStatus == 404
 
+    /** The account is gone: with a 401 the caller's own, otherwise the other person's. */
+    val isAccountDeleted: Boolean get() = code == "ACCOUNT_DELETED"
+
     /** The coach paused new coachees, so a conversation with them can't be started. */
     val isCoachNotAccepting: Boolean get() = code == "COACH_NOT_ACCEPTING"
 
