@@ -15,6 +15,9 @@ class NavViewModel : ViewModel() {
     var backStack by mutableStateOf<List<Routes>>(listOf(Routes.Splash))
         private set
 
+    /** The chat that is open in the inbox, if any. */
+    var openThreadId by mutableStateOf<String?>(null)
+
     private val _chatRequests = Channel<String>(Channel.CONFLATED)
 
     /** Threads to open in the inbox that is already on screen, which is the one collector. */

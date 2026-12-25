@@ -6,6 +6,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -90,7 +91,7 @@ import com.example.coach.feature.sendinterest.SendInterestScreen
 import com.example.coach.feature.sendinterest.SendInterestViewModel
 import com.example.coach.navigation.NavViewModel
 import com.example.coach.navigation.Routes
-import com.example.coach.navigation.isWorthShowingOver
+import com.example.coach.navigation.isWorthShowing
 import com.example.coach.navigation.openNotification
 import com.example.coach.navigation.startStack
 import io.ktor.client.HttpClient
@@ -127,7 +128,7 @@ fun App() {
             val push: CoachPush = koinInject()
             LaunchedEffect(push) {
                 push.start()
-                Push.showInForeground = { it.isWorthShowingOver(navViewModel.backStack.last(), session.activeRole) }
+                Push.showInForeground = { navViewModel.isWorthShowing(it, session.activeRole) }
                 Push.opened.collectLatest { navViewModel.openNotification(it, session) }
             }
 
@@ -623,6 +624,11 @@ fun App() {
 
                         LaunchedEffect(key) {
                             queriesViewModel.handleIntent(QueriesContract.Intent.Load(key.threadId, key.rate))
+                        }
+
+                        DisposableEffect(state.selectedThread?.id) {
+                            navViewModel.openThreadId = state.selectedThread?.id
+                            onDispose { navViewModel.openThreadId = null }
                         }
 
                         LaunchedEffect(queriesViewModel) {

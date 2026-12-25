@@ -100,9 +100,29 @@ class NotificationRoutesTest {
     }
 
     @Test
-    fun onlyTheInboxThatShowsTheMessageKeepsItFromPoppingUp() {
-        assertFalse(message().isWorthShowingOver(Routes.Queries(), UserRole.COACHEE))
-        assertTrue(message().isWorthShowingOver(Routes.CoacheeHome, UserRole.COACHEE))
-        assertTrue(message("COACH").isWorthShowingOver(Routes.Queries(), UserRole.COACHEE))
+    fun tapForTheOtherRoleDoesNotCloseAForm() = runTest {
+        users.roles = listOf(UserRole.COACHEE, UserRole.COACH)
+        val session = session()
+        session.selectRole(UserRole.COACHEE)
+        show(Routes.CoacheeHome, Routes.CoacheeProfile)
+        navigation.openNotification(message("COACH"), session)
+
+        assertEquals(UserRole.COACHEE, session.activeRole)
+        assertEquals(listOf(Routes.CoacheeHome, Routes.CoacheeProfile), navigation.backStack)
+    }
+
+    @Test
+    fun onlyAScreenThatShowsTheMessageKeepsItFromPoppingUp() = runTest {
+        show(Routes.CoacheeHome)
+        assertTrue(navigation.isWorthShowing(message(), UserRole.COACHEE))
+
+        show(Routes.CoacheeHome, Routes.Queries())
+        assertFalse(navigation.isWorthShowing(message(), UserRole.COACHEE))
+        assertTrue(navigation.isWorthShowing(message("COACH"), UserRole.COACHEE))
+
+        navigation.openThreadId = "t1"
+        assertFalse(navigation.isWorthShowing(message(), UserRole.COACHEE))
+        navigation.openThreadId = "t2"
+        assertTrue(navigation.isWorthShowing(message(), UserRole.COACHEE))
     }
 }
