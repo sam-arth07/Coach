@@ -1,6 +1,6 @@
 package com.example.coach.feature.coachhome
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,12 +20,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowLeft
@@ -42,10 +40,10 @@ import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachDivider
+import com.example.coach.designsystem.components.CoachPhoto
 import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachSignOutAction
 import com.example.coach.designsystem.theme.CoachTheme
-import com.preat.peekaboo.image.picker.toImageBitmap
 import kotlinx.datetime.DayOfWeek
 
 private fun DayOfWeek.displayName(): String =
@@ -113,7 +111,7 @@ fun CoachProfileScreen(
             ) {
                 // Identity block
                 CoachProfileAvatar(
-                    photoBytes = state.photoBytes,
+                    photoRef = state.photoRef,
                     name = state.name,
                     size = 96.dp
                 )
@@ -152,23 +150,18 @@ fun CoachProfileScreen(
                 Spacer(Modifier.height(CoachTheme.spacing.large))
 
                 // Portfolio photos — what coachees see as the hero carousel.
-                if (state.galleryPhotos.isNotEmpty()) {
+                if (state.galleryRefs.isNotEmpty()) {
                     ProfileSectionCard(title = "Portfolio photos") {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
-                            items(state.galleryPhotos) { photoBytes ->
-                                val bitmap = remember(photoBytes) {
-                                    runCatching { photoBytes.toImageBitmap() }.getOrNull()
-                                }
-                                bitmap?.let {
-                                    Image(
-                                        bitmap = it,
-                                        contentDescription = "Portfolio photo",
-                                        modifier = Modifier
-                                            .size(96.dp)
-                                            .clip(CoachTheme.shapes.medium),
-                                        contentScale = ContentScale.Crop
-                                    )
-                                }
+                            items(state.galleryRefs) { ref ->
+                                CoachPhoto(
+                                    photoRef = ref,
+                                    contentDescription = "Portfolio photo",
+                                    modifier = Modifier
+                                        .size(96.dp)
+                                        .clip(CoachTheme.shapes.medium)
+                                        .background(CoachTheme.colors.surfaceSecondary)
+                                )
                             }
                         }
                     }

@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.auth.AuthException
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
-import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.session.AccountDataException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.designsystem.components.CoachSnackbarType
@@ -25,7 +24,6 @@ import kotlinx.coroutines.launch
 class CoachProfileViewModel(
     private val profileRepository: CoachProfileRepository,
     private val coachRepository: CoachRepository,
-    private val profileImageRepository: ProfileImageRepository,
     private val session: SessionManager
 ) : ViewModel() {
 
@@ -36,8 +34,6 @@ class CoachProfileViewModel(
     val effect = _effect.asSharedFlow()
 
     private var loaded = false
-    private var loadedPhotoRef: String? = null
-    private var loadedGalleryRefs: List<String> = emptyList()
 
     fun handleIntent(intent: CoachProfileContract.Intent) {
         when (intent) {
@@ -94,6 +90,8 @@ class CoachProfileViewModel(
                 _state.update {
                     it.copy(
                         isLoading = false,
+                        photoRef = profile.photoRef,
+                        galleryRefs = profile.galleryRefs,
                         name = profile.name,
                         phone = session.account?.phoneNumber,
                         bio = profile.bio,
@@ -109,18 +107,6 @@ class CoachProfileViewModel(
                         batchTypes = profile.batchTypes,
                         completionPercent = profile.completionPercent
                     )
-                }
-                // Resolve refs only when they change — refs are stable.
-                val ref = profile.photoRef
-                if (ref != null && ref != loadedPhotoRef) {
-                    loadedPhotoRef = ref
-                    val bytes = profileImageRepository.load(ref)
-                    _state.update { it.copy(photoBytes = bytes) }
-                }
-                if (profile.galleryRefs != loadedGalleryRefs) {
-                    loadedGalleryRefs = profile.galleryRefs
-                    val gallery = profile.galleryRefs.mapNotNull { profileImageRepository.load(it) }
-                    _state.update { it.copy(galleryPhotos = gallery) }
                 }
             }
         }

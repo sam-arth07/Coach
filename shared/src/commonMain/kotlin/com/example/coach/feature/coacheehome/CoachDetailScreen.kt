@@ -1,6 +1,5 @@
 package com.example.coach.feature.coacheehome
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,14 +30,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -67,14 +64,14 @@ import com.example.coach.designsystem.components.CoachDivider
 import com.example.coach.designsystem.components.CoachErrorScreen
 import com.example.coach.designsystem.components.CoachModalBottomSheet
 import com.example.coach.designsystem.components.CoachPagerDots
+import com.example.coach.designsystem.components.CoachPhoto
+import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachRatingStars
 import com.example.coach.designsystem.components.CoachSnackbar
 import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachStickyBottomBar
-import com.example.coach.designsystem.components.InitialsAvatar
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.rememberShareText
-import com.preat.peekaboo.image.picker.toImageBitmap
 import kotlinx.datetime.DayOfWeek
 
 // ── Display helpers ──────────────────────────────────────────────────────────
@@ -161,7 +158,7 @@ private fun CoachDetailContent(
     coach: Coach,
     onIntent: (CoachDetailContract.Intent) -> Unit
 ) {
-    val pagerPageCount = maxOf(1, state.galleryImages.size)
+    val pagerPageCount = maxOf(1, coach.photoGallery.size)
     val pagerState = rememberPagerState(initialPage = state.heroPage) { pagerPageCount }
     val shareText = rememberShareText()
     val clipboardManager = LocalClipboardManager.current
@@ -200,32 +197,11 @@ private fun CoachDetailContent(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize()
                 ) { page ->
-                    val photoBytes = state.galleryImages.getOrNull(page)
-                    val bitmap = remember(photoBytes) {
-                        photoBytes?.let { runCatching { it.toImageBitmap() }.getOrNull() }
-                    }
-                    if (bitmap != null) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            Image(
-                                bitmap = bitmap,
-                                contentDescription = "${coach.name}'s portfolio photo",
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                            // Bottom scrim keeps the pager dots and interest
-                            // pill readable over bright photos.
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(
-                                        Brush.verticalGradient(
-                                            0.6f to Color.Transparent,
-                                            1f to Color.Black.copy(alpha = 0.45f)
-                                        )
-                                    )
-                            )
-                        }
-                    } else {
+                    CoachPhoto(
+                        photoRef = coach.photoGallery.getOrNull(page),
+                        contentDescription = "${coach.name}'s portfolio photo",
+                        modifier = Modifier.fillMaxSize()
+                    ) {
                         val (startColor, endColor) = heroGradients[page % heroGradients.size]
                         Box(
                             modifier = Modifier
@@ -233,9 +209,23 @@ private fun CoachDetailContent(
                                 .background(Brush.verticalGradient(listOf(startColor, endColor))),
                             contentAlignment = Alignment.Center
                         ) {
-                            InitialsAvatar(name = coach.name, size = 96.dp)
+                            CoachProfileAvatar(photoRef = coach.photoUrl, name = coach.name, size = 96.dp)
                         }
                     }
+                }
+
+                // Keeps the pager dots and interest pill readable over bright photos.
+                if (coach.photoGallery.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.6f to Color.Transparent,
+                                    1f to Color.Black.copy(alpha = 0.45f)
+                                )
+                            )
+                    )
                 }
 
                 // Circular overlay buttons — back (top-left) and share (top-right)
@@ -298,7 +288,7 @@ private fun CoachDetailContent(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(sp.small)
                     ) {
-                        InitialsAvatar(name = coach.name, size = 72.dp)
+                        CoachProfileAvatar(photoRef = coach.photoUrl, name = coach.name, size = 72.dp)
                         Text(
                             text = coach.name,
                             style = CoachTheme.typography.titleLarge,
@@ -724,7 +714,7 @@ private fun SharePreviewCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
         ) {
-            InitialsAvatar(name = coach.name, size = 56.dp)
+            CoachProfileAvatar(photoRef = coach.photoUrl, name = coach.name, size = 56.dp)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall)

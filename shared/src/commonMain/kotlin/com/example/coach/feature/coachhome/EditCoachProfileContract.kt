@@ -16,16 +16,10 @@ import kotlinx.datetime.DayOfWeek
  */
 interface EditCoachProfileContract {
 
-    /** One portfolio photo: uploaded [ref] plus the resolved [bytes] for the thumbnail. */
-    data class GalleryPhoto(
-        val ref: String,
-        val bytes: ByteArray
-    )
-
     data class State(
         val name: String = "",
         val bio: String = "",
-        val galleryPhotos: List<GalleryPhoto> = emptyList(),
+        val galleryRefs: List<String> = emptyList(),
         val isUploadingPhotos: Boolean = false,
         val selectedCategoryIds: Set<String> = emptySet(),
         val subcategory: String = "",

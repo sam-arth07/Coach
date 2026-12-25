@@ -36,6 +36,7 @@ import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
+import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachRatingStars
 import com.example.coach.designsystem.components.InitialsAvatar
 import com.example.coach.designsystem.theme.CoachTheme
@@ -81,7 +82,7 @@ fun CoachListItem(
                 .padding(CoachTheme.spacing.medium),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            InitialsAvatar(name = coach.name)
+            CoachProfileAvatar(photoRef = coach.photoUrl, name = coach.name, size = 48.dp)
             Spacer(Modifier.width(CoachTheme.spacing.medium))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

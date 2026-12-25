@@ -57,7 +57,7 @@ class UnloadedProfileTest {
     @Test
     fun availabilityToggleKeepsTheRestOfTheProfile() = runTest {
         openOffline()
-        val viewModel = CoachHomeViewModel(repository, MockQueriesRepository(), MockProfileImageRepository())
+        val viewModel = CoachHomeViewModel(repository, MockQueriesRepository())
         settle()
         assertNotNull(viewModel.state.value.error)
         assertNull(viewModel.state.value.profile)

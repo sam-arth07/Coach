@@ -3,7 +3,6 @@ package com.example.coach.feature.coacheehome
 import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockCoachRepository
 import com.example.coach.core.data.MockCoacheeProfileRepository
-import com.example.coach.core.data.MockProfileImageRepository
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
@@ -38,7 +37,6 @@ class UnreadDotTest {
             MockCoachRepository(MockCoachProfileRepository()),
             SessionManager(FakeAuthClient(), FakeUserRepository(), InMemorySessionStore(), backgroundScope),
             MockCoacheeProfileRepository(),
-            MockProfileImageRepository(),
             queries
         )
         assertFalse(home.state.value.unreadQueries)

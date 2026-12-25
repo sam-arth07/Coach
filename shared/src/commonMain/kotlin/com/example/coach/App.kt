@@ -15,6 +15,8 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import coil3.compose.setSingletonImageLoaderFactory
+import com.example.coach.core.image.createCoachImageLoader
 import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.session.AppVisibility
 import com.example.coach.core.session.SessionManager
@@ -75,9 +77,11 @@ import com.example.coach.feature.sendinterest.SendInterestViewModel
 import com.example.coach.navigation.NavViewModel
 import com.example.coach.navigation.Routes
 import com.example.coach.navigation.startStack
+import io.ktor.client.HttpClient
 import org.koin.compose.KoinApplication
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.qualifier.named
 import org.koin.dsl.koinConfiguration
 
 @Composable
@@ -89,6 +93,8 @@ fun App() {
         content = {
             val navViewModel: NavViewModel = koinViewModel()
             val session: SessionManager = koinInject()
+            val mediaClient: HttpClient = koinInject(named("media"))
+            setSingletonImageLoaderFactory { context -> createCoachImageLoader(context, mediaClient) }
 
             val visibility: AppVisibility = koinInject()
             LifecycleStartEffect(visibility) {

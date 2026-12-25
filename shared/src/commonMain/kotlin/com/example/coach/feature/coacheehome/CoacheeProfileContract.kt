@@ -8,7 +8,7 @@ import com.example.coach.designsystem.components.CoachSnackbarType
  */
 interface CoacheeProfileContract {
     data class State(
-        val photoBytes: ByteArray? = null,
+        val photoRef: String? = null,
         val phone: String? = null,
         val nameDraft: String = "",
         val locationDraft: String = "",

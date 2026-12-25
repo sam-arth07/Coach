@@ -160,10 +160,12 @@ This is **not** a direct byte upload — the guide's recommended presigned-URL p
 built instead (guide §6). Request: `{"contentType": "image/jpeg"}` (allowed:
 `image/jpeg`, `image/png`, `image/webp`). Response: `{"uploadUrl": "...", "ref": "..."}`.
 Client flow: call this endpoint, `PUT` the raw image bytes directly to `uploadUrl` (no auth
-header needed on that PUT, it's a presigned S3 URL), then use `ref` as the value to send back
+header needed on that PUT, the URL is signed), then use `ref` as the value to send back
 in `photoRef`/`galleryRefs`/etc. on the relevant profile update call. `ref` is immediately a
-usable, permanent value — no separate "confirm" step. There is no `GET /media/{ref}` endpoint;
-`ref` is meant to be loaded directly (it resolves to a public URL).
+usable — no separate "confirm" step. Profile updates accept only photos the caller uploaded.
+
+A `ref` or `uploadUrl` starting with `/` is relative to the API's base URL (`mediaUrl()` in the
+app); otherwise it is a complete URL. To show a photo, pass its ref to `CoachPhoto`.
 
 ### Leads (`InterestRepository`) 🔒
 

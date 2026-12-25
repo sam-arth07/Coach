@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.CoacheeProfileRepository
-import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
@@ -26,7 +25,6 @@ class CoacheeHomeViewModel(
     private val coachRepository: CoachRepository,
     session: SessionManager,
     private val profileRepository: CoacheeProfileRepository,
-    private val profileImageRepository: ProfileImageRepository,
     private val queriesRepository: QueriesRepository
 ) : ViewModel() {
 
@@ -39,9 +37,6 @@ class CoacheeHomeViewModel(
     val effect = _effect.asSharedFlow()
 
     private var searchJob: Job? = null
-
-    /** Last resolved photo ref — avoids re-fetching bytes on unrelated profile updates. */
-    private var loadedPhotoRef: String? = null
 
     init {
         loadHome()
@@ -60,13 +55,7 @@ class CoacheeHomeViewModel(
         viewModelScope.launch {
             profileRepository.profile.collect { profile ->
                 _state.update {
-                    it.copy(greetingName = profile.name.ifBlank { "there" })
-                }
-                val ref = profile.photoRef
-                if (ref != null && ref != loadedPhotoRef) {
-                    loadedPhotoRef = ref
-                    val bytes = profileImageRepository.load(ref)
-                    _state.update { it.copy(photoBytes = bytes) }
+                    it.copy(greetingName = profile.name.ifBlank { "there" }, photoRef = profile.photoRef)
                 }
             }
         }
