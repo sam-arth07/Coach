@@ -370,7 +370,7 @@ private fun QuickActionsRow(
                 Box {
                     Icon(
                         imageVector = Lucide.MessageCircle,
-                        contentDescription = null,
+                        contentDescription = if (state.unreadQueries) "Unread messages" else null,
                         modifier = Modifier.size(20.dp),
                         tint = CoachTheme.colors.brandPrimary
                     )

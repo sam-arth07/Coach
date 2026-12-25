@@ -4,16 +4,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.ReviewRepository
+import com.example.coach.core.model.QueryMessage
+import com.example.coach.core.model.QueryThread
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+private const val CHAT_RETRY_MS = 5_000L
 
 /**
  * ViewModel for the Queries inbox. Implements MVI — all inputs arrive through
@@ -37,13 +43,24 @@ class QueriesViewModel(
     /** Cancelled and restarted on each [QueriesContract.Intent.Load] to avoid duplicate collectors. */
     private var loadJob: Job? = null
 
+    /** Follows the open chat, and ends when it is closed. */
+    private var chatJob: Job? = null
+
+    /** The open chat as the repository last gave it. */
+    private var received: List<QueryMessage> = emptyList()
+
+    /**
+     * Messages sent from the open chat, shown until [received] includes them.
+     * Kept apart because a reply that crossed with one belongs above it, and
+     * only [received] has the real order.
+     */
+    private var sent: List<QueryMessage> = emptyList()
+
     fun handleIntent(intent: QueriesContract.Intent) {
         when (intent) {
             QueriesContract.Intent.Load -> load()
             is QueriesContract.Intent.OnThreadClicked -> openThread(intent.thread)
-            QueriesContract.Intent.OnChatDismissed -> _state.update {
-                it.copy(selectedThread = null, messages = emptyList(), draftMessage = "")
-            }
+            QueriesContract.Intent.OnChatDismissed -> closeChat()
             is QueriesContract.Intent.OnDraftChanged -> _state.update {
                 it.copy(draftMessage = intent.text)
             }
@@ -80,25 +97,42 @@ class QueriesViewModel(
         }
     }
 
-    private fun openThread(thread: com.example.coach.core.model.QueryThread) {
-        _state.update {
-            it.copy(selectedThread = thread, isChatLoading = true, messages = emptyList())
-        }
-        viewModelScope.launch {
-            try {
-                val messages = queriesRepository.getMessages(thread.id)
-                _state.update { it.copy(messages = messages, isChatLoading = false) }
-            } catch (e: Exception) {
-                _state.update { it.copy(isChatLoading = false) }
-                _effect.emit(
-                    QueriesContract.Effect.ShowSnackbar(
-                        e.message ?: "Couldn't load messages",
-                        CoachSnackbarType.Error
-                    )
-                )
-            }
+    private fun openThread(thread: QueryThread) {
+        closeChat()
+        _state.update { it.copy(selectedThread = thread, isChatLoading = true) }
+        chatJob = viewModelScope.launch {
+            queriesRepository.messages(thread.id)
+                .retryWhen { cause, attempt ->
+                    if (attempt == 0L) showError(cause, "Couldn't load messages")
+                    delay(CHAT_RETRY_MS)
+                    true
+                }
+                .collect {
+                    received = it
+                    showMessages()
+                }
         }
     }
+
+    private fun closeChat() {
+        chatJob?.cancel()
+        received = emptyList()
+        sent = emptyList()
+        _state.update {
+            it.copy(selectedThread = null, messages = emptyList(), isChatLoading = false, draftMessage = "")
+        }
+    }
+
+    private fun showMessages() {
+        val receivedIds = received.map { it.id }.toSet()
+        _state.update {
+            it.copy(messages = received + sent.filter { m -> m.id !in receivedIds }, isChatLoading = false)
+        }
+    }
+
+    private suspend fun showError(cause: Throwable, fallback: String) = _effect.emit(
+        QueriesContract.Effect.ShowSnackbar(cause.message ?: fallback, CoachSnackbarType.Error)
+    )
 
     private fun sendMessage() {
         val current = _state.value
@@ -113,21 +147,17 @@ class QueriesViewModel(
                     text = draft,
                     senderIsCoach = current.isCoachView
                 )
-                _state.update {
-                    it.copy(
-                        messages = it.messages + message,
-                        draftMessage = "",
-                        isSending = false
-                    )
+                _state.update { it.copy(isSending = false) }
+                // Another chat may be open by now.
+                if (_state.value.selectedThread?.id == thread.id) {
+                    sent = sent + message
+                    // Keep what was typed while this one was on its way.
+                    _state.update { if (it.draftMessage.trim() == draft) it.copy(draftMessage = "") else it }
+                    showMessages()
                 }
             } catch (e: Exception) {
                 _state.update { it.copy(isSending = false) }
-                _effect.emit(
-                    QueriesContract.Effect.ShowSnackbar(
-                        e.message ?: "Couldn't send message",
-                        CoachSnackbarType.Error
-                    )
-                )
+                showError(e, "Couldn't send message")
             }
         }
     }

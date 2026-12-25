@@ -34,6 +34,7 @@ import com.example.coach.core.network.NetworkConfig
 import com.example.coach.core.network.createMediaHttpClient
 import com.example.coach.core.network.createPlatformHttpClient
 import com.example.coach.core.network.createRepositoryScope
+import com.example.coach.core.session.AppVisibility
 import com.example.coach.core.session.InMemorySessionStore
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.SessionStore
@@ -73,6 +74,7 @@ val appModule = module {
         if (NetworkConfig.useRemoteBackend) SettingsSessionStore(Settings()) else InMemorySessionStore()
     }
     single { SessionManager(get(), get(), get(), get()) }
+    single { AppVisibility() }
 
     // Networking — only touched when useRemoteBackend is on, but always
     // registered so DI graph resolution doesn't depend on the flag's value.
@@ -103,7 +105,7 @@ val appModule = module {
         }
     }
     single<QueriesRepository> {
-        if (NetworkConfig.useRemoteBackend) RemoteQueriesRepository(get(), get(), get()) else MockQueriesRepository()
+        if (NetworkConfig.useRemoteBackend) RemoteQueriesRepository(get(), get(), get(), get()) else MockQueriesRepository()
     }
     single<InterestRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteInterestRepository(get()) else MockInterestRepository(get())

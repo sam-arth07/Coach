@@ -1,0 +1,215 @@
+package com.example.coach.core.data
+
+import com.example.coach.core.auth.AuthState
+import com.example.coach.core.auth.NoOpAuthTokenProvider
+import com.example.coach.core.model.QueryMessage
+import com.example.coach.core.model.QueryThread
+import com.example.coach.core.network.PagedResponse
+import com.example.coach.core.network.configureCoachClient
+import com.example.coach.core.session.AppVisibility
+import com.example.coach.core.session.FakeAuthClient
+import com.example.coach.core.session.FakeUserRepository
+import com.example.coach.core.session.InMemorySessionStore
+import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.UserRole
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockEngineConfig
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFails
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RemoteQueriesRepositoryTest {
+
+    /** A backend with one thread, "t1", seen by its coachee. */
+    private class Backend(var supportsAfter: Boolean = true) {
+        val messages = mutableListOf<QueryMessage>()
+        var unread = false
+        var isDown = false
+        val chatRequests = mutableListOf<String?>()
+        var inboxRequests = 0
+
+        fun add(text: String, senderIsCoach: Boolean = true) =
+            QueryMessage("m${messages.size + 1}", "t1", senderIsCoach, text, sentAtEpochMs = 0).also {
+                messages += it
+                if (senderIsCoach) unread = true
+            }
+
+        fun inbox() = PagedResponse(
+            listOf(QueryThread("t1", "c1", "Asha", "Ravi", messages.lastOrNull()?.text.orEmpty(), 0, unread)),
+            total = 1
+        )
+
+        fun messagesAfter(after: String?): List<QueryMessage> {
+            unread = false
+            return if (supportsAfter) messages.drop(messages.indexOfFirst { it.id == after } + 1) else messages
+        }
+    }
+
+    private val backend = Backend()
+    private val visibility = AppVisibility().apply { onShown() }
+
+    private fun TestScope.repository(): RemoteQueriesRepository {
+        val config = MockEngineConfig().apply {
+            dispatcher = StandardTestDispatcher(testScheduler)
+            addHandler { request ->
+                val path = request.url.encodedPath
+                // Counted before failing, so that attempts made while offline show up too.
+                if (path == "/me/threads") backend.inboxRequests++
+                if (path == "/threads/t1/messages" && request.method == HttpMethod.Get) {
+                    backend.chatRequests += request.url.parameters["after"]
+                }
+                if (backend.isDown) error("offline")
+                val body = when {
+                    path == "/me/threads" -> Json.encodeToString(backend.inbox())
+                    request.method == HttpMethod.Post -> Json.encodeToString(backend.add("sent", senderIsCoach = false))
+                    else -> Json.encodeToString(backend.messagesAfter(request.url.parameters["after"]))
+                }
+                respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
+            }
+        }
+        val session = SessionManager(
+            FakeAuthClient(AuthState.SignedIn("user-1", null)),
+            FakeUserRepository(listOf(UserRole.COACHEE), setOf(UserRole.COACHEE)),
+            InMemorySessionStore(),
+            backgroundScope
+        )
+        val client = HttpClient(MockEngine(config)) { configureCoachClient(NoOpAuthTokenProvider()) }
+        return RemoteQueriesRepository(client, session, visibility, backgroundScope)
+    }
+
+    /** Opens the chat and returns what it shows, kept up to date. */
+    private fun TestScope.openChat(repository: RemoteQueriesRepository): List<String> {
+        val shown = mutableListOf<String>()
+        backgroundScope.launch {
+            repository.messages("t1").collect { messages ->
+                shown.clear()
+                shown += messages.map { it.text }
+            }
+        }
+        runCurrent()
+        return shown
+    }
+
+    private fun TestScope.wait(ms: Long) {
+        advanceTimeBy(ms)
+        runCurrent()
+    }
+
+    @Test
+    fun openChatShowsRepliesAndAsksOnlyForNewOnes() = runTest {
+        backend.add("one")
+        val shown = openChat(repository())
+        assertEquals(listOf("one"), shown)
+
+        backend.add("two")
+        wait(3_000)
+
+        assertEquals(listOf("one", "two"), shown)
+        wait(3_000)
+        assertEquals(listOf(null, "m1", "m2"), backend.chatRequests)
+    }
+
+    @Test
+    fun backendThatIgnoresTheCursorDoesNotCauseDuplicates() = runTest {
+        backend.supportsAfter = false
+        backend.add("one")
+        val shown = openChat(repository())
+        backend.add("two")
+        wait(6_000)
+        assertEquals(listOf("one", "two"), shown)
+    }
+
+    @Test
+    fun hiddenAppNeitherPollsNorMarksAsRead() = runTest {
+        backend.add("one")
+        val shown = openChat(repository())
+        visibility.onHidden()
+        runCurrent()
+        val requestsWhenHidden = backend.chatRequests.size
+
+        backend.add("two")
+        wait(60_000)
+        assertEquals(requestsWhenHidden, backend.chatRequests.size)
+        assertTrue(backend.unread)
+
+        visibility.onShown()
+        runCurrent()
+        assertEquals(listOf("one", "two"), shown)
+    }
+
+    @Test
+    fun lostConnectionOnlyDelaysMessages() = runTest {
+        backend.add("one")
+        val shown = openChat(repository())
+        backend.isDown = true
+        backend.add("two")
+        wait(9_000)
+        assertEquals(listOf("one"), shown)
+
+        backend.isDown = false
+        wait(3_000)
+        assertEquals(listOf("one", "two"), shown)
+    }
+
+    @Test
+    fun chatThatNeverLoadedFails() = runTest {
+        backend.isDown = true
+        val repository = repository()
+        assertFails { repository.messages("t1").first() }
+    }
+
+    @Test
+    fun readingAChatClearsItsUnreadDotRightAway() = runTest {
+        backend.add("one")
+        val repository = repository()
+        val threads = repository.threads(asCoach = false)
+        backgroundScope.launch { threads.collect {} }
+        runCurrent()
+        assertTrue(threads.value.single().unread)
+
+        openChat(repository)
+        assertFalse(threads.value.single().unread)
+
+        repository.sendMessage("t1", "sent", senderIsCoach = false)
+        runCurrent()
+        assertEquals("sent", threads.value.single().lastMessagePreview)
+    }
+
+    @Test
+    fun inboxSurvivesALostConnectionAndStopsWhileHidden() = runTest {
+        backend.add("one")
+        val threads = repository().threads(asCoach = false)
+        backgroundScope.launch { threads.collect {} }
+        runCurrent()
+
+        backend.isDown = true
+        wait(10_000)
+        assertEquals(1, threads.value.size)
+        assertEquals(2, backend.inboxRequests)
+
+        visibility.onHidden()
+        wait(60_000)
+        assertEquals(2, backend.inboxRequests)
+        assertEquals(1, threads.value.size)
+    }
+}

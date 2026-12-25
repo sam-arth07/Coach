@@ -10,11 +10,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.example.coach.core.model.ProfileSection
+import com.example.coach.core.session.AppVisibility
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.SignOutReason
 import com.example.coach.designsystem.components.CoachSnackbar
@@ -85,6 +87,12 @@ fun App() {
         content = {
             val navViewModel: NavViewModel = koinViewModel()
             val session: SessionManager = koinInject()
+
+            val visibility: AppVisibility = koinInject()
+            LifecycleStartEffect(visibility) {
+                visibility.onShown()
+                onStopOrDispose { visibility.onHidden() }
+            }
 
             // A session can end on any screen, by choice or because it expired.
             LaunchedEffect(session) {

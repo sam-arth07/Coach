@@ -4,6 +4,7 @@ import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockCoachRepository
 import com.example.coach.core.data.MockCoacheeProfileRepository
 import com.example.coach.core.data.MockProfileImageRepository
+import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.InMemorySessionStore
@@ -40,7 +41,8 @@ class GuestSignInTest {
             MockCoachRepository(MockCoachProfileRepository()),
             session,
             MockCoacheeProfileRepository(),
-            MockProfileImageRepository()
+            MockProfileImageRepository(),
+            MockQueriesRepository()
         )
         runCurrent()
         assertTrue(home.state.value.isGuest)

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.CoacheeProfileRepository
 import com.example.coach.core.data.ProfileImageRepository
+import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.session.AccountDataException
@@ -25,7 +26,8 @@ class CoacheeHomeViewModel(
     private val coachRepository: CoachRepository,
     session: SessionManager,
     private val profileRepository: CoacheeProfileRepository,
-    private val profileImageRepository: ProfileImageRepository
+    private val profileImageRepository: ProfileImageRepository,
+    private val queriesRepository: QueriesRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -47,6 +49,11 @@ class CoacheeHomeViewModel(
         viewModelScope.launch {
             session.state.collect {
                 _state.update { it.copy(isGuest = session.activeRole == UserRole.GUEST) }
+            }
+        }
+        viewModelScope.launch {
+            queriesRepository.threads(asCoach = false).collect { threads ->
+                _state.update { it.copy(unreadQueries = threads.any { t -> t.unread }) }
             }
         }
         // Live identity for the header: real name + onboarding selfie.
