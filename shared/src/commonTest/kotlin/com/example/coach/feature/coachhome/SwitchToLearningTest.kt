@@ -3,6 +3,7 @@ package com.example.coach.feature.coachhome
 import com.example.coach.core.auth.AuthState
 import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockCoachRepository
+import com.example.coach.core.session.Account
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.InMemorySessionStore
@@ -32,6 +33,7 @@ class SwitchToLearningTest {
     private val dispatcher = StandardTestDispatcher()
     private val users = FakeUserRepository(listOf(UserRole.COACH), setOf(UserRole.COACH))
     private val effects = mutableListOf<CoachProfileContract.Effect>()
+    private val switches = mutableListOf<Account>()
     private lateinit var session: SessionManager
 
     @BeforeTest
@@ -46,6 +48,7 @@ class SwitchToLearningTest {
         val profiles = MockCoachProfileRepository()
         val viewModel = CoachProfileViewModel(profiles, MockCoachRepository(profiles), session)
         backgroundScope.launch { viewModel.effect.toList(effects) }
+        backgroundScope.launch { session.roleSwitches.toList(switches) }
         runCurrent()
         return viewModel
     }
@@ -56,8 +59,8 @@ class SwitchToLearningTest {
         runCurrent()
 
         assertEquals(listOf(UserRole.COACH, UserRole.COACHEE), users.roles)
-        val switched = assertIs<CoachProfileContract.Effect.RoleSwitched>(effects.single())
-        assertEquals(listOf(Routes.Welcome, Routes.SelfieCapture), switched.session.startStack())
+        assertEquals(UserRole.COACHEE, switches.single().role)
+        assertEquals(listOf(Routes.Welcome, Routes.SelfieCapture), session.state.value.startStack())
     }
 
     @Test
@@ -68,6 +71,7 @@ class SwitchToLearningTest {
         runCurrent()
 
         assertIs<CoachProfileContract.Effect.ShowSnackbar>(effects.single())
+        assertEquals(emptyList(), switches)
         assertEquals(UserRole.COACH, session.activeRole)
         assertFalse(viewModel.state.value.isSwitchingRole)
     }

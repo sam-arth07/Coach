@@ -20,6 +20,7 @@ import com.example.coach.core.image.createCoachImageLoader
 import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.session.AppVisibility
 import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.SessionState
 import com.example.coach.core.session.SignOutReason
 import com.example.coach.designsystem.components.CoachSnackbar
 import com.example.coach.designsystem.components.CoachSnackbarManager
@@ -100,6 +101,10 @@ fun App() {
             LifecycleStartEffect(visibility) {
                 visibility.onShown()
                 onStopOrDispose { visibility.onHidden() }
+            }
+
+            LaunchedEffect(session) {
+                session.roleSwitches.collect { navViewModel.resetTo(SessionState.Active(it).startStack()) }
             }
 
             // A session can end on any screen, by choice or because it expired.
@@ -456,9 +461,6 @@ fun App() {
                                 when (effect) {
                                     CoachProfileContract.Effect.NavigateToEdit -> {
                                         navViewModel.navigateTo(Routes.EditCoachProfile(null))
-                                    }
-                                    is CoachProfileContract.Effect.RoleSwitched -> {
-                                        navViewModel.resetTo(effect.session.startStack())
                                     }
                                     CoachProfileContract.Effect.NavigateBack -> {
                                         navViewModel.pop()

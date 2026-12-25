@@ -3,7 +3,6 @@ package com.example.coach.feature.coachhome
 import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.SessionPackage
-import com.example.coach.core.session.SessionState
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.datetime.DayOfWeek
 
@@ -48,9 +47,6 @@ interface CoachProfileContract {
     sealed interface Effect {
         data object NavigateToEdit : Effect
         data object NavigateBack : Effect
-
-        /** The same person now uses the app as a learner. */
-        data class RoleSwitched(val session: SessionState) : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info

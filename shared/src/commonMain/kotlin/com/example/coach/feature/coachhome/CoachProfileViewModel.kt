@@ -63,13 +63,14 @@ class CoachProfileViewModel(
         }
     }
 
+    // No navigation effect on success: App follows SessionManager.roleSwitches, which
+    // still arrives when another screen was opened in the meantime.
     private fun switchToLearning() {
         if (_state.value.isSwitchingRole) return
         viewModelScope.launch {
             _state.update { it.copy(isSwitchingRole = true) }
             try {
                 session.selectRole(UserRole.COACHEE)
-                _effect.emit(CoachProfileContract.Effect.RoleSwitched(session.state.value))
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("SwallowedException") e: Exception) {

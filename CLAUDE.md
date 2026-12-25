@@ -64,7 +64,7 @@ Adding a screen requires touching four places:
 
 - Repositories live as long as the process, so anything they cache for the signed-in person must go through `AccountScoped` (or follow `SessionManager.userIdAs`), or the next person to sign in will see it.
 - Anything that polls the backend must follow `AppVisibility`, as `RemoteQueriesRepository` does. Fetching a chat marks it as read, so polling while the app is hidden would mark messages nobody has seen.
-- Signing out needs no navigation from the screen: `App.kt` follows `SessionManager.signOuts`.
+- Signing out needs no navigation from the screen: `App.kt` follows `SessionManager.signOuts`. The same goes for changing role: it follows `roleSwitches`.
 - ViewModels are scoped to their back stack entry and are recreated when a screen is opened again.
 
 ### Design system
