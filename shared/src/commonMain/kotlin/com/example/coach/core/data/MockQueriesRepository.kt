@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -62,11 +63,10 @@ class MockQueriesRepository : QueriesRepository {
 
     override fun refreshInbox() = Unit
 
-    override suspend fun coachStats(): ThreadStats {
-        delay(100)
-        val threads = allThreads.value.filter { it.coacheeName != SELF_COACHEE_NAME }
-        val replied = threads.count { thread -> messagesByThread.value[thread.id].orEmpty().any { it.senderIsCoach } }
-        return ThreadStats(
+    override fun coachStats(): Flow<ThreadStats> = combine(allThreads, messagesByThread) { all, messages ->
+        val threads = all.filter { it.coacheeName != SELF_COACHEE_NAME }
+        val replied = threads.count { thread -> messages[thread.id].orEmpty().any { it.senderIsCoach } }
+        ThreadStats(
             total = threads.size,
             unread = threads.count { it.unread },
             replyRatePercent = if (threads.isEmpty()) null else replied * 100 / threads.size

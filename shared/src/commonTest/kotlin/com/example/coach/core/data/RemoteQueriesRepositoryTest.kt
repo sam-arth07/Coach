@@ -5,6 +5,7 @@ import com.example.coach.core.auth.NoOpAuthTokenProvider
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
+import com.example.coach.core.model.ThreadStats
 import com.example.coach.core.network.PagedResponse
 import com.example.coach.core.network.configureCoachClient
 import com.example.coach.core.session.AppVisibility
@@ -50,6 +51,8 @@ class RemoteQueriesRepositoryTest {
         var isDown = false
         val chatRequests = mutableListOf<String?>()
         var inboxRequests = 0
+        var statsRequests = 0
+        var areStatsDown = false
 
         fun add(text: String, senderIsCoach: Boolean = true) =
             QueryMessage("m${messages.size + 1}", "t1", senderIsCoach, text, sentAtEpochMs = 0).also {
@@ -71,18 +74,24 @@ class RemoteQueriesRepositoryTest {
     private val backend = Backend()
     private val visibility = AppVisibility().apply { onShown() }
 
-    private fun TestScope.repository(): RemoteQueriesRepository {
+    private fun TestScope.repository(
+        role: UserRole = UserRole.COACHEE,
+        auth: AuthState = AuthState.SignedIn("user-1", null)
+    ): RemoteQueriesRepository {
         val config = MockEngineConfig().apply {
             dispatcher = StandardTestDispatcher(testScheduler)
             addHandler { request ->
                 val path = request.url.encodedPath
                 // Counted before failing, so that attempts made while offline show up too.
                 if (path == "/me/threads") backend.inboxRequests++
+                if (path == "/me/threads/stats") backend.statsRequests++
                 if (path == "/threads/t1/messages" && request.method == HttpMethod.Get) {
                     backend.chatRequests += request.url.parameters["after"]
                 }
                 if (backend.isDown) error("offline")
+                if (path == "/me/threads/stats" && backend.areStatsDown) error("offline")
                 val body = when {
+                    path == "/me/threads/stats" -> Json.encodeToString(ThreadStats(1, 0, backend.messages.size))
                     path == "/me/threads" -> Json.encodeToString(backend.inbox())
                     request.method == HttpMethod.Post -> Json.encodeToString(backend.add("sent", senderIsCoach = false))
                     else -> Json.encodeToString(backend.messagesAfter(request.url.parameters["after"]))
@@ -91,8 +100,8 @@ class RemoteQueriesRepositoryTest {
             }
         }
         val session = SessionManager(
-            FakeAuthClient(AuthState.SignedIn("user-1", null)),
-            FakeUserRepository(listOf(UserRole.COACHEE), setOf(UserRole.COACHEE)),
+            FakeAuthClient(auth),
+            FakeUserRepository(listOf(role), setOf(role)),
             InMemorySessionStore(),
             backgroundScope
         )
@@ -238,5 +247,40 @@ class RemoteQueriesRepositoryTest {
         repository.refreshInbox()
         runCurrent()
         assertEquals("t1", inbox.threads().single().id)
+    }
+
+    @Test
+    fun someoneNotSignedInHasAnEmptyInbox() = runTest {
+        val inbox = repository(auth = AuthState.SignedOut).inbox(asCoach = false)
+        backgroundScope.launch { inbox.collect {} }
+        runCurrent()
+        assertEquals(emptyList(), inbox.threads())
+        assertEquals(0, backend.inboxRequests)
+    }
+
+    @Test
+    fun statsFollowTheInboxAndAreRetriedOnlyWhileTheAppIsVisible() = runTest {
+        backend.areStatsDown = true
+        val shown = mutableListOf<Int?>()
+        val repository = repository(UserRole.COACH)
+        backgroundScope.launch { repository.coachStats().collect { shown += it.replyRatePercent } }
+        runCurrent()
+        assertEquals(1, backend.statsRequests)
+
+        visibility.onHidden()
+        wait(60_000)
+        assertEquals(1, backend.statsRequests)
+
+        backend.areStatsDown = false
+        visibility.onShown()
+        runCurrent()
+        assertEquals(listOf<Int?>(0), shown)
+
+        val requests = backend.statsRequests
+        wait(30_000)
+        assertEquals(requests, backend.statsRequests)
+        backend.add("new", senderIsCoach = false)
+        wait(10_000)
+        assertEquals(listOf<Int?>(0, 1), shown)
     }
 }

@@ -14,7 +14,8 @@ import kotlinx.coroutines.flow.StateFlow
  */
 interface QueriesRepository {
     /**
-     * Live inbox for one perspective, newest conversation first. In the mock there is a single
+     * Live inbox for one perspective, newest conversation first. Empty for
+     * someone who isn't signed in in that role. In the mock there is a single
      * pretend signed-in user on each side, so [asCoach] just picks which
      * seeded subset is visible.
      */
@@ -23,8 +24,12 @@ interface QueriesRepository {
     /** Asks for the inboxes again now, for a "Retry" button. */
     fun refreshInbox()
 
-    /** Counts every conversation, while [inbox] holds only the newest ones. */
-    suspend fun coachStats(): ThreadStats
+    /**
+     * The coach's numbers, again each time their inbox changes. They count every
+     * conversation, while [inbox] holds only the newest ones. Emits nothing until
+     * the numbers have loaded.
+     */
+    fun coachStats(): Flow<ThreadStats>
 
     /**
      * The conversation, oldest first, and again each time a message is added

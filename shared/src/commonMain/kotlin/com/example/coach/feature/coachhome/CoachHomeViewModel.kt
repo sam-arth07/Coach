@@ -4,24 +4,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.QueriesRepository
-import com.example.coach.core.model.Inbox
 import com.example.coach.core.session.AccountDataException
 import com.example.coach.designsystem.components.CoachSnackbarType
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-private const val STATS_RETRY_MS = 10_000L
 
 /**
  * ViewModel for the Coach Home Screen implementing MVI.
@@ -39,7 +31,9 @@ class CoachHomeViewModel(
 
     init {
         loadProfile()
-        viewModelScope.launch { followStats() }
+        viewModelScope.launch {
+            queriesRepository.coachStats().collect { stats -> _state.update { it.copy(stats = stats) } }
+        }
         // Nudge the coach toward completion on every visit to this screen.
         // A fresh ViewModel is created per navigation entry, so this fires on
         // each return to home. Wait for a subscriber before emitting —
@@ -70,18 +64,6 @@ class CoachHomeViewModel(
             profileRepository.profile.collect { profile ->
                 _state.update { it.copy(profile = profile, isLoading = false) }
             }
-        }
-    }
-
-    /** The numbers can only change when the inbox does, so they are fetched again then. */
-    private suspend fun followStats() {
-        queriesRepository.inbox(asCoach = true).filterIsInstance<Inbox.Loaded>().collectLatest {
-            flow { emit(queriesRepository.coachStats()) }
-                .retryWhen { _, _ ->
-                    delay(STATS_RETRY_MS)
-                    true
-                }
-                .collect { stats -> _state.update { it.copy(stats = stats) } }
         }
     }
 

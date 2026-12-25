@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -61,7 +62,7 @@ class RemoteQueriesRepository(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun pollingInbox(asCoach: Boolean): StateFlow<Inbox> =
         session.userIdAs(if (asCoach) UserRole.COACH else UserRole.COACHEE)
-            .flatMapLatest { userId -> if (userId == null) flowOf(Inbox.Loading) else pollInbox(asCoach) }
+            .flatMapLatest { userId -> if (userId == null) flowOf(Inbox.Loaded(emptyList())) else pollInbox(asCoach) }
             .stateIn(
                 scope,
                 SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000, replayExpirationMillis = 0),
@@ -97,7 +98,23 @@ class RemoteQueriesRepository(
 
     override fun refreshInbox() = inboxChanges.update { it + 1 }
 
-    override suspend fun coachStats(): ThreadStats = client.get("/me/threads/stats").bodyOrThrow()
+    override fun coachStats(): Flow<ThreadStats> = channelFlow {
+        val loadedInbox = coachInbox.filterIsInstance<Inbox.Loaded>()
+        combine(visibility.isVisible, loadedInbox) { isVisible, _ -> isVisible }.collectLatest { isVisible ->
+            var isStale = true
+            while (isVisible && isStale) {
+                try {
+                    send(client.get("/me/threads/stats").bodyOrThrow<ThreadStats>())
+                    isStale = false
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (@Suppress("SwallowedException") e: Exception) {
+                    // The last numbers stay on screen until this works.
+                    delay(INBOX_POLL_MS)
+                }
+            }
+        }
+    }
 
     override fun messages(threadId: String): Flow<List<QueryMessage>> = channelFlow {
         var known: List<QueryMessage>? = null
