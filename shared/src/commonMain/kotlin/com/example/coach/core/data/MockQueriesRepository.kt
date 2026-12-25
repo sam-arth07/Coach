@@ -1,13 +1,16 @@
 package com.example.coach.core.data
 
+import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
+import com.example.coach.core.model.ThreadStats
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -47,16 +50,28 @@ class MockQueriesRepository : QueriesRepository {
         )
     )
 
-    private val coacheeThreads = MutableStateFlow(emptyList<QueryThread>())
-    private val coachThreads = MutableStateFlow(emptyList<QueryThread>())
+    private val coacheeInbox = MutableStateFlow<Inbox>(Inbox.Loading)
+    private val coachInbox = MutableStateFlow<Inbox>(Inbox.Loading)
     private var nextId = 100
 
     init {
         refreshViews()
     }
 
-    override fun threads(asCoach: Boolean): StateFlow<List<QueryThread>> =
-        if (asCoach) coachThreads.asStateFlow() else coacheeThreads.asStateFlow()
+    override fun inbox(asCoach: Boolean): StateFlow<Inbox> =
+        if (asCoach) coachInbox.asStateFlow() else coacheeInbox.asStateFlow()
+
+    override fun refreshInbox() = Unit
+
+    override fun coachStats(): Flow<ThreadStats> = combine(allThreads, messagesByThread) { all, messages ->
+        val threads = all.filter { it.coacheeName != SELF_COACHEE_NAME }
+        val replied = threads.count { thread -> messages[thread.id].orEmpty().any { it.senderIsCoach } }
+        ThreadStats(
+            total = threads.size,
+            unread = threads.count { it.unread },
+            replyRatePercent = if (threads.isEmpty()) null else replied * 100 / threads.size
+        )
+    }
 
     override fun messages(threadId: String): Flow<List<QueryMessage>> = flow {
         delay(300)
@@ -70,11 +85,6 @@ class MockQueriesRepository : QueriesRepository {
 
     private fun addMessage(message: QueryMessage) = messagesByThread.update {
         it + (message.threadId to it[message.threadId].orEmpty() + message)
-    }
-
-    override suspend fun hasCoachReplied(threadId: String): Boolean {
-        delay(100)
-        return messagesByThread.value[threadId].orEmpty().any { it.senderIsCoach }
     }
 
     override suspend fun sendMessage(threadId: String, text: String, senderIsCoach: Boolean): QueryMessage {
@@ -140,8 +150,8 @@ class MockQueriesRepository : QueriesRepository {
 
     private fun refreshViews() {
         val all = allThreads.value.sortedByDescending { it.lastMessageAtEpochMs }
-        coacheeThreads.value = all.filter { it.coacheeName == SELF_COACHEE_NAME }
-        coachThreads.value = all.filter { it.coacheeName != SELF_COACHEE_NAME }
+        coacheeInbox.value = Inbox.Loaded(all.filter { it.coacheeName == SELF_COACHEE_NAME })
+        coachInbox.value = Inbox.Loaded(all.filter { it.coacheeName != SELF_COACHEE_NAME })
     }
 
     companion object {

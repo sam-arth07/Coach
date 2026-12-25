@@ -20,17 +20,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Award
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Circle
+import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.CircleCheck
+import com.composables.icons.lucide.CirclePause
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Wrench
 import com.example.coach.BuildInfo
 import com.example.coach.core.model.ChecklistItem
 import com.example.coach.core.model.CoachProfile
+import com.example.coach.core.model.ListingStatus
+import com.example.coach.core.model.ProfileSection
+import com.example.coach.core.model.ThreadStats
 import com.example.coach.core.model.VerificationStatus
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
@@ -77,9 +84,12 @@ fun CoachHomeScreen(
                 onGalleryClick = { onIntent(CoachHomeContract.Intent.OnGalleryClicked) }
             )
 
-            if (profile.isComplete) {
-                ProfileCompleteBadge()
-            } else {
+            ListingCard(
+                profile = profile,
+                onSectionClick = { onIntent(CoachHomeContract.Intent.OnChecklistItemClicked(it)) }
+            )
+
+            if (!profile.isComplete) {
                 CompletionCard(profile = profile, onIntent = onIntent)
             }
 
@@ -93,9 +103,7 @@ fun CoachHomeScreen(
             )
 
             StatsRow(
-                requestCount = state.requestCount,
-                unreadCount = state.unreadCount,
-                replyRatePercent = state.replyRatePercent,
+                stats = state.stats,
                 onRequestsClick = { onIntent(CoachHomeContract.Intent.OnQueriesClicked) }
             )
 
@@ -213,7 +221,11 @@ private fun AvailabilityRow(
                     color = CoachTheme.colors.textPrimary
                 )
                 Text(
-                    text = if (accepting) "You're open for requests" else "You're hidden from new requests",
+                    text = if (accepting) {
+                        "Turn off to pause new requests"
+                    } else {
+                        "Turn on to receive new requests"
+                    },
                     style = CoachTheme.typography.bodyMedium,
                     color = CoachTheme.colors.textSecondary
                 )
@@ -314,27 +326,73 @@ private fun ChecklistRow(
     }
 }
 
+/** Whether coachees can find this coach right now, and if not, what to do about it. */
 @Composable
-private fun ProfileCompleteBadge() {
+private fun ListingCard(
+    profile: CoachProfile,
+    onSectionClick: (ProfileSection) -> Unit
+) {
+    val missing = profile.missingForListing
+    val icon: ImageVector
+    val tint: Color
+    val title: String
+    val message: String
+    when (profile.listingStatus) {
+        ListingStatus.LISTED -> {
+            icon = Lucide.CircleCheck
+            tint = CoachTheme.colors.feedbackSuccess
+            title = "You're listed"
+            message = "Coachees can find you in lists and search."
+        }
+        ListingStatus.PAUSED -> {
+            icon = Lucide.CirclePause
+            tint = CoachTheme.colors.textSecondary
+            title = "You're paused"
+            message = "You're not in lists or search. Your existing conversations carry on."
+        }
+        ListingStatus.INCOMPLETE -> {
+            icon = Lucide.CircleAlert
+            tint = CoachTheme.colors.feedbackWarning
+            title = "You're not listed yet"
+            message = "Coachees can't find you until you add " +
+                missing.joinToString(" and ") { it.listingLabel() } + "."
+        }
+    }
     CoachCard(modifier = Modifier.fillMaxWidth(), variant = CoachCardVariant.Filled) {
         Row(
-            modifier = Modifier.padding(CoachTheme.spacing.medium),
+            modifier = Modifier
+                .fillMaxWidth()
+                .let { m -> missing.firstOrNull()?.let { m.clickable { onSectionClick(it) } } ?: m }
+                .padding(CoachTheme.spacing.medium),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Lucide.CircleCheck,
+                imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
-                tint = CoachTheme.colors.feedbackSuccess
+                tint = tint
             )
             Spacer(Modifier.width(CoachTheme.spacing.medium))
-            Text(
-                text = "Profile complete — you're visible to coachees",
-                style = CoachTheme.typography.bodyMedium,
-                color = CoachTheme.colors.textPrimary
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = CoachTheme.typography.titleMedium,
+                    color = CoachTheme.colors.textPrimary
+                )
+                Text(
+                    text = message,
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary
+                )
+            }
         }
     }
+}
+
+private fun ProfileSection.listingLabel(): String = when (this) {
+    ProfileSection.PRICING -> "your price per session"
+    ProfileSection.DELIVERY_MODE -> "how you deliver sessions"
+    else -> name.lowercase()
 }
 
 /** Informational nudge shown only while the coach has no certifications on file. */
@@ -394,16 +452,10 @@ private fun UpcomingSessionsCard() {
     }
 }
 
-/**
- * Live inbox numbers plus the coach's coarse reply rate — all three cards
- * open the Queries screen. Reply rate is computed once per screen load (not
- * a live ticker), so it renders "—" until the ViewModel's batch scan lands.
- */
+/** The coach's conversations in numbers, "—" for one not known yet. Each opens the Queries screen. */
 @Composable
 private fun StatsRow(
-    requestCount: Int,
-    unreadCount: Int,
-    replyRatePercent: Int?,
+    stats: ThreadStats?,
     onRequestsClick: () -> Unit
 ) {
     Column {
@@ -416,19 +468,19 @@ private fun StatsRow(
         Row(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
             StatCard(
                 label = "Total requests",
-                value = requestCount.toString(),
+                value = stats?.total?.toString() ?: "—",
                 modifier = Modifier.weight(1f),
                 onClick = onRequestsClick
             )
             StatCard(
                 label = "Unread",
-                value = unreadCount.toString(),
+                value = stats?.unread?.toString() ?: "—",
                 modifier = Modifier.weight(1f),
                 onClick = onRequestsClick
             )
             StatCard(
                 label = "Reply rate",
-                value = replyRatePercent?.let { "$it%" } ?: "—",
+                value = stats?.replyRatePercent?.let { "$it%" } ?: "—",
                 modifier = Modifier.weight(1f),
                 onClick = onRequestsClick
             )

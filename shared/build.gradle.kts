@@ -63,6 +63,7 @@ kotlin {
             implementation(libs.koin.annotations)
 
             implementation(libs.jetbrains.navigation3.ui)
+            implementation(libs.jetbrains.navigationevent.compose)
             implementation(libs.jetbrains.lifecycle.viewmodelNavigation3)
             implementation(libs.kotlinx.serialization.json)
 

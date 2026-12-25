@@ -55,4 +55,14 @@ class CoachProfileTest {
         assertEquals(90, withoutPackages.completionPercent) // 9/10 truncated
         assertFalse(withoutPackages.isComplete)
     }
+
+    @Test
+    fun listingNeedsAPriceAndADeliveryModeAndFollowsTheAvailabilitySwitch() {
+        assertEquals(listOf(ProfileSection.PRICING, ProfileSection.DELIVERY_MODE), CoachProfile().missingForListing)
+        assertEquals(ListingStatus.INCOMPLETE, completeProfile.copy(deliveryMode = null).listingStatus)
+
+        val almostEmpty = CoachProfile(pricePerSession = 500, deliveryMode = DeliveryMode.REMOTE)
+        assertEquals(ListingStatus.PAUSED, almostEmpty.listingStatus)
+        assertEquals(ListingStatus.LISTED, almostEmpty.copy(availabilitySet = true).listingStatus)
+    }
 }

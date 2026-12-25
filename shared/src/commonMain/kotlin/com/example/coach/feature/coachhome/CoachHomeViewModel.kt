@@ -31,23 +31,8 @@ class CoachHomeViewModel(
 
     init {
         loadProfile()
-        // Live inbox numbers for the stats row.
         viewModelScope.launch {
-            queriesRepository.threads(asCoach = true).collect { threads ->
-                _state.update {
-                    it.copy(
-                        requestCount = threads.size,
-                        unreadCount = threads.count { t -> t.unread }
-                    )
-                }
-            }
-        }
-        // Reply rate — a coarse, computed-on-load stat (PRD explicitly rules
-        // out a live time-to-reply ticker). Computed once per screen visit
-        // rather than inside the live threads subscription above, since that
-        // would re-scan every thread's message history on each inbox change.
-        viewModelScope.launch {
-            loadReplyRate()
+            queriesRepository.coachStats().collect { stats -> _state.update { it.copy(stats = stats) } }
         }
         // Nudge the coach toward completion on every visit to this screen.
         // A fresh ViewModel is created per navigation entry, so this fires on
@@ -80,25 +65,6 @@ class CoachHomeViewModel(
                 _state.update { it.copy(profile = profile, isLoading = false) }
             }
         }
-    }
-
-    /**
-     * % of the coach's threads that have at least one coach-sent message.
-     * [QueryThread] carries no "has the coach replied" flag, so each thread's
-     * messages are checked individually — a one-time batch scan, not a
-     * subscription, per the PRD's "coarse rate, not a live ticker" stance.
-     */
-    private suspend fun loadReplyRate() {
-        val threads = queriesRepository.threads(asCoach = true).value
-        if (threads.isEmpty()) {
-            _state.update { it.copy(replyRatePercent = null) }
-            return
-        }
-        val repliedCount = runCatching {
-            threads.count { thread -> queriesRepository.hasCoachReplied(thread.id) }
-        }.getOrNull() ?: return // leave the last known rate rather than show a wrong 0%
-        val percent = repliedCount * 100 / threads.size
-        _state.update { it.copy(replyRatePercent = percent) }
     }
 
     fun handleIntent(intent: CoachHomeContract.Intent) {

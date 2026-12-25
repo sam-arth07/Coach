@@ -51,8 +51,8 @@ class CoacheeHomeViewModel(
             }
         }
         viewModelScope.launch {
-            queriesRepository.threads(asCoach = false).collect { threads ->
-                _state.update { it.copy(unreadQueries = threads.any { t -> t.unread }) }
+            queriesRepository.inbox(asCoach = false).collect { inbox ->
+                _state.update { it.copy(unreadQueries = inbox.hasUnread) }
             }
         }
         // Live identity for the header: real name + onboarding selfie.

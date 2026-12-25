@@ -99,9 +99,18 @@ class EditCoachProfileViewModel(
                 save()
             }
             EditCoachProfileContract.Intent.OnBackClicked -> {
-                viewModelScope.launch {
-                    _effect.emit(EditCoachProfileContract.Effect.NavigateBack)
+                if (_state.value.hasUnsavedChanges) {
+                    _state.update { it.copy(isConfirmingDiscard = true) }
+                } else {
+                    navigateBack()
                 }
+            }
+            EditCoachProfileContract.Intent.OnDiscardConfirmed -> {
+                _state.update { it.copy(isConfirmingDiscard = false) }
+                navigateBack()
+            }
+            EditCoachProfileContract.Intent.OnDiscardDismissed -> {
+                _state.update { it.copy(isConfirmingDiscard = false) }
             }
             // Package draft intents
             is EditCoachProfileContract.Intent.OnNewPackageNameChanged -> {
@@ -170,6 +179,10 @@ class EditCoachProfileViewModel(
                 }
             }
         }
+    }
+
+    private fun navigateBack() {
+        viewModelScope.launch { _effect.emit(EditCoachProfileContract.Effect.NavigateBack) }
     }
 
     private fun addPackage() {
@@ -326,6 +339,7 @@ class EditCoachProfileViewModel(
                     certifications = profile.certifications
                 )
             }
+            _state.update { it.copy(saved = it) }
         }
     }
 

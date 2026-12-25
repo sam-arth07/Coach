@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.ReviewRepository
+import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
 import com.example.coach.core.session.SessionManager
@@ -59,6 +60,7 @@ class QueriesViewModel(
     fun handleIntent(intent: QueriesContract.Intent) {
         when (intent) {
             QueriesContract.Intent.Load -> load()
+            QueriesContract.Intent.OnRetryClicked -> queriesRepository.refreshInbox()
             is QueriesContract.Intent.OnThreadClicked -> openThread(intent.thread)
             QueriesContract.Intent.OnChatDismissed -> closeChat()
             is QueriesContract.Intent.OnDraftChanged -> _state.update {
@@ -89,10 +91,16 @@ class QueriesViewModel(
     private fun load() {
         loadJob?.cancel()
         val isCoachView = session.activeRole == UserRole.COACH
-        _state.update { it.copy(isCoachView = isCoachView, isLoading = true) }
+        _state.update { it.copy(isCoachView = isCoachView) }
         loadJob = viewModelScope.launch {
-            queriesRepository.threads(isCoachView).collect { threads ->
-                _state.update { it.copy(threads = threads, isLoading = false) }
+            queriesRepository.inbox(isCoachView).collect { inbox ->
+                _state.update {
+                    it.copy(
+                        threads = (inbox as? Inbox.Loaded)?.threads.orEmpty(),
+                        isLoading = inbox == Inbox.Loading,
+                        error = (inbox as? Inbox.Failed)?.message
+                    )
+                }
             }
         }
     }

@@ -1,7 +1,9 @@
 package com.example.coach.core.data
 
+import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
+import com.example.coach.core.model.ThreadStats
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -12,11 +14,22 @@ import kotlinx.coroutines.flow.StateFlow
  */
 interface QueriesRepository {
     /**
-     * Live thread list for one perspective. In the mock there is a single
+     * Live inbox for one perspective, newest conversation first. Empty for
+     * someone who isn't signed in in that role. In the mock there is a single
      * pretend signed-in user on each side, so [asCoach] just picks which
      * seeded subset is visible.
      */
-    fun threads(asCoach: Boolean): StateFlow<List<QueryThread>>
+    fun inbox(asCoach: Boolean): StateFlow<Inbox>
+
+    /** Asks for the inboxes again now, for a "Retry" button. */
+    fun refreshInbox()
+
+    /**
+     * The coach's numbers, again each time their inbox changes. They count every
+     * conversation, while [inbox] holds only the newest ones. Emits nothing until
+     * the numbers have loaded.
+     */
+    fun coachStats(): Flow<ThreadStats>
 
     /**
      * The conversation, oldest first, and again each time a message is added
@@ -28,13 +41,6 @@ interface QueriesRepository {
      */
     fun messages(threadId: String): Flow<List<QueryMessage>>
 
-    /**
-     * Read-only: unlike [messages] (which clears the thread's unread
-     * marker as a side effect of "opening" it), this does not mutate state.
-     * For scans that only need to check reply status without simulating the
-     * coach actually opening every thread — e.g. a reply-rate stat.
-     */
-    suspend fun hasCoachReplied(threadId: String): Boolean
     suspend fun sendMessage(threadId: String, text: String, senderIsCoach: Boolean): QueryMessage
 
     /**

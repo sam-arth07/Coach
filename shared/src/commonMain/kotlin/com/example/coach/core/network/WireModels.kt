@@ -47,9 +47,6 @@ data class CreateThreadRequestBody(
 data class SendMessageRequestBody(val text: String)
 
 @Serializable
-data class HasReplyResponse(val hasReply: Boolean)
-
-@Serializable
 data class PresignRequestBody(val contentType: String)
 
 @Serializable
