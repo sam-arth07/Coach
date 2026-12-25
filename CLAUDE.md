@@ -61,6 +61,7 @@ Adding a screen requires touching four places:
 `core/session/SessionManager.kt` is the single owner of who is signed in, in which role, and whether onboarding is done. It restores the session at launch, and `navigation/SessionRoutes.kt` maps its state to the back stack the app opens with. Don't add another place that stores the role or decides the start screen.
 
 - Repositories live as long as the process, so anything they cache for the signed-in person must go through `AccountScoped` (or follow `SessionManager.userIdAs`), or the next person to sign in will see it.
+- Anything that polls the backend must follow `AppVisibility`, as `RemoteQueriesRepository` does. Fetching a chat marks it as read, so polling while the app is hidden would mark messages nobody has seen.
 - Signing out needs no navigation from the screen: `App.kt` follows `SessionManager.signOuts`.
 - ViewModels are scoped to their back stack entry and are recreated when a screen is opened again.
 

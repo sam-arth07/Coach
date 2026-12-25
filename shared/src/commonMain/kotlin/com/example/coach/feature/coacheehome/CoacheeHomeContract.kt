@@ -35,7 +35,7 @@ interface CoacheeHomeContract {
         // Promo banner
         val promoBannerDismissed: Boolean = false,
         // Queries red-dot indicator
-        val unreadQueries: Boolean = true
+        val unreadQueries: Boolean = false
     )
 
     sealed interface Intent {

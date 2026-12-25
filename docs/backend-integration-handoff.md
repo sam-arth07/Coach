@@ -194,7 +194,7 @@ stored as-sent, never coerced.
 | Client call | Method + path | Notes |
 |---|---|---|
 | `threads(asCoach)` | `GET /me/threads?as=coach\|coachee` | paginated; caller must hold that role |
-| `getMessages(threadId)` | `GET /threads/{id}/messages` | **side effect**: marks read for caller's side only |
+| `messages(threadId)` | `GET /threads/{id}/messages?after=<message id>` | polled while the chat is open and the app is on screen; `after` returns only later messages. **side effect**: marks read for caller's side only |
 | `hasCoachReplied(threadId)` | `GET /threads/{id}/has-reply` | read-only, no side effect — returns `{"hasReply": bool}` |
 | `sendMessage(threadId, text, senderIsCoach)` | `POST /threads/{id}/messages` | body is just `{"text"}` — **`senderIsCoach` is ignored if sent; it's derived server-side** from which side of the thread the caller's session actually is. Don't rely on client-side `senderIsCoach` for anything the server returns. |
 | `createThread(coachId, coachName, coacheeName, firstMessage)` | `POST /threads` | idempotent per (coachId, caller) — repeat calls return the existing thread (200), first call returns 201. Requires COACHEE role. |

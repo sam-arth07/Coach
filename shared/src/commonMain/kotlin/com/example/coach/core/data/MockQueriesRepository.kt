@@ -4,9 +4,15 @@ import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 /**
  * In-memory threads/messages. There is no real auth, so perspective is
@@ -18,16 +24,18 @@ class MockQueriesRepository : QueriesRepository {
 
     private val now = Clock.System.now().toEpochMilliseconds()
 
-    private val messagesByThread = mutableMapOf(
-        "t1" to mutableListOf(
-            QueryMessage("m1", "t1", senderIsCoach = false, text = "Hi! I want to start guitar from scratch. Do you take complete beginners?", sentAtEpochMs = now - 86_400_000L * 2),
-            QueryMessage("m2", "t1", senderIsCoach = true, text = "Absolutely — most of my students start from zero. First session is a free trial.", sentAtEpochMs = now - 86_400_000L * 2 + 3_600_000L)
-        ),
-        "t2" to mutableListOf(
-            QueryMessage("m3", "t2", senderIsCoach = false, text = "Is your yoga batch suitable for someone with lower-back issues?", sentAtEpochMs = now - 3_600_000L * 5)
-        ),
-        "t3" to mutableListOf(
-            QueryMessage("m4", "t3", senderIsCoach = false, text = "I am interested in your services. Can you please share more details about it?", sentAtEpochMs = now - 3_600_000L * 2)
+    private val messagesByThread = MutableStateFlow(
+        mapOf(
+            "t1" to listOf(
+                QueryMessage("m1", "t1", senderIsCoach = false, text = "Hi! I want to start guitar from scratch. Do you take complete beginners?", sentAtEpochMs = now - 86_400_000L * 2),
+                QueryMessage("m2", "t1", senderIsCoach = true, text = "Absolutely — most of my students start from zero. First session is a free trial.", sentAtEpochMs = now - 86_400_000L * 2 + 3_600_000L)
+            ),
+            "t2" to listOf(
+                QueryMessage("m3", "t2", senderIsCoach = false, text = "Is your yoga batch suitable for someone with lower-back issues?", sentAtEpochMs = now - 3_600_000L * 5)
+            ),
+            "t3" to listOf(
+                QueryMessage("m4", "t3", senderIsCoach = false, text = "I am interested in your services. Can you please share more details about it?", sentAtEpochMs = now - 3_600_000L * 2)
+            )
         )
     )
 
@@ -50,19 +58,23 @@ class MockQueriesRepository : QueriesRepository {
     override fun threads(asCoach: Boolean): StateFlow<List<QueryThread>> =
         if (asCoach) coachThreads.asStateFlow() else coacheeThreads.asStateFlow()
 
-    override suspend fun getMessages(threadId: String): List<QueryMessage> {
+    override fun messages(threadId: String): Flow<List<QueryMessage>> = flow {
         delay(300)
         // Opening a thread clears its unread marker.
         allThreads.value = allThreads.value.map {
             if (it.id == threadId) it.copy(unread = false) else it
         }
         refreshViews()
-        return messagesByThread[threadId].orEmpty().toList()
+        emitAll(messagesByThread.map { it[threadId].orEmpty() }.distinctUntilChanged())
+    }
+
+    private fun addMessage(message: QueryMessage) = messagesByThread.update {
+        it + (message.threadId to it[message.threadId].orEmpty() + message)
     }
 
     override suspend fun hasCoachReplied(threadId: String): Boolean {
         delay(100)
-        return messagesByThread[threadId].orEmpty().any { it.senderIsCoach }
+        return messagesByThread.value[threadId].orEmpty().any { it.senderIsCoach }
     }
 
     override suspend fun sendMessage(threadId: String, text: String, senderIsCoach: Boolean): QueryMessage {
@@ -74,7 +86,7 @@ class MockQueriesRepository : QueriesRepository {
             text = text,
             sentAtEpochMs = Clock.System.now().toEpochMilliseconds()
         )
-        messagesByThread.getOrPut(threadId) { mutableListOf() }.add(message)
+        addMessage(message)
         allThreads.value = allThreads.value.map {
             if (it.id == threadId) {
                 it.copy(lastMessagePreview = text, lastMessageAtEpochMs = message.sentAtEpochMs)
@@ -101,7 +113,7 @@ class MockQueriesRepository : QueriesRepository {
             it.coachId == coachId && it.coacheeName == coacheeName
         }
         if (existing != null) {
-            messagesByThread.getOrPut(existing.id) { mutableListOf() }.add(
+            addMessage(
                 QueryMessage("m${nextId++}", existing.id, senderIsCoach = false, text = firstMessage, sentAtEpochMs = createdAt)
             )
             val updated = existing.copy(lastMessagePreview = firstMessage, lastMessageAtEpochMs = createdAt)
@@ -118,7 +130,7 @@ class MockQueriesRepository : QueriesRepository {
             lastMessagePreview = firstMessage,
             lastMessageAtEpochMs = createdAt
         )
-        messagesByThread[thread.id] = mutableListOf(
+        addMessage(
             QueryMessage("m${nextId++}", thread.id, senderIsCoach = false, text = firstMessage, sentAtEpochMs = createdAt)
         )
         allThreads.value = listOf(thread) + allThreads.value

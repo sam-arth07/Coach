@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -17,6 +18,7 @@ import androidx.navigation3.ui.NavDisplay
 import coil3.compose.setSingletonImageLoaderFactory
 import com.example.coach.core.image.createCoachImageLoader
 import com.example.coach.core.model.ProfileSection
+import com.example.coach.core.session.AppVisibility
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.SignOutReason
 import com.example.coach.designsystem.components.CoachSnackbar
@@ -84,6 +86,8 @@ import org.koin.dsl.koinConfiguration
 
 @Composable
 fun App() {
+    // Starts Koin once per process. When Android recreates the activity, this
+    // attaches to the running instance, so singletons and kept ViewModels still match.
     KoinApplication(
         configuration = koinConfiguration(declaration = { modules(appModule) }),
         content = {
@@ -91,6 +95,12 @@ fun App() {
             val session: SessionManager = koinInject()
             val mediaClient: HttpClient = koinInject(named("media"))
             setSingletonImageLoaderFactory { context -> createCoachImageLoader(context, mediaClient) }
+
+            val visibility: AppVisibility = koinInject()
+            LifecycleStartEffect(visibility) {
+                visibility.onShown()
+                onStopOrDispose { visibility.onHidden() }
+            }
 
             // A session can end on any screen, by choice or because it expired.
             LaunchedEffect(session) {

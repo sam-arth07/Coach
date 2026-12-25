@@ -29,7 +29,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -171,28 +174,7 @@ fun QueriesScreen(
                             modifier = Modifier.align(Alignment.Center)
                         )
                     } else {
-                        val listState = rememberLazyListState()
-                        LaunchedEffect(state.messages.size) {
-                            if (state.messages.isNotEmpty()) {
-                                listState.animateScrollToItem(state.messages.lastIndex)
-                            }
-                        }
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                horizontal = CoachTheme.spacing.medium,
-                                vertical = CoachTheme.spacing.small
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
-                        ) {
-                            items(state.messages, key = { it.id }) { message ->
-                                MessageBubble(
-                                    message = message,
-                                    isOwnMessage = message.senderIsCoach == state.isCoachView
-                                )
-                            }
-                        }
+                        ChatMessages(messages = state.messages, isCoachView = state.isCoachView)
                     }
                 }
 
@@ -393,6 +375,47 @@ private fun ThreadCard(
                 text = formatTimestamp(thread.lastMessageAtEpochMs, nowMs),
                 style = CoachTheme.typography.labelSmall,
                 color = CoachTheme.colors.textSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChatMessages(
+    messages: List<QueryMessage>,
+    isCoachView: Boolean
+) {
+    val listState = rememberLazyListState()
+    var shownCount by remember { mutableIntStateOf(0) }
+
+    // Follow the conversation, but don't pull someone who scrolled up to read
+    // older messages back down when a reply comes in.
+    LaunchedEffect(messages.size) {
+        val lastMessage = messages.lastOrNull() ?: return@LaunchedEffect
+        // The list keeps its place when messages are added, which moves the
+        // previous end up by as many items.
+        val wasAtEnd = listState.firstVisibleItemIndex <= messages.size - shownCount
+        val isOwnMessage = lastMessage.senderIsCoach == isCoachView
+        if (wasAtEnd || isOwnMessage) listState.animateScrollToItem(0)
+        shownCount = messages.size
+    }
+
+    // Laid out from the bottom, so the newest message (item 0) stays in view
+    // when the keyboard makes the list shorter.
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        reverseLayout = true,
+        contentPadding = PaddingValues(
+            horizontal = CoachTheme.spacing.medium,
+            vertical = CoachTheme.spacing.small
+        ),
+        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+    ) {
+        items(messages.asReversed(), key = { it.id }) { message ->
+            MessageBubble(
+                message = message,
+                isOwnMessage = message.senderIsCoach == isCoachView
             )
         }
     }
