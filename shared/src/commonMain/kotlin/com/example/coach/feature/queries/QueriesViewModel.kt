@@ -71,13 +71,11 @@ class QueriesViewModel(
     fun handleIntent(intent: QueriesContract.Intent) {
         when (intent) {
             is QueriesContract.Intent.Load -> load(intent)
+            is QueriesContract.Intent.OnChatRequested -> requestChat(intent.threadId)
             QueriesContract.Intent.OnRetryClicked -> queriesRepository.refreshInbox()
             is QueriesContract.Intent.OnThreadClicked -> openThread(intent.thread)
             QueriesContract.Intent.OnChatDismissed -> closeChat()
-            is QueriesContract.Intent.OnDraftChanged -> {
-                if (intent.text.isBlank()) requestIds.forget()
-                _state.update { it.copy(draftMessage = intent.text) }
-            }
+            is QueriesContract.Intent.OnDraftChanged -> changeDraft(intent.text)
             QueriesContract.Intent.OnSendClicked -> sendMessage()
             QueriesContract.Intent.OnRateNowClicked -> openRating()
             is QueriesContract.Intent.OnRatingChanged -> _state.update {
@@ -123,6 +121,18 @@ class QueriesViewModel(
                 openRequested()
             }
         }
+    }
+
+    private fun changeDraft(text: String) {
+        if (text.isBlank()) requestIds.forget()
+        _state.update { it.copy(draftMessage = text) }
+    }
+
+    private fun requestChat(threadId: String) {
+        if (_state.value.selectedThread?.id == threadId) return
+        requested = QueriesContract.Intent.Load(threadId)
+        queriesRepository.refreshInbox()
+        openRequested()
     }
 
     private fun openRequested() {

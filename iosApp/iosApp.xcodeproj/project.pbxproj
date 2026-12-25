@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		4C1E9A2F7B3D4E5F60718293 /* ClerkKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4C1E9A2F7B3D4E5F60718292 /* ClerkKit */; };
+		5D2F0B308C4E5F6071829304 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 5D2F0B308C4E5F6071829303 /* FirebaseMessaging */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -19,6 +20,13 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+			);
+			target = AA28F1515C3C348177204511 /* iosApp */;
+		};
+		5D2F0B308C4E5F6071829301 /* Exceptions for "ios" folder in "iosApp" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Push.entitlements,
 			);
 			target = AA28F1515C3C348177204511 /* iosApp */;
 		};
@@ -38,6 +46,15 @@
 			path = Configuration;
 			sourceTree = "<group>";
 		};
+		5D2F0B308C4E5F6071829300 /* ios */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5D2F0B308C4E5F6071829301 /* Exceptions for "ios" folder in "iosApp" target */,
+			);
+			name = ios;
+			path = ../push/ios;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -46,6 +63,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4C1E9A2F7B3D4E5F60718293 /* ClerkKit in Frameworks */,
+				5D2F0B308C4E5F6071829304 /* FirebaseMessaging in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -57,6 +75,7 @@
 			children = (
 				6983EB90E5E99B1722A7286D /* Configuration */,
 				B6A3F01535FBEBF2691FB070 /* iosApp */,
+				5D2F0B308C4E5F6071829300 /* ios */,
 				9DFB1A428EF86F580B395339 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -87,10 +106,12 @@
 			);
 			fileSystemSynchronizedGroups = (
 				B6A3F01535FBEBF2691FB070 /* iosApp */,
+				5D2F0B308C4E5F6071829300 /* ios */,
 			);
 			name = iosApp;
 			packageProductDependencies = (
 				4C1E9A2F7B3D4E5F60718292 /* ClerkKit */,
+				5D2F0B308C4E5F6071829303 /* FirebaseMessaging */,
 			);
 			productName = iosApp;
 			productReference = D09A7B2DA67D0E475BE091FC /* Coach.app */;
@@ -122,6 +143,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				4C1E9A2F7B3D4E5F60718291 /* XCRemoteSwiftPackageReference "clerk-ios" */,
+				5D2F0B308C4E5F6071829302 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 9DFB1A428EF86F580B395339 /* Products */;
@@ -321,6 +343,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -348,6 +374,10 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
 				);
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -387,6 +417,14 @@
 				minimumVersion = 1.8.2;
 			};
 		};
+		5D2F0B308C4E5F6071829302 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.1.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -394,6 +432,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 4C1E9A2F7B3D4E5F60718291 /* XCRemoteSwiftPackageReference "clerk-ios" */;
 			productName = ClerkKit;
+		};
+		5D2F0B308C4E5F6071829303 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5D2F0B308C4E5F6071829302 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -4,6 +4,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import androidx.navigation3.ui.NavDisplay
 import coil3.compose.setSingletonImageLoaderFactory
 import com.example.coach.core.image.createCoachImageLoader
 import com.example.coach.core.model.ProfileSection
+import com.example.coach.core.push.CoachPush
 import com.example.coach.core.session.AppVisibility
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.SessionState
@@ -86,8 +88,12 @@ import com.example.coach.feature.sendinterest.SendInterestScreen
 import com.example.coach.feature.sendinterest.SendInterestViewModel
 import com.example.coach.navigation.NavViewModel
 import com.example.coach.navigation.Routes
+import com.example.coach.navigation.isWorthShowing
+import com.example.coach.navigation.openNotification
 import com.example.coach.navigation.startStack
 import io.ktor.client.HttpClient
+import kmp.push.Push
+import kotlinx.coroutines.flow.collectLatest
 import org.koin.compose.KoinApplication
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -114,6 +120,13 @@ fun App() {
 
             LaunchedEffect(session) {
                 session.roleSwitches.collect { navViewModel.resetTo(SessionState.Active(it).startStack()) }
+            }
+
+            val push: CoachPush = koinInject()
+            LaunchedEffect(push) {
+                push.start()
+                Push.showInForeground = { navViewModel.isWorthShowing(it, session.activeRole) }
+                Push.opened.collectLatest { navViewModel.openNotification(it, session) }
             }
 
             // A session can end on any screen, by choice or because it expired.
@@ -611,6 +624,17 @@ fun App() {
 
                         LaunchedEffect(key) {
                             queriesViewModel.handleIntent(QueriesContract.Intent.Load(key.threadId, key.rate))
+                        }
+
+                        DisposableEffect(state.selectedThread?.id) {
+                            navViewModel.openThreadId = state.selectedThread?.id
+                            onDispose { navViewModel.openThreadId = null }
+                        }
+
+                        LaunchedEffect(queriesViewModel) {
+                            navViewModel.chatRequests.collect {
+                                queriesViewModel.handleIntent(QueriesContract.Intent.OnChatRequested(it))
+                            }
                         }
 
                         LaunchedEffect(queriesViewModel) {

@@ -34,6 +34,9 @@ interface QueriesContract {
     sealed interface Intent {
         /** With a [threadId] its chat opens as soon as it is there, and with [rate] the rating too. */
         data class Load(val threadId: String? = null, val rate: Boolean = false) : Intent
+
+        /** From a tapped notification, while the inbox is already open. */
+        data class OnChatRequested(val threadId: String) : Intent
         data object OnRetryClicked : Intent
         data class OnThreadClicked(val thread: QueryThread) : Intent
         data object OnChatDismissed : Intent

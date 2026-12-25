@@ -4,9 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-"Coach" is a Kotlin Multiplatform + Compose Multiplatform app targeting Android and iOS only. All app code (UI included) lives in `:shared`; the platform modules are thin entry points:
+"Coach" is a Kotlin Multiplatform + Compose Multiplatform app targeting Android and iOS only. All app code (UI included) lives in `:shared`; the other modules are thin entry points and one reusable library:
 
 - `shared/` — Compose Multiplatform library with `commonMain`, `androidMain`, and `iosMain` source sets. Everything meaningful is in `commonMain`.
+- `push/` — push notifications for any app (see its README). It must not depend on `:shared`.
 - `androidApp/` — Android entry point (`MainActivity`); also wires debug-only tooling (Pluto, LeakCanary).
 - `iosApp/` — Xcode project (not a Gradle module); builds against the `Shared` framework produced by `:shared`.
 
@@ -20,7 +21,7 @@ When spawning subagents, use a Sonnet-class model (`model: "sonnet"`) for implem
 
 ```
 ./gradlew :androidApp:assembleDebug     # build Android app
-./gradlew :shared:allTests              # run shared-module tests
+./gradlew :shared:allTests :push:allTests  # run the tests
 ./gradlew ktlintFormat                  # fix formatting (ktlintCheck only reports)
 ./gradlew :detekt                       # code problems; existing ones are in config/detekt/baseline.xml
 python3 scripts/ci/check_file_sizes.py  # images, fonts and other files that are too big
@@ -82,6 +83,10 @@ Adding a screen requires touching four places:
 ### Design system
 
 `designsystem/` is a token-based design system, not raw Material3. `CoachTheme` (theme/CoachTheme.kt) provides colors, typography, spacing, and shapes through CompositionLocals — access tokens via `CoachTheme.colors`, `CoachTheme.typography`, etc., rather than `MaterialTheme`. Reusable components are the `Coach*` composables in `designsystem/components/` (CoachButton, CoachTextField, CoachSnackbar, ...); prefer these over ad-hoc Material widgets. Global snackbars go through the `CoachSnackbarManager` singleton.
+
+### Push notifications
+
+`push/` is a reusable module that knows nothing about Coach; its README explains how it works and how to add it to another app. Keep it that way: what is specific to Coach is in `core/push/CoachPush.kt` (who is registered) and `navigation/NotificationRoutes.kt` (what a tap opens), and coach-backend's `internal/notification` decides what is sent. Without `androidApp/google-services.json` and `iosApp/iosApp/GoogleService-Info.plist` the app runs with push notifications off.
 
 ### Photos
 

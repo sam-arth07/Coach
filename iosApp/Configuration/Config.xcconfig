@@ -5,3 +5,7 @@ PRODUCT_BUNDLE_IDENTIFIER=com.example.coach.Coach$(TEAM_ID)
 
 CURRENT_PROJECT_VERSION=1
 MARKETING_VERSION=1.0
+
+// Push notifications need a team in the paid Apple Developer Program. With a free
+// team, signing fails if this is on, so uncomment it once TEAM_ID is a paid one.
+// CODE_SIGN_ENTITLEMENTS=../push/ios/Push.entitlements

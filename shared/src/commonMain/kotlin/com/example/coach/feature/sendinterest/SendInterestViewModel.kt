@@ -10,10 +10,10 @@ import com.example.coach.core.model.Coach
 import com.example.coach.core.network.ApiException
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -34,8 +34,10 @@ class SendInterestViewModel(
     private val _state = MutableStateFlow(SendInterestContract.State())
     val state = _state.asStateFlow()
 
-    private val _effect = MutableSharedFlow<SendInterestContract.Effect>()
-    val effect = _effect.asSharedFlow()
+    // A channel, because a tapped notification can cover the form while it is being
+    // sent. The result then waits until the form is shown again.
+    private val _effect = Channel<SendInterestContract.Effect>(Channel.BUFFERED)
+    val effect = _effect.receiveAsFlow()
 
     private val requestIds = RequestIds()
 
@@ -63,7 +65,7 @@ class SendInterestViewModel(
             SendInterestContract.Intent.OnSubmitClicked -> submit()
             SendInterestContract.Intent.OnBackClicked -> {
                 viewModelScope.launch {
-                    _effect.emit(SendInterestContract.Effect.NavigateBack)
+                    _effect.send(SendInterestContract.Effect.NavigateBack)
                 }
             }
         }
@@ -122,16 +124,16 @@ class SendInterestViewModel(
                 // next visit (Activity-scoped fallback), so a stuck isSubmitting keeps
                 // the button loading and a stale draft leaks into the next submission.
                 _state.update { it.copy(isSubmitting = false, message = "") }
-                _effect.emit(
+                _effect.send(
                     SendInterestContract.Effect.ShowSnackbar(
                         message = "Interest sent to ${s.coachName}!",
                         type = CoachSnackbarType.Success
                     )
                 )
-                _effect.emit(SendInterestContract.Effect.NavigateToQueries)
+                _effect.send(SendInterestContract.Effect.NavigateToQueries)
             } catch (e: Exception) {
                 _state.update { it.copy(isSubmitting = false) }
-                _effect.emit(
+                _effect.send(
                     SendInterestContract.Effect.ShowSnackbar(
                         message = if ((e as? ApiException)?.isCoachNotAccepting == true) {
                             "${s.coachName} isn't accepting new coachees right now"

@@ -22,6 +22,9 @@ data class ProfilePhotoResponse(val photoRef: String? = null)
 data class SetRoleRequest(val role: UserRole)
 
 @Serializable
+data class RegisterPushDeviceRequest(val deviceId: String)
+
+@Serializable
 data class CreateInterestRequestBody(
     val coachId: String,
     val coachName: String,
