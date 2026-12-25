@@ -41,6 +41,7 @@ import com.example.coach.designsystem.components.CoachConfirmDialog
 import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.components.CoachModalBottomSheet
 import com.example.coach.designsystem.components.CoachStickyBottomBar
+import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
 import kotlinx.datetime.DayOfWeek
 
@@ -61,7 +62,7 @@ fun SessionHoursScreen(
         isLoading = state.isLoading,
         error = state.error,
         onRetry = { onIntent(SessionHoursContract.Intent.OnRetryClicked) },
-        topBar = { BookingTopBar("Session hours", onBack = { onIntent(SessionHoursContract.Intent.OnBackClicked) }) }
+        topBar = { CoachTopBar("Session hours", onBack = { onIntent(SessionHoursContract.Intent.OnBackClicked) }) }
     ) { padding ->
         if (state.saved == null) return@CoachBaseScreen
         Column(modifier = Modifier.fillMaxSize()) {

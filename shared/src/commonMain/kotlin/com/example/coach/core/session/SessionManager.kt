@@ -3,6 +3,7 @@ package com.example.coach.core.session
 import com.example.coach.core.auth.AuthClient
 import com.example.coach.core.auth.AuthState
 import com.example.coach.core.data.UserRepository
+import com.example.coach.core.network.ApiException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -43,7 +44,7 @@ sealed interface SessionState {
     data class Active(val account: Account) : SessionState
 }
 
-enum class SignOutReason { Requested, Expired }
+enum class SignOutReason { Requested, Expired, AccountDeleted }
 
 /**
  * The single owner of "who is using the app". Clerk decides whether there is a
@@ -79,7 +80,8 @@ class SessionManager(
     /** Role tapped on the Welcome screen, kept until sign-in is done and it can be saved. */
     private var pendingRole: UserRole? = null
 
-    private var signOutRequested = false
+    /** Why the session is about to end, while this phone is the one ending it. */
+    private var endingBecause: SignOutReason? = null
 
     private val attempts = MutableStateFlow(0)
 
@@ -112,8 +114,8 @@ class SessionManager(
         val hadSession = store.load() != null ||
             _state.value is SessionState.Active ||
             _state.value == SessionState.NeedsRole
-        val reason = if (signOutRequested) SignOutReason.Requested else SignOutReason.Expired
-        signOutRequested = false
+        val reason = endingBecause ?: SignOutReason.Expired
+        endingBecause = null
         store.clear()
         if (hadSession) pendingRole = null
         _state.value = SessionState.SignedOut
@@ -216,13 +218,31 @@ class SessionManager(
      *
      * @throws com.example.coach.core.auth.AuthException if it couldn't be ended.
      */
-    suspend fun signOut() {
-        signOutRequested = true
+    suspend fun signOut() = endSession(SignOutReason.Requested) { authClient.signOut() }
+
+    /**
+     * Deletes the account for good and ends the session, see [signOut].
+     *
+     * @throws Exception if it couldn't be deleted. Calling this again is safe, also
+     * when the account was deleted but the answer didn't arrive.
+     */
+    suspend fun deleteAccount() = endSession(SignOutReason.AccountDeleted) {
         try {
-            // Leaving the screen must not stop a sign-out halfway.
-            withContext(NonCancellable) { authClient.signOut() }
+            userRepository.deleteAccount()
+        } catch (e: ApiException) {
+            // An earlier attempt worked, but its answer got lost.
+            if (!(e.isUnauthorized && e.isAccountDeleted)) throw e
+        }
+        authClient.signOut()
+    }
+
+    private suspend fun endSession(reason: SignOutReason, end: suspend () -> Unit) {
+        endingBecause = reason
+        try {
+            // Leaving the screen must not stop this halfway.
+            withContext(NonCancellable) { end() }
         } catch (e: Throwable) {
-            signOutRequested = false
+            endingBecause = null
             throw e
         }
     }

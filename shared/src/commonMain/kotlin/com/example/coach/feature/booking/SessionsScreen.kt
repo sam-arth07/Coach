@@ -16,6 +16,7 @@ import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachEmptyState
+import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
 
 @Composable
@@ -29,7 +30,7 @@ fun SessionsScreen(
         isLoading = state.isLoading,
         error = state.error,
         onRetry = { onIntent(SessionsContract.Intent.OnRetryClicked) },
-        topBar = { BookingTopBar("My sessions", onBack = { onIntent(SessionsContract.Intent.OnBackClicked) }) }
+        topBar = { CoachTopBar("My sessions", onBack = { onIntent(SessionsContract.Intent.OnBackClicked) }) }
     ) { padding ->
         val upcoming = state.upcoming ?: return@CoachBaseScreen
         val past = state.past ?: return@CoachBaseScreen

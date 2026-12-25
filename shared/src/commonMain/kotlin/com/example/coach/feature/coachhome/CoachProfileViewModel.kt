@@ -60,6 +60,9 @@ class CoachProfileViewModel(
             CoachProfileContract.Intent.OnSignOutClicked -> _state.update { it.copy(isSignOutDialogOpen = true) }
             CoachProfileContract.Intent.OnSignOutDismissed -> _state.update { it.copy(isSignOutDialogOpen = false) }
             CoachProfileContract.Intent.OnSignOutConfirmed -> signOut()
+            CoachProfileContract.Intent.OnDeleteAccountClicked -> {
+                viewModelScope.launch { _effect.emit(CoachProfileContract.Effect.NavigateToDeleteAccount) }
+            }
         }
     }
 

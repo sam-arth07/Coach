@@ -4,8 +4,10 @@ import com.example.coach.core.network.MeResponse
 import com.example.coach.core.network.ProfilePhotoResponse
 import com.example.coach.core.network.SetRoleRequest
 import com.example.coach.core.network.bodyOrThrow
+import com.example.coach.core.network.throwOnError
 import com.example.coach.core.session.UserRole
 import io.ktor.client.HttpClient
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -27,6 +29,9 @@ interface UserRepository {
 
     /** Whether the profile for [role] already has the onboarding selfie. */
     suspend fun hasProfilePhoto(role: UserRole): Boolean
+
+    /** `DELETE /me` — the whole account, in both roles. The session stops working with it. */
+    suspend fun deleteAccount()
 }
 
 /** No backend in mock mode — every phone number is treated as a fresh sign-up. */
@@ -34,6 +39,7 @@ class MockUserRepository : UserRepository {
     override suspend fun getRoles(): List<UserRole> = emptyList()
     override suspend fun setRole(role: UserRole) = Unit
     override suspend fun hasProfilePhoto(role: UserRole): Boolean = false
+    override suspend fun deleteAccount() = Unit
 }
 
 class RemoteUserRepository(private val client: HttpClient) : UserRepository {
@@ -48,4 +54,6 @@ class RemoteUserRepository(private val client: HttpClient) : UserRepository {
         val path = if (role == UserRole.COACH) "/me/coach-profile" else "/me/coachee-profile"
         return client.get(path).bodyOrThrow<ProfilePhotoResponse>().photoRef != null
     }
+
+    override suspend fun deleteAccount() = client.delete("/me").throwOnError()
 }

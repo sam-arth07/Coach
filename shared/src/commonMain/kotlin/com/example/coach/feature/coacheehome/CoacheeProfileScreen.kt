@@ -26,6 +26,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Phone
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
+import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachConfirmDialog
 import com.example.coach.designsystem.components.CoachProfilePhotoPicker
 import com.example.coach.designsystem.components.CoachSignOutAction
@@ -43,7 +44,7 @@ fun CoacheeProfileScreen(
         onBackCompleted = { onIntent(CoacheeProfileContract.Intent.OnBackClicked) }
     )
 
-    val signOutAction = @Composable {
+    val accountActions = @Composable {
         CoachSignOutAction(
             isConfirming = state.isSignOutDialogOpen,
             isSigningOut = state.isSigningOut,
@@ -51,13 +52,20 @@ fun CoacheeProfileScreen(
             onConfirm = { onIntent(CoacheeProfileContract.Intent.OnSignOutConfirmed) },
             onDismiss = { onIntent(CoacheeProfileContract.Intent.OnSignOutDismissed) }
         )
+        CoachButton(
+            text = "Delete account",
+            onClick = { onIntent(CoacheeProfileContract.Intent.OnDeleteAccountClicked) },
+            enabled = !state.isSigningOut,
+            variant = CoachButtonVariant.Text,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 
     CoachBaseScreen(
         isLoading = state.isLoading,
         error = state.error,
         onRetry = { onIntent(CoacheeProfileContract.Intent.Retry) },
-        errorActions = { signOutAction() },
+        errorActions = { accountActions() },
         topBar = {
             Row(
                 modifier = Modifier
@@ -145,7 +153,7 @@ fun CoacheeProfileScreen(
 
                 Spacer(Modifier.height(CoachTheme.spacing.large))
                 // The error screen has its own, and two would open two dialogs.
-                if (state.error == null) signOutAction()
+                if (state.error == null) accountActions()
             }
 
             CoachButton(
