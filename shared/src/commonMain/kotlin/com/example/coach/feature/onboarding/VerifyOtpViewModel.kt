@@ -2,12 +2,10 @@ package com.example.coach.feature.onboarding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.coach.core.auth.ClerkAuthException
-import com.example.coach.core.auth.ClerkSessionBridge
-import com.example.coach.core.auth.PhoneAuthClient
-import com.example.coach.core.data.UserRepository
-import com.example.coach.core.session.UserRole
-import com.example.coach.core.session.UserSessionRepository
+import com.example.coach.core.auth.AuthClient
+import com.example.coach.core.auth.AuthException
+import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.SessionState
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -22,9 +20,8 @@ import kotlinx.coroutines.launch
  * ViewModel for the OTP Verification Screen implementing MVI.
  */
 class VerifyOtpViewModel(
-    private val session: UserSessionRepository,
-    private val phoneAuthClient: PhoneAuthClient,
-    private val userRepository: UserRepository
+    private val session: SessionManager,
+    private val authClient: AuthClient
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(VerifyOtpContract.State())
@@ -52,20 +49,15 @@ class VerifyOtpViewModel(
             }
             is VerifyOtpContract.Intent.OnOtpChange -> {
                 val filteredOtp = intent.otp.filter { it.isDigit() }.take(6)
-                _state.update { 
+                _state.update {
                     it.copy(
                         otpCode = filteredOtp,
                         isVerifyEnabled = filteredOtp.length == 6
-                    ) 
+                    )
                 }
             }
             VerifyOtpContract.Intent.OnResendClick -> {
-                if (_state.value.isResendEnabled) {
-                    startResendTimer()
-                    viewModelScope.launch {
-                        _effect.emit(VerifyOtpContract.Effect.ShowSnackbar("OTP Resent successfully", CoachSnackbarType.Success))
-                    }
-                }
+                resendOtp()
             }
             VerifyOtpContract.Intent.OnVerifyClick -> {
                 verifyOtp()
@@ -88,70 +80,53 @@ class VerifyOtpViewModel(
                 _state.update { it.copy(timerText = "Resend OTP in 00:${i.toString().padStart(2, '0')}s") }
                 delay(1000)
             }
-            _state.update { 
+            _state.update {
                 it.copy(
                     timerText = "Resend OTP",
                     isResendEnabled = true
-                ) 
+                )
+            }
+        }
+    }
+
+    private fun resendOtp() {
+        if (!_state.value.isResendEnabled || _state.value.isLoading) return
+        viewModelScope.launch {
+            _state.update { it.copy(isResendEnabled = false, timerText = "Sending a new code...") }
+            try {
+                authClient.resendOtp()
+                // The old code no longer works, so don't leave it in the boxes.
+                _state.update { it.copy(otpCode = "", isVerifyEnabled = false) }
+                startResendTimer()
+                _effect.emit(VerifyOtpContract.Effect.ShowSnackbar("New code sent", CoachSnackbarType.Success))
+            } catch (e: AuthException) {
+                _state.update { it.copy(isResendEnabled = true, timerText = "Resend OTP") }
+                _effect.emit(VerifyOtpContract.Effect.ShowSnackbar(e.message, CoachSnackbarType.Error))
             }
         }
     }
 
     private fun verifyOtp() {
+        if (_state.value.isLoading) return
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
-            // Already a full E.164 string — MobileVerificationViewModel applies
-            // the selected country's dial code before this screen is reached.
-            val phoneNumber = _state.value.phoneNumber
-            val code = _state.value.otpCode
             try {
-                val jwt = phoneAuthClient.verifyOtp(phoneNumber, code)
-                // Belt-and-suspenders for iOS: Swift's own ClerkKit session
-                // listener is the primary writer, but setting this here too
-                // means the token is usable immediately, not after Swift's
-                // async callback fires. No-op in effect on Android (its
-                // AuthTokenProvider reads the Clerk Android SDK directly).
-                ClerkSessionBridge.currentToken = jwt
-
-                // Persist only once verified — profile screens read this from the session.
-                session.setPhoneNumber(phoneNumber)
-                syncRole()
-
-                _state.update { it.copy(isLoading = false) }
-                _effect.emit(VerifyOtpContract.Effect.MapsToVerificationSuccess)
-            } catch (e: ClerkAuthException) {
+                authClient.verifyOtp(_state.value.otpCode)
+                // SessionManager takes it from here: it saves the role picked on
+                // the Welcome screen and finds out whether onboarding was done.
+                val resolved = session.awaitSignedIn()
                 _state.update { it.copy(isLoading = false) }
                 _effect.emit(
-                    VerifyOtpContract.Effect.ShowSnackbar(
-                        e.message ?: "Invalid code",
-                        CoachSnackbarType.Error
-                    )
+                    if (resolved is SessionState.Active) {
+                        VerifyOtpContract.Effect.MapsToVerificationSuccess
+                    } else {
+                        VerifyOtpContract.Effect.SessionUnresolved(resolved)
+                    }
                 )
+            } catch (e: AuthException) {
+                _state.update { it.copy(isLoading = false) }
+                _effect.emit(VerifyOtpContract.Effect.ShowSnackbar(e.message, CoachSnackbarType.Error))
             }
-        }
-    }
-
-    /**
-     * Role selection is this backend's job, not Clerk's (see handoff doc
-     * "Auth"). The role was already chosen on the Welcome screen, before
-     * Clerk sign-in even started — record it now if this account doesn't
-     * already have it (e.g. a returning user signing back in).
-     */
-    private suspend fun syncRole() {
-        val chosenRole = session.activeRole.value ?: return
-        if (chosenRole == UserRole.GUEST) return // guests never reach this screen, but stay defensive
-        try {
-            val existingRoles = userRepository.getRoles()
-            if (chosenRole !in existingRoles) {
-                userRepository.setRole(chosenRole)
-            }
-        } catch (e: Exception) {
-            _effect.emit(
-                VerifyOtpContract.Effect.ShowSnackbar(
-                    "Signed in, but couldn't save your role — try again from your profile",
-                    CoachSnackbarType.Error
-                )
-            )
         }
     }
 }

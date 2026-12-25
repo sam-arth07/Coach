@@ -6,11 +6,20 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.example.coach.core.model.ProfileSection
-import com.example.coach.core.session.UserRole
+import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.SignOutReason
+import com.example.coach.designsystem.components.CoachSnackbar
+import com.example.coach.designsystem.components.CoachSnackbarManager
+import com.example.coach.designsystem.components.CoachSnackbarType
 import com.example.coach.di.appModule
 import com.example.coach.feature.coacheehome.CoachDetailContract
 import com.example.coach.feature.coacheehome.CoachDetailScreen
@@ -35,12 +44,6 @@ import com.example.coach.feature.coachhome.EditCoachProfileScreen
 import com.example.coach.feature.coachhome.EditCoachProfileViewModel
 import com.example.coach.feature.gallery.ComponentGalleryScreen
 import com.example.coach.feature.onboarding.LandingContract
-import com.example.coach.feature.queries.QueriesContract
-import com.example.coach.feature.queries.QueriesScreen
-import com.example.coach.feature.queries.QueriesViewModel
-import com.example.coach.feature.sendinterest.SendInterestContract
-import com.example.coach.feature.sendinterest.SendInterestScreen
-import com.example.coach.feature.sendinterest.SendInterestViewModel
 import com.example.coach.feature.onboarding.LandingScreen
 import com.example.coach.feature.onboarding.LandingViewModel
 import com.example.coach.feature.onboarding.MobileVerificationContract
@@ -49,6 +52,9 @@ import com.example.coach.feature.onboarding.MobileVerificationViewModel
 import com.example.coach.feature.onboarding.SelfieCaptureContract
 import com.example.coach.feature.onboarding.SelfieCaptureScreen
 import com.example.coach.feature.onboarding.SelfieCaptureViewModel
+import com.example.coach.feature.onboarding.SplashContract
+import com.example.coach.feature.onboarding.SplashScreen
+import com.example.coach.feature.onboarding.SplashViewModel
 import com.example.coach.feature.onboarding.VerificationSuccessContract
 import com.example.coach.feature.onboarding.VerificationSuccessScreen
 import com.example.coach.feature.onboarding.VerificationSuccessViewModel
@@ -58,16 +64,19 @@ import com.example.coach.feature.onboarding.VerifyOtpViewModel
 import com.example.coach.feature.onboarding.WelcomeContract
 import com.example.coach.feature.onboarding.WelcomeScreen
 import com.example.coach.feature.onboarding.WelcomeViewModel
+import com.example.coach.feature.queries.QueriesContract
+import com.example.coach.feature.queries.QueriesScreen
+import com.example.coach.feature.queries.QueriesViewModel
+import com.example.coach.feature.sendinterest.SendInterestContract
+import com.example.coach.feature.sendinterest.SendInterestScreen
+import com.example.coach.feature.sendinterest.SendInterestViewModel
 import com.example.coach.navigation.NavViewModel
 import com.example.coach.navigation.Routes
+import com.example.coach.navigation.startStack
 import org.koin.compose.KoinApplication
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.dsl.koinConfiguration
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import com.example.coach.designsystem.components.CoachSnackbar
-import com.example.coach.designsystem.components.CoachSnackbarManager
 
 @Composable
 fun App() {
@@ -75,11 +84,54 @@ fun App() {
         configuration = koinConfiguration(declaration = { modules(appModule) }),
         content = {
             val navViewModel: NavViewModel = koinViewModel()
+            val session: SessionManager = koinInject()
+
+            // A session can end on any screen, by choice or because it expired.
+            LaunchedEffect(session) {
+                session.signOuts.collect { reason ->
+                    navViewModel.resetTo(Routes.Landing)
+                    if (reason == SignOutReason.Expired) {
+                        CoachSnackbarManager.show(
+                            "Your session has ended. Please sign in again",
+                            CoachSnackbarType.Warning
+                        )
+                    }
+                }
+            }
+
             NavDisplay(
                 modifier = Modifier,
                 backStack = navViewModel.backStack,
                 onBack = { navViewModel.pop() },
+                // Gives each screen on the back stack its own ViewModels and clears
+                // them when it leaves. Without this they belong to the whole app, so
+                // a screen opened again shows the previous visit's (or person's) state.
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator()
+                ),
                 entryProvider = entryProvider {
+                    entry<Routes.Splash> {
+                        val splashViewModel: SplashViewModel = koinViewModel()
+                        val state by splashViewModel.state.collectAsState()
+
+                        LaunchedEffect(splashViewModel) {
+                            splashViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    is SplashContract.Effect.SessionResolved -> {
+                                        navViewModel.resetTo(effect.session.startStack())
+                                    }
+                                }
+                            }
+                        }
+
+                        SplashScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                splashViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
                     entry<Routes.Landing> {
                         val landingViewModel: LandingViewModel = koinViewModel()
                         val state by landingViewModel.state.collectAsState()
@@ -111,6 +163,12 @@ fun App() {
                                         // Plain push (not resetTo) so back returns to Welcome,
                                         // giving guests a natural path to sign up.
                                         navViewModel.navigateTo(Routes.CoacheeHome)
+                                    }
+                                    is WelcomeContract.Effect.SessionReady -> {
+                                        navViewModel.resetTo(effect.session.startStack())
+                                    }
+                                    is WelcomeContract.Effect.ShowSnackbar -> {
+                                        CoachSnackbarManager.show(effect.message, effect.type)
                                     }
                                 }
                             }
@@ -166,6 +224,9 @@ fun App() {
                                             popUpTo = Routes.Welcome
                                         )
                                     }
+                                    is VerifyOtpContract.Effect.SessionUnresolved -> {
+                                        navViewModel.resetTo(effect.session.startStack())
+                                    }
                                     is VerifyOtpContract.Effect.ShowSnackbar -> {
                                         CoachSnackbarManager.show(effect.message, effect.type)
                                     }
@@ -188,9 +249,9 @@ fun App() {
                             successViewModel.effect.collect { effect ->
                                 when (effect) {
                                     VerificationSuccessContract.Effect.NavigateToDashboard -> {
-                                        // Verification chain (mobile -> otp -> success) is done;
-                                        // trim it so back from SelfieCapture lands on Welcome.
-                                        navViewModel.navigateTo(Routes.SelfieCapture, popUpTo = Routes.Welcome)
+                                        // New accounts go on to the selfie, returning ones
+                                        // that already have it go straight home.
+                                        navViewModel.resetTo(session.state.value.startStack())
                                     }
                                 }
                             }
@@ -210,13 +271,10 @@ fun App() {
                         LaunchedEffect(selfieViewModel) {
                             selfieViewModel.effect.collect { effect ->
                                 when (effect) {
-                                    is SelfieCaptureContract.Effect.CompleteOnboarding -> {
+                                    SelfieCaptureContract.Effect.CompleteOnboarding -> {
                                         // Onboarding finished — the role-specific home becomes
                                         // the new root so back can't re-enter onboarding screens.
-                                        navViewModel.resetTo(
-                                            if (effect.role == UserRole.COACH) Routes.CoachHome
-                                            else Routes.CoacheeHome
-                                        )
+                                        navViewModel.resetTo(session.state.value.startStack())
                                     }
                                     SelfieCaptureContract.Effect.NavigateBack -> {
                                         navViewModel.pop()
@@ -386,6 +444,9 @@ fun App() {
                                     CoachProfileContract.Effect.NavigateBack -> {
                                         navViewModel.pop()
                                     }
+                                    is CoachProfileContract.Effect.ShowSnackbar -> {
+                                        CoachSnackbarManager.show(effect.message, effect.type)
+                                    }
                                 }
                             }
                         }
@@ -524,5 +585,6 @@ fun App() {
                 },
                 transitionSpec = { fadeIn() togetherWith fadeOut() }
             )
-        })
+        }
+    )
 }

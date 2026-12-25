@@ -24,6 +24,7 @@ import com.composables.icons.lucide.Phone
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachProfileAvatar
+import com.example.coach.designsystem.components.CoachSignOutAction
 import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.theme.CoachTheme
 
@@ -32,8 +33,21 @@ fun CoacheeProfileScreen(
     state: CoacheeProfileContract.State,
     onIntent: (CoacheeProfileContract.Intent) -> Unit
 ) {
+    val signOutAction = @Composable {
+        CoachSignOutAction(
+            isConfirming = state.isSignOutDialogOpen,
+            isSigningOut = state.isSigningOut,
+            onClick = { onIntent(CoacheeProfileContract.Intent.OnSignOutClicked) },
+            onConfirm = { onIntent(CoacheeProfileContract.Intent.OnSignOutConfirmed) },
+            onDismiss = { onIntent(CoacheeProfileContract.Intent.OnSignOutDismissed) }
+        )
+    }
+
     CoachBaseScreen(
         isLoading = state.isLoading,
+        error = state.error,
+        onRetry = { onIntent(CoacheeProfileContract.Intent.Retry) },
+        errorActions = { signOutAction() },
         topBar = {
             Row(
                 modifier = Modifier
@@ -117,6 +131,10 @@ fun CoacheeProfileScreen(
                     onValueChange = { onIntent(CoacheeProfileContract.Intent.OnLocationChanged(it)) },
                     placeholder = "Where should we look for coaches?"
                 )
+
+                Spacer(Modifier.height(CoachTheme.spacing.large))
+                // The error screen has its own, and two would open two dialogs.
+                if (state.error == null) signOutAction()
             }
 
             CoachButton(

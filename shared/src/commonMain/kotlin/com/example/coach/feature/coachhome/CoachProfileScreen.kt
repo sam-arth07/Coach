@@ -3,8 +3,6 @@ package com.example.coach.feature.coachhome
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,10 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -36,13 +37,13 @@ import com.composables.icons.lucide.Phone
 import com.composables.icons.lucide.Users
 import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
-import androidx.compose.material3.Surface
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachDivider
 import com.example.coach.designsystem.components.CoachProfileAvatar
+import com.example.coach.designsystem.components.CoachSignOutAction
 import com.example.coach.designsystem.theme.CoachTheme
 import com.preat.peekaboo.image.picker.toImageBitmap
 import kotlinx.datetime.DayOfWeek
@@ -66,8 +67,21 @@ fun CoachProfileScreen(
     state: CoachProfileContract.State,
     onIntent: (CoachProfileContract.Intent) -> Unit
 ) {
+    val signOutAction = @Composable {
+        CoachSignOutAction(
+            isConfirming = state.isSignOutDialogOpen,
+            isSigningOut = state.isSigningOut,
+            onClick = { onIntent(CoachProfileContract.Intent.OnSignOutClicked) },
+            onConfirm = { onIntent(CoachProfileContract.Intent.OnSignOutConfirmed) },
+            onDismiss = { onIntent(CoachProfileContract.Intent.OnSignOutDismissed) }
+        )
+    }
+
     CoachBaseScreen(
         isLoading = state.isLoading,
+        error = state.error,
+        onRetry = { onIntent(CoachProfileContract.Intent.Retry) },
+        errorActions = { signOutAction() },
         topBar = {
             Row(
                 modifier = Modifier
@@ -260,6 +274,8 @@ fun CoachProfileScreen(
                 }
 
                 Spacer(Modifier.height(CoachTheme.spacing.large))
+                // The error screen has its own, and two would open two dialogs.
+                if (state.error == null) signOutAction()
             }
 
             CoachButton(

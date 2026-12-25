@@ -2,10 +2,13 @@ package com.example.coach.feature.coachhome
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.auth.AuthException
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.ProfileImageRepository
-import com.example.coach.core.session.UserSessionRepository
+import com.example.coach.core.session.AccountDataException
+import com.example.coach.core.session.SessionManager
+import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -23,7 +26,7 @@ class CoachProfileViewModel(
     private val profileRepository: CoachProfileRepository,
     private val coachRepository: CoachRepository,
     private val profileImageRepository: ProfileImageRepository,
-    private val session: UserSessionRepository
+    private val session: SessionManager
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CoachProfileContract.State())
@@ -44,6 +47,7 @@ class CoachProfileViewModel(
                     load()
                 }
             }
+            CoachProfileContract.Intent.Retry -> load()
             CoachProfileContract.Intent.OnEditClicked -> {
                 viewModelScope.launch {
                     _effect.emit(CoachProfileContract.Effect.NavigateToEdit)
@@ -54,18 +58,44 @@ class CoachProfileViewModel(
                     _effect.emit(CoachProfileContract.Effect.NavigateBack)
                 }
             }
+            CoachProfileContract.Intent.OnSignOutClicked -> _state.update { it.copy(isSignOutDialogOpen = true) }
+            CoachProfileContract.Intent.OnSignOutDismissed -> _state.update { it.copy(isSignOutDialogOpen = false) }
+            CoachProfileContract.Intent.OnSignOutConfirmed -> signOut()
+        }
+    }
+
+    // No navigation effect on success: App follows SessionManager.signOuts, which
+    // also covers a session that ends on its own.
+    private fun signOut() {
+        if (_state.value.isSigningOut) return
+        viewModelScope.launch {
+            _state.update { it.copy(isSignOutDialogOpen = false, isSigningOut = true) }
+            try {
+                session.signOut()
+            } catch (e: AuthException) {
+                _effect.emit(CoachProfileContract.Effect.ShowSnackbar(e.message, CoachSnackbarType.Error))
+            } finally {
+                _state.update { it.copy(isSigningOut = false) }
+            }
         }
     }
 
     private fun load() {
         viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null) }
+            try {
+                profileRepository.ensureLoaded()
+            } catch (e: AccountDataException) {
+                _state.update { it.copy(isLoading = false, error = e.message) }
+                return@launch
+            }
             val categories = runCatching { coachRepository.getCategories() }.getOrDefault(emptyList())
             profileRepository.profile.collect { profile ->
                 _state.update {
                     it.copy(
                         isLoading = false,
                         name = profile.name,
-                        phone = session.phoneNumber.value,
+                        phone = session.account?.phoneNumber,
                         bio = profile.bio,
                         categoryNames = profile.categoryIds.mapNotNull { id ->
                             categories.find { c -> c.id == id }?.name

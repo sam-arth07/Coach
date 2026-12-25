@@ -20,7 +20,8 @@ interface CoachHomeContract {
         // threads yet). Deliberately not a live ticker — see
         // docs/prd-coach-visibility.md G2.
         val replyRatePercent: Int? = null,
-        val isLoading: Boolean = true
+        val isLoading: Boolean = true,
+        val error: String? = null
     )
 
     sealed interface Intent {

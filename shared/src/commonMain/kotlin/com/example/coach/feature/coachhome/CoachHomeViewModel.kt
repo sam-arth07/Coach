@@ -5,12 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.QueriesRepository
+import com.example.coach.core.session.AccountDataException
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -33,17 +35,7 @@ class CoachHomeViewModel(
     val effect = _effect.asSharedFlow()
 
     init {
-        viewModelScope.launch {
-            profileRepository.profile.collect { profile ->
-                _state.update { it.copy(profile = profile, isLoading = false) }
-                val ref = profile.photoRef
-                if (ref != null && ref != loadedPhotoRef) {
-                    loadedPhotoRef = ref
-                    val bytes = profileImageRepository.load(ref)
-                    _state.update { it.copy(photoBytes = bytes) }
-                }
-            }
-        }
+        loadProfile()
         // Live inbox numbers for the stats row.
         viewModelScope.launch {
             queriesRepository.threads(asCoach = true).collect { threads ->
@@ -69,14 +61,34 @@ class CoachHomeViewModel(
         // screen's effect collector attaches.
         viewModelScope.launch {
             _effect.subscriptionCount.first { it > 0 }
-            profileRepository.ensureLoaded()
-            val profile = profileRepository.profile.value
+            val profile = _state.mapNotNull { it.profile }.first()
             if (!profile.isComplete) {
                 _effect.emit(
                     CoachHomeContract.Effect.ShowSnackbar(
                         "Your profile is ${profile.completionPercent}% complete — finish it to reach more coachees"
                     )
                 )
+            }
+        }
+    }
+
+    private fun loadProfile() {
+        viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null) }
+            try {
+                profileRepository.ensureLoaded()
+            } catch (e: AccountDataException) {
+                _state.update { it.copy(isLoading = false, error = e.message) }
+                return@launch
+            }
+            profileRepository.profile.collect { profile ->
+                _state.update { it.copy(profile = profile, isLoading = false) }
+                val ref = profile.photoRef
+                if (ref != null && ref != loadedPhotoRef) {
+                    loadedPhotoRef = ref
+                    val bytes = profileImageRepository.load(ref)
+                    _state.update { it.copy(photoBytes = bytes) }
+                }
             }
         }
     }
@@ -119,8 +131,9 @@ class CoachHomeViewModel(
             }
             CoachHomeContract.Intent.OnAvailabilityToggled -> {
                 viewModelScope.launch {
-                    val profile = profileRepository.profile.value
                     try {
+                        profileRepository.ensureLoaded()
+                        val profile = profileRepository.profile.value
                         profileRepository.update(profile.copy(availabilitySet = !profile.availabilitySet))
                     } catch (e: Exception) {
                         _effect.emit(
@@ -143,7 +156,8 @@ class CoachHomeViewModel(
                 }
             }
             CoachHomeContract.Intent.Refresh -> {
-                // Profile is a StateFlow — always current; nothing to reload.
+                // Once loaded the profile is live, so only a failed load needs another go.
+                if (_state.value.error != null) loadProfile()
             }
         }
     }

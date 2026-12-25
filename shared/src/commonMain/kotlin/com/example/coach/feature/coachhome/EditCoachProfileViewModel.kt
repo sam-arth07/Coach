@@ -8,6 +8,7 @@ import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.model.Certification
 import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.model.SessionPackage
+import com.example.coach.core.session.AccountDataException
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,15 +33,18 @@ class EditCoachProfileViewModel(
     val effect = _effect.asSharedFlow()
 
     private var loaded = false
+    private var focusSection: ProfileSection? = null
 
     fun handleIntent(intent: EditCoachProfileContract.Intent) {
         when (intent) {
             is EditCoachProfileContract.Intent.Load -> {
                 if (!loaded) {
                     loaded = true
-                    load(intent.section)
+                    focusSection = intent.section
+                    load()
                 }
             }
+            EditCoachProfileContract.Intent.Retry -> load()
             is EditCoachProfileContract.Intent.OnNameChanged -> {
                 _state.update { it.copy(name = intent.name) }
             }
@@ -295,9 +299,15 @@ class EditCoachProfileViewModel(
         }
     }
 
-    private fun load(section: ProfileSection?) {
+    private fun load() {
         viewModelScope.launch {
-            profileRepository.ensureLoaded()
+            _state.update { it.copy(isLoading = true, error = null) }
+            try {
+                profileRepository.ensureLoaded()
+            } catch (e: AccountDataException) {
+                _state.update { it.copy(isLoading = false, error = e.message) }
+                return@launch
+            }
             val profile = profileRepository.profile.value
             val categories = runCatching { coachRepository.getCategories() }.getOrDefault(emptyList())
             // Resolve existing portfolio refs so thumbnails render on re-edit.
@@ -320,7 +330,7 @@ class EditCoachProfileViewModel(
                     priceText = profile.pricePerSession?.toString() ?: "",
                     availabilityEnabled = profile.availabilitySet,
                     allCategories = categories,
-                    focusSection = section,
+                    focusSection = focusSection,
                     packages = profile.packages,
                     selectedSessionDays = profile.sessionDays.toSet(),
                     selectedAudienceTypes = profile.audienceTypes.toSet(),
@@ -332,8 +342,10 @@ class EditCoachProfileViewModel(
     }
 
     private fun save() {
+        val current = _state.value
+        // The form is only filled in once the profile has loaded.
+        if (current.isLoading || current.error != null) return
         viewModelScope.launch {
-            val current = _state.value
             _state.update { it.copy(isSaving = true) }
             val existing = profileRepository.profile.value
             try {

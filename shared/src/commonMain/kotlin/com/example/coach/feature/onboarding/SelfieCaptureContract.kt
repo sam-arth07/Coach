@@ -1,6 +1,5 @@
 package com.example.coach.feature.onboarding
 
-import com.example.coach.core.session.UserRole
 import com.example.coach.designsystem.components.CoachSnackbarType
 
 /**
@@ -32,7 +31,7 @@ interface SelfieCaptureContract {
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info
         ) : Effect
-        data class CompleteOnboarding(val role: UserRole) : Effect
+        data object CompleteOnboarding : Effect
         data object NavigateBack : Effect
         data object MapsToPermissions : Effect
     }

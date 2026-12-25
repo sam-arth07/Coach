@@ -5,8 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoacheeProfileRepository
 import com.example.coach.core.data.ProfileImageRepository
+import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
-import com.example.coach.core.session.UserSessionRepository
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
  * ViewModel for the Selfie Capture Screen implementing MVI with Peekaboo integration.
  */
 class SelfieCaptureViewModel(
-    private val session: UserSessionRepository,
+    private val session: SessionManager,
     private val profileImageRepository: ProfileImageRepository,
     private val coachProfileRepository: CoachProfileRepository,
     private val coacheeProfileRepository: CoacheeProfileRepository
@@ -36,7 +36,7 @@ class SelfieCaptureViewModel(
             SelfieCaptureContract.Intent.OnCaptureSelfieClick,
             SelfieCaptureContract.Intent.OnUploadFromGalleryClick -> {
                 // Launchers are handled at the UI layer (Composable)
-                // We don't set isLoading here to avoid getting stuck if the 
+                // We don't set isLoading here to avoid getting stuck if the
                 // library or system picker doesn't return properly.
                 // cameraState.isCapturing will handle the button state for camera.
                 _state.update { it.copy(error = null) }
@@ -74,11 +74,11 @@ class SelfieCaptureViewModel(
     }
 
     private fun processCapturedImage(bytes: ByteArray) {
-        _state.update { 
+        _state.update {
             it.copy(
                 capturedPhotoBytes = bytes,
-                isLoading = false 
-            ) 
+                isLoading = false
+            )
         }
     }
 
@@ -97,11 +97,15 @@ class SelfieCaptureViewModel(
             _state.update { it.copy(isLoading = true) }
 
             try {
+                // Loaded first: the photo is added to the existing profile, and
+                // there is no point uploading it if that can't be saved.
+                val isCoach = session.activeRole == UserRole.COACH
+                if (isCoach) coachProfileRepository.ensureLoaded() else coacheeProfileRepository.ensureLoaded()
+
                 // Upload to the image store and hang the returned ref on the
                 // role-appropriate profile — UI only ever consumes the ref.
                 val ref = profileImageRepository.upload(bytes)
-                val role = session.activeRole.value ?: UserRole.COACHEE
-                if (role == UserRole.COACH) {
+                if (isCoach) {
                     coachProfileRepository.update(
                         coachProfileRepository.profile.value.copy(photoRef = ref, photoDone = true)
                     )
@@ -111,8 +115,10 @@ class SelfieCaptureViewModel(
                     )
                 }
 
+                session.completeOnboarding()
+
                 _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Selfie verified successfully!", CoachSnackbarType.Success))
-                _effect.emit(SelfieCaptureContract.Effect.CompleteOnboarding(role))
+                _effect.emit(SelfieCaptureContract.Effect.CompleteOnboarding)
 
                 // Keep the screen locked until the navigation effect above has been
                 // consumed (emit suspends until collected); only then release the

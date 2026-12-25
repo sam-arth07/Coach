@@ -37,6 +37,7 @@ interface EditCoachProfileContract {
         val allCategories: List<Category> = emptyList(),
         val focusSection: ProfileSection? = null,
         val isLoading: Boolean = true,
+        val error: String? = null,
         val isSaving: Boolean = false,
         // Packages
         val packages: List<SessionPackage> = emptyList(),
@@ -56,6 +57,7 @@ interface EditCoachProfileContract {
 
     sealed interface Intent {
         data class Load(val section: ProfileSection?) : Intent
+        data object Retry : Intent
         data class OnNameChanged(val name: String) : Intent
         data class OnBioChanged(val bio: String) : Intent
 

@@ -18,6 +18,8 @@ object CoachBaseScreen {
         showShimmer: Boolean = false,
         error: String? = null,
         onRetry: () -> Unit = {},
+        /** Shown under "Retry", for what must stay possible while [error] covers [content]. */
+        errorActions: @Composable ColumnScope.() -> Unit = {},
         topBar: @Composable () -> Unit = {},
         modifier: Modifier = Modifier,
         content: @Composable (PaddingValues) -> Unit
@@ -59,7 +61,8 @@ object CoachBaseScreen {
                         if (error != null) {
                             CoachErrorScreen(
                                 message = error,
-                                onRetry = onRetry
+                                onRetry = onRetry,
+                                actions = errorActions
                             )
                         }
                     }
@@ -82,7 +85,8 @@ object CoachBaseScreen {
 fun CoachErrorScreen(
     message: String,
     onRetry: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    actions: @Composable ColumnScope.() -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -109,5 +113,6 @@ fun CoachErrorScreen(
             onClick = onRetry,
             variant = CoachButtonVariant.Filled
         )
+        actions()
     }
 }

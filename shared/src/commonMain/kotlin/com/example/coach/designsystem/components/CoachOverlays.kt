@@ -152,3 +152,32 @@ fun CoachBottomSheet(
         }
     }
 }
+
+/** "Sign out" with its confirmation, shared by the coach and coachee profile screens. */
+@Composable
+fun CoachSignOutAction(
+    isConfirming: Boolean,
+    isSigningOut: Boolean,
+    onClick: () -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    CoachButton(
+        text = "Sign out",
+        onClick = onClick,
+        loading = isSigningOut,
+        variant = CoachButtonVariant.Text,
+        modifier = modifier.fillMaxWidth()
+    )
+    if (isConfirming) {
+        CoachConfirmDialog(
+            title = "Sign out?",
+            message = "You'll need a new code sent to your phone to sign in again.",
+            confirmText = "Sign out",
+            dismissText = "Cancel",
+            onConfirm = onConfirm,
+            onDismiss = onDismiss
+        )
+    }
+}

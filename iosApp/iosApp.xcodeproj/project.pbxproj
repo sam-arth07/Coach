@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		4C1E9A2F7B3D4E5F60718293 /* ClerkKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4C1E9A2F7B3D4E5F60718292 /* ClerkKit */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		D09A7B2DA67D0E475BE091FC /* Coach.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Coach.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -41,6 +45,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4C1E9A2F7B3D4E5F60718293 /* ClerkKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -85,6 +90,7 @@
 			);
 			name = iosApp;
 			packageProductDependencies = (
+				4C1E9A2F7B3D4E5F60718292 /* ClerkKit */,
 			);
 			productName = iosApp;
 			productReference = D09A7B2DA67D0E475BE091FC /* Coach.app */;
@@ -114,6 +120,9 @@
 			);
 			mainGroup = CC309041C1717C140001E2D1;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4C1E9A2F7B3D4E5F60718291 /* XCRemoteSwiftPackageReference "clerk-ios" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 9DFB1A428EF86F580B395339 /* Products */;
 			projectDirPath = "";
@@ -368,6 +377,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		4C1E9A2F7B3D4E5F60718291 /* XCRemoteSwiftPackageReference "clerk-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/clerk/clerk-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.8.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4C1E9A2F7B3D4E5F60718292 /* ClerkKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C1E9A2F7B3D4E5F60718291 /* XCRemoteSwiftPackageReference "clerk-ios" */;
+			productName = ClerkKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 75305F8EB7FE5D824E61C065 /* Project object */;
 }

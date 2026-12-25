@@ -56,7 +56,7 @@ What this means for the client:
 - A user can hold both `COACH` and `COACHEE` roles (`GET /me`'s `roles` array can have both) —
   this was modeled as a set from day one per the guide's own multi-role note (§4), even though
   today's UI only drives one "active" role at a time. That "active role" concept is still
-  purely client-side state (`UserSessionRepository.activeRole`) — the backend doesn't track it.
+  purely client-side state (`SessionManager.activeRole`, remembered on the phone) — the backend doesn't track it.
 
 ## Error contract (implemented exactly as spec'd, guide §8)
 

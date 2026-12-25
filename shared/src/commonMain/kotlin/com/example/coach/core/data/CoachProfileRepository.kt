@@ -9,6 +9,13 @@ import kotlinx.coroutines.flow.StateFlow
  */
 interface CoachProfileRepository {
     val profile: StateFlow<CoachProfile>
+
+    /**
+     * Replaces the whole profile, so build [profile] from a loaded one.
+     *
+     * @throws com.example.coach.core.session.AccountDataException if the
+     * current profile was never loaded: saving then would erase it.
+     */
     suspend fun update(profile: CoachProfile)
 
     /**
@@ -17,6 +24,9 @@ interface CoachProfileRepository {
      * implementation fetches `GET /me/coach-profile` in the background and
      * this is the seam callers reading [profile] synchronously (`.value`,
      * not `.collect`) must await first to avoid racing that fetch.
+     * If that fetch failed, this tries again.
+     *
+     * @throws com.example.coach.core.session.AccountDataException if the profile couldn't be loaded.
      */
     suspend fun ensureLoaded()
 }
