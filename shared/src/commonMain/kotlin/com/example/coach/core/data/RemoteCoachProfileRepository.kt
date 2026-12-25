@@ -24,11 +24,15 @@ class RemoteCoachProfileRepository(
 ) : CoachProfileRepository {
 
     private val scoped = AccountScoped(session, UserRole.COACH, CoachProfile(), scope) {
-        client.get("/me/coach-profile").bodyOrThrow<CoachProfile>()
+        fetch()
     }
     override val profile: StateFlow<CoachProfile> = scoped.value
 
+    private suspend fun fetch() = client.get("/me/coach-profile").bodyOrThrow<CoachProfile>()
+
     override suspend fun ensureLoaded() = scoped.awaitLoaded()
+
+    override suspend fun reload() = scoped.update { fetch() }
 
     override suspend fun update(profile: CoachProfile) = scoped.update {
         client.put("/me/coach-profile") { setBody(profile) }.bodyOrThrow<CoachProfile>()

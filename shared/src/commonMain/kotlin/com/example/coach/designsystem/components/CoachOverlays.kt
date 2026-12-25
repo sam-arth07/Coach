@@ -1,6 +1,8 @@
 package com.example.coach.designsystem.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -84,6 +86,8 @@ fun CoachModalBottomSheet(
  * @param dismissText Label for the dismissing (secondary) action.
  * @param onConfirm Called when the user confirms.
  * @param onDismiss Called on dismiss action, back press, or outside tap.
+ * @param isConfirming Whether the confirmed action is running. Both buttons are off meanwhile.
+ * @param content Shown under [message], such as a text field.
  */
 @Composable
 fun CoachConfirmDialog(
@@ -92,7 +96,9 @@ fun CoachConfirmDialog(
     confirmText: String,
     dismissText: String,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isConfirming: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit = {}
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -106,16 +112,20 @@ fun CoachConfirmDialog(
             )
         },
         text = {
-            Text(
-                text = message,
-                style = CoachTheme.typography.bodyMedium,
-                color = CoachTheme.colors.textSecondary
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)) {
+                Text(
+                    text = message,
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary
+                )
+                content()
+            }
         },
         confirmButton = {
             CoachButton(
                 text = confirmText,
                 onClick = onConfirm,
+                loading = isConfirming,
                 variant = CoachButtonVariant.Filled
             )
         },
@@ -123,6 +133,7 @@ fun CoachConfirmDialog(
             CoachButton(
                 text = dismissText,
                 onClick = onDismiss,
+                enabled = !isConfirming,
                 variant = CoachButtonVariant.Text
             )
         }

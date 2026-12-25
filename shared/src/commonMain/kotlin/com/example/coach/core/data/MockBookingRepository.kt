@@ -1,0 +1,130 @@
+package com.example.coach.core.data
+
+import com.example.coach.core.model.Booking
+import com.example.coach.core.model.BookingHours
+import com.example.coach.core.model.BookingStatus
+import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.FreeTimes
+import com.example.coach.core.network.ApiException
+import com.example.coach.core.network.PagedResponse
+import kotlin.time.Clock
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+
+private const val HOUR_MS = 3_600_000L
+private const val SESSION_MINUTES = 60
+
+/**
+ * In-memory sessions. As in [MockQueriesRepository], the signed-in learner is
+ * [MockQueriesRepository.SELF_COACHEE_NAME] and everyone else is a learner of
+ * the signed-in coach.
+ */
+class MockBookingRepository(
+    private val coachRepository: CoachRepository,
+    private val queriesRepository: QueriesRepository
+) : BookingRepository {
+
+    private val nextFullHour = (Clock.System.now().toEpochMilliseconds() / HOUR_MS + 1) * HOUR_MS
+    private val freeTimes = (1..10).flatMap { day -> listOf(0, 1, 4).map { nextFullHour + (day * 24 + it) * HOUR_MS } }
+
+    private var hours = BookingHours()
+    private val bookings = MutableStateFlow(
+        listOf(
+            Booking(
+                id = "b1",
+                threadId = "t3",
+                coachId = "self",
+                coachName = "Coach",
+                coacheeName = "Suchitra Prusti",
+                startsAtEpochMs = freeTimes.first(),
+                endsAtEpochMs = freeTimes.first() + HOUR_MS,
+                deliveryMode = DeliveryMode.REMOTE,
+                price = 800,
+                note = "Complete beginner",
+                status = BookingStatus.CONFIRMED,
+                upcoming = true
+            )
+        )
+    )
+
+    private fun Booking.isOf(asCoach: Boolean) = (coacheeName != MockQueriesRepository.SELF_COACHEE_NAME) == asCoach
+
+    override fun refresh() = Unit
+
+    override suspend fun getHours(): BookingHours {
+        delay(300)
+        return hours
+    }
+
+    override suspend fun saveHours(hours: BookingHours): BookingHours {
+        delay(300)
+        this.hours = hours
+        return hours
+    }
+
+    override suspend fun getFreeTimes(coachId: String): FreeTimes {
+        delay(300)
+        val taken = bookings.value.filter { it.coachId == coachId && it.upcoming }.map { it.startsAtEpochMs }
+        return FreeTimes(SESSION_MINUTES, freeTimes - taken.toSet())
+    }
+
+    override suspend fun book(
+        coachId: String,
+        startsAtEpochMs: Long,
+        deliveryMode: DeliveryMode,
+        note: String,
+        requestId: String
+    ): Booking {
+        if (startsAtEpochMs !in getFreeTimes(coachId).startsAtEpochMs) {
+            throw ApiException("this time is no longer free", code = "SLOT_TAKEN", httpStatus = 409)
+        }
+        val coach = coachRepository.getCoachById(coachId) ?: throw ApiException("coach not found", httpStatus = 404)
+        val thread = queriesRepository.createThread(
+            coachId = coachId,
+            coachName = coach.name,
+            coacheeName = MockQueriesRepository.SELF_COACHEE_NAME,
+            firstMessage = "Session booked"
+        )
+        val booking = Booking(
+            id = "b${bookings.value.size + 1}",
+            threadId = thread.id,
+            coachId = coachId,
+            coachName = coach.name,
+            coachPhotoUrl = coach.photoUrl,
+            coacheeName = MockQueriesRepository.SELF_COACHEE_NAME,
+            startsAtEpochMs = startsAtEpochMs,
+            endsAtEpochMs = startsAtEpochMs + SESSION_MINUTES * 60_000L,
+            deliveryMode = deliveryMode,
+            location = if (deliveryMode == DeliveryMode.IN_PERSON) coach.location else "",
+            price = coach.pricePerSession,
+            note = note,
+            status = BookingStatus.CONFIRMED,
+            upcoming = true
+        )
+        bookings.update { it + booking }
+        return booking
+    }
+
+    override fun upcoming(asCoach: Boolean): Flow<Result<List<Booking>>> = bookings.map { all ->
+        Result.success(all.filter { it.isOf(asCoach) && it.upcoming }.sortedBy { it.startsAtEpochMs })
+    }
+
+    override suspend fun getPast(asCoach: Boolean, offset: Int): PagedResponse<Booking> {
+        delay(300)
+        val past = bookings.value.filter { it.isOf(asCoach) && !it.upcoming }.sortedByDescending { it.startsAtEpochMs }
+        return PagedResponse(past.drop(offset), past.size)
+    }
+
+    override fun booking(id: String): Flow<Result<Booking>> = bookings.map { all -> Result.success(all.first { it.id == id }) }
+
+    override suspend fun cancel(id: String, reason: String): Booking {
+        delay(300)
+        bookings.update { all ->
+            all.map { if (it.id == id) it.copy(status = BookingStatus.CANCELLED, upcoming = false) else it }
+        }
+        return bookings.value.first { it.id == id }
+    }
+}

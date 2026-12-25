@@ -73,7 +73,7 @@ data class CoachProfile(
         ChecklistItem(ProfileSection.DELIVERY_MODE, "Set how you deliver sessions", deliveryMode != null),
         ChecklistItem(ProfileSection.AVAILABILITY, "Set your availability", availabilitySet),
         ChecklistItem(ProfileSection.PACKAGES, "Set your packages", packages.isNotEmpty()),
-        ChecklistItem(ProfileSection.SESSION_DAYS, "Pick your session days", sessionDays.isNotEmpty())
+        ChecklistItem(ProfileSection.SESSION_DAYS, "Set your session hours", sessionDays.isNotEmpty())
     )
 
     /** What the backend needs before it puts a coach in lists and search, by its own rule. */

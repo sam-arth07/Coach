@@ -1,0 +1,127 @@
+package com.example.coach.feature.booking
+
+import com.example.coach.core.model.Booking
+import com.example.coach.core.model.BookingStatus
+import com.example.coach.core.network.ApiException
+import com.example.coach.core.session.UserRole
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+
+/** The list of sessions and the page of one session. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SessionsViewModelTest {
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val past = (1..3).map { booking("p$it", startsAt = it * HOUR_MS, upcoming = false) }
+
+    @Test
+    fun sessionThatWasCancelledMovesToThePast() = runTest {
+        val bookings = FakeBookings(booking("b1"), booking("b2"))
+        val viewModel = SessionsViewModel(bookings, signedInAs(UserRole.COACHEE))
+        runCurrent()
+        assertEquals(listOf("b1", "b2"), viewModel.state.value.upcoming?.map { it.id })
+        assertEquals(emptyList(), viewModel.state.value.past)
+
+        bookings.cancel("b1", "")
+        runCurrent()
+
+        assertEquals(listOf("b2"), viewModel.state.value.upcoming?.map { it.id })
+        assertEquals(listOf("b1"), viewModel.state.value.past?.map { it.id })
+    }
+
+    @Test
+    fun pastSessionsLoadInPages() = runTest {
+        val viewModel = SessionsViewModel(FakeBookings(*past.toTypedArray()), signedInAs(UserRole.COACH))
+        runCurrent()
+        assertTrue(viewModel.state.value.hasMorePast)
+
+        viewModel.handleIntent(SessionsContract.Intent.OnShowMoreClicked)
+        runCurrent()
+
+        assertEquals(3, viewModel.state.value.past?.size)
+        assertFalse(viewModel.state.value.hasMorePast)
+        assertFalse(viewModel.state.value.isLoadingMore)
+    }
+
+    @Test
+    fun failedLoadCanBeRetried() = runTest {
+        val bookings = FakeBookings(booking("b1"))
+        bookings.failure = IllegalStateException("offline")
+        val viewModel = SessionsViewModel(bookings, signedInAs(UserRole.COACHEE))
+        runCurrent()
+        assertEquals("offline", viewModel.state.value.error)
+
+        bookings.failure = null
+        viewModel.handleIntent(SessionsContract.Intent.OnRetryClicked)
+        runCurrent()
+
+        assertNull(viewModel.state.value.error)
+        assertFalse(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun cancellingSendsTheReasonAndShowsTheResult() = runTest {
+        val bookings = FakeBookings(booking("b1"))
+        val viewModel = SessionDetailViewModel(bookings, signedInAs(UserRole.COACH))
+        viewModel.handleIntent(SessionDetailContract.Intent.Load("b1"))
+        runCurrent()
+        assertTrue(viewModel.state.value.canCancel)
+
+        viewModel.handleIntent(SessionDetailContract.Intent.OnCancelClicked)
+        viewModel.handleIntent(SessionDetailContract.Intent.OnCancelReasonChanged(" I'm unwell "))
+        viewModel.handleIntent(SessionDetailContract.Intent.OnCancelConfirmed)
+        runCurrent()
+
+        val state = viewModel.state.value
+        assertEquals("I'm unwell", bookings.cancelReason)
+        assertEquals(BookingStatus.CANCELLED, state.booking?.status)
+        assertFalse(state.isConfirmingCancel || state.isCancelling || state.canCancel)
+    }
+
+    @Test
+    fun refusedCancelSaysWhyAndKeepsTheSession() = runTest {
+        val bookings = FakeBookings(booking("b1"))
+        val viewModel = SessionDetailViewModel(bookings, signedInAs(UserRole.COACH))
+        val effects = mutableListOf<SessionDetailContract.Effect>()
+        backgroundScope.launch { viewModel.effect.collect { effects += it } }
+        viewModel.handleIntent(SessionDetailContract.Intent.Load("b1"))
+        runCurrent()
+        bookings.failure = ApiException("it has started", code = "SESSION_STARTED", httpStatus = 409)
+
+        viewModel.handleIntent(SessionDetailContract.Intent.OnCancelConfirmed)
+        runCurrent()
+
+        assertEquals("it has started", (effects.single() as SessionDetailContract.Effect.ShowSnackbar).message)
+        assertNotNull(viewModel.state.value.booking)
+        assertFalse(viewModel.state.value.isCancelling)
+    }
+
+    @Test
+    fun onlyTheLearnerRatesAndOnlyAfterwards() = runTest {
+        val done = booking("b1", startsAt = 0, upcoming = false)
+        fun state(isCoachView: Boolean, booking: Booking) =
+            SessionDetailContract.State(isCoachView = isCoachView, booking = booking)
+        assertTrue(state(isCoachView = false, done).canRate)
+        assertFalse(state(isCoachView = true, done).canRate)
+        assertFalse(state(isCoachView = false, booking("b2")).canRate)
+        assertFalse(state(isCoachView = false, done.copy(status = BookingStatus.CANCELLED)).canRate)
+    }
+}

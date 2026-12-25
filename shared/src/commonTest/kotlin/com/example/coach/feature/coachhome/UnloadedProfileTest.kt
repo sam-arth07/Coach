@@ -2,6 +2,7 @@ package com.example.coach.feature.coachhome
 
 import com.example.coach.core.auth.AuthState
 import com.example.coach.core.data.CoachProfileRepository
+import com.example.coach.core.data.MockBookingRepository
 import com.example.coach.core.data.MockCoachRepository
 import com.example.coach.core.data.MockProfileImageRepository
 import com.example.coach.core.data.MockQueriesRepository
@@ -57,7 +58,9 @@ class UnloadedProfileTest {
     @Test
     fun availabilityToggleKeepsTheRestOfTheProfile() = runTest {
         openOffline()
-        val viewModel = CoachHomeViewModel(repository, MockQueriesRepository())
+        val queries = MockQueriesRepository()
+        val bookings = MockBookingRepository(MockCoachRepository(repository), queries)
+        val viewModel = CoachHomeViewModel(repository, queries, bookings)
         settle()
         assertNotNull(viewModel.state.value.error)
         assertNull(viewModel.state.value.profile)
@@ -103,6 +106,8 @@ private class FakeServerProfileRepository(
     override val profile = scoped.value
 
     override suspend fun ensureLoaded() = scoped.awaitLoaded()
+
+    override suspend fun reload() = scoped.update { respond { server } }
 
     override suspend fun update(profile: CoachProfile) = scoped.update {
         respond {

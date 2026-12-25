@@ -2,6 +2,7 @@ package com.example.coach.feature.coacheehome
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.ReviewRepository
 import com.example.coach.core.session.SessionManager
@@ -26,12 +27,11 @@ import kotlinx.coroutines.launch
 class CoachDetailViewModel(
     private val coachRepository: CoachRepository,
     private val reviewRepository: ReviewRepository,
-    session: SessionManager
+    private val bookingRepository: BookingRepository,
+    private val session: SessionManager
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(
-        CoachDetailContract.State(isGuest = session.activeRole == UserRole.GUEST)
-    )
+    private val _state = MutableStateFlow(CoachDetailContract.State())
     val state = _state.asStateFlow()
 
     private val _effect = MutableSharedFlow<CoachDetailContract.Effect>()
@@ -47,14 +47,12 @@ class CoachDetailViewModel(
                     load(intent.coachId)
                 }
             }
+            CoachDetailContract.Intent.OnBookClicked ->
+                leaveFor("Sign in to book a session", CoachDetailContract.Effect::NavigateToBookSession)
             // Both "Instant Connect" and "Add Note" navigate to the send-interest flow.
             CoachDetailContract.Intent.OnSendInterestClicked,
-            CoachDetailContract.Intent.OnAddNoteClicked -> {
-                viewModelScope.launch {
-                    val id = coachId ?: return@launch
-                    _effect.emit(CoachDetailContract.Effect.NavigateToSendInterest(id))
-                }
-            }
+            CoachDetailContract.Intent.OnAddNoteClicked ->
+                leaveFor("Sign in to message a coach", CoachDetailContract.Effect::NavigateToSendInterest)
             is CoachDetailContract.Intent.OnHeroPageChanged -> {
                 _state.update { it.copy(heroPage = intent.page) }
             }
@@ -91,6 +89,19 @@ class CoachDetailViewModel(
         }
     }
 
+    /** Opens a screen about this coach. A guest has to sign in first, because the backend refuses them there. */
+    private fun leaveFor(guestMessage: String, screen: (String) -> CoachDetailContract.Effect) {
+        val id = coachId ?: return
+        viewModelScope.launch {
+            if (session.activeRole == UserRole.GUEST) {
+                _effect.emit(CoachDetailContract.Effect.ShowSnackbar(guestMessage))
+                _effect.emit(CoachDetailContract.Effect.NavigateToWelcome)
+            } else {
+                _effect.emit(screen(id))
+            }
+        }
+    }
+
     private fun load(coachId: String) {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
@@ -104,10 +115,14 @@ class CoachDetailViewModel(
                 }
                 val reviews = runCatching { reviewRepository.getReviewsForCoach(coachId) }
                     .getOrDefault(emptyList())
+                // Without them the page still offers a message.
+                val freeTimes = runCatching { bookingRepository.getFreeTimes(coachId).startsAtEpochMs }
+                    .getOrDefault(emptyList())
                 _state.update {
                     it.copy(
                         isLoading = false,
                         coach = coach,
+                        nextFreeTime = freeTimes.firstOrNull(),
                         categoryNames = categoryNames,
                         reviews = reviews,
                         error = if (coach == null) "Coach not found" else null

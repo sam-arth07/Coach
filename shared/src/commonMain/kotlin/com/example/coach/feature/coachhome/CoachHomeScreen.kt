@@ -49,6 +49,7 @@ import com.example.coach.designsystem.components.CoachDivider
 import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachSwitch
 import com.example.coach.designsystem.theme.CoachTheme
+import com.example.coach.feature.booking.BookingCard
 
 @Composable
 fun CoachHomeScreen(
@@ -89,6 +90,8 @@ fun CoachHomeScreen(
                 onSectionClick = { onIntent(CoachHomeContract.Intent.OnChecklistItemClicked(it)) }
             )
 
+            UpcomingSessions(state = state, onIntent = onIntent)
+
             if (!profile.isComplete) {
                 CompletionCard(profile = profile, onIntent = onIntent)
             }
@@ -106,8 +109,6 @@ fun CoachHomeScreen(
                 stats = state.stats,
                 onRequestsClick = { onIntent(CoachHomeContract.Intent.OnQueriesClicked) }
             )
-
-            UpcomingSessionsCard()
         }
     }
 }
@@ -419,35 +420,74 @@ private fun CertificationsNudge() {
     }
 }
 
+/** The next few sessions, and the way to the coach's hours. */
 @Composable
-private fun UpcomingSessionsCard() {
-    Column {
+private fun UpcomingSessions(
+    state: CoachHomeContract.State,
+    onIntent: (CoachHomeContract.Intent) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
         Text(
             text = "Upcoming sessions",
             style = CoachTheme.typography.titleMedium,
             color = CoachTheme.colors.textPrimary
         )
-        Spacer(Modifier.height(CoachTheme.spacing.small))
-        CoachCard(modifier = Modifier.fillMaxWidth(), variant = CoachCardVariant.Filled) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(CoachTheme.spacing.large),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    imageVector = Lucide.CalendarClock,
-                    contentDescription = null,
-                    modifier = Modifier.size(32.dp),
-                    tint = CoachTheme.colors.textSecondary
-                )
-                Spacer(Modifier.height(CoachTheme.spacing.small))
-                Text(
-                    text = "No sessions yet",
-                    style = CoachTheme.typography.bodyMedium,
-                    color = CoachTheme.colors.textSecondary
+        val sessions = state.sessions
+        if (sessions.isNullOrEmpty()) {
+            NoSessionsCard(
+                when {
+                    sessions != null -> "No sessions booked"
+                    state.sessionsFailed -> "Couldn't load your sessions. Trying again."
+                    else -> "Loading your sessions"
+                }
+            )
+        } else {
+            sessions.take(3).forEach { booking ->
+                BookingCard(
+                    booking = booking,
+                    isCoachView = true,
+                    onClick = { onIntent(CoachHomeContract.Intent.OnSessionClicked(booking.id)) }
                 )
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+            CoachButton(
+                text = "Session hours",
+                onClick = { onIntent(CoachHomeContract.Intent.OnSessionHoursClicked) },
+                variant = CoachButtonVariant.Outlined,
+                modifier = Modifier.weight(1f)
+            )
+            CoachButton(
+                text = "All sessions",
+                onClick = { onIntent(CoachHomeContract.Intent.OnAllSessionsClicked) },
+                variant = CoachButtonVariant.Outlined,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun NoSessionsCard(message: String) {
+    CoachCard(modifier = Modifier.fillMaxWidth(), variant = CoachCardVariant.Filled) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(CoachTheme.spacing.large),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = Lucide.CalendarClock,
+                contentDescription = null,
+                modifier = Modifier.size(32.dp),
+                tint = CoachTheme.colors.textSecondary
+            )
+            Spacer(Modifier.height(CoachTheme.spacing.small))
+            Text(
+                text = message,
+                style = CoachTheme.typography.bodyMedium,
+                color = CoachTheme.colors.textSecondary
+            )
         }
     }
 }

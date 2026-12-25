@@ -97,6 +97,9 @@ class EditCoachProfileViewModel(
             EditCoachProfileContract.Intent.OnAvailabilityToggled -> {
                 _state.update { it.copy(availabilityEnabled = !it.availabilityEnabled) }
             }
+            EditCoachProfileContract.Intent.OnSessionHoursClicked -> {
+                viewModelScope.launch { _effect.emit(EditCoachProfileContract.Effect.NavigateToSessionHours) }
+            }
             EditCoachProfileContract.Intent.OnSaveClicked -> {
                 save()
             }
@@ -138,14 +141,6 @@ class EditCoachProfileViewModel(
                 }
             }
             // Toggle intents
-            is EditCoachProfileContract.Intent.OnSessionDayToggled -> {
-                _state.update {
-                    val days = it.selectedSessionDays
-                    it.copy(
-                        selectedSessionDays = if (intent.day in days) days - intent.day else days + intent.day
-                    )
-                }
-            }
             is EditCoachProfileContract.Intent.OnAudienceToggled -> {
                 _state.update {
                     val types = it.selectedAudienceTypes
@@ -358,7 +353,6 @@ class EditCoachProfileViewModel(
                     allCategories = categories,
                     focusSection = focusSection,
                     packages = profile.packages,
-                    selectedSessionDays = profile.sessionDays.toSet(),
                     selectedAudienceTypes = profile.audienceTypes.toSet(),
                     selectedBatchTypes = profile.batchTypes.toSet(),
                     certifications = profile.certifications
@@ -393,7 +387,6 @@ class EditCoachProfileViewModel(
                         pricePerSession = current.priceText.toIntOrNull(),
                         availabilitySet = current.availabilityEnabled,
                         packages = current.packages,
-                        sessionDays = current.selectedSessionDays.toList(),
                         audienceTypes = current.selectedAudienceTypes.toList(),
                         batchTypes = current.selectedBatchTypes.toList(),
                         certifications = current.certifications

@@ -1,0 +1,107 @@
+package com.example.coach.feature.booking
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.coach.core.data.BookingRepository
+import com.example.coach.core.model.Booking
+import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.UserRole
+import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** ViewModel for the list of sessions, implementing MVI via [SessionsContract]. */
+class SessionsViewModel(
+    private val bookingRepository: BookingRepository,
+    session: SessionManager
+) : ViewModel() {
+
+    private val isCoachView = session.activeRole == UserRole.COACH
+
+    private val _state = MutableStateFlow(SessionsContract.State(isCoachView = isCoachView))
+    val state = _state.asStateFlow()
+
+    private val _effect = MutableSharedFlow<SessionsContract.Effect>()
+    val effect = _effect.asSharedFlow()
+
+    private var pastJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            bookingRepository.upcoming(isCoachView).collect { result ->
+                result.onSuccess(::showUpcoming).onFailure(::showFailure)
+            }
+        }
+        loadPast()
+    }
+
+    fun handleIntent(intent: SessionsContract.Intent) {
+        when (intent) {
+            SessionsContract.Intent.OnRetryClicked -> {
+                _state.update { it.copy(error = null) }
+                bookingRepository.refresh()
+                loadPast()
+            }
+            is SessionsContract.Intent.OnSessionClicked ->
+                emit(SessionsContract.Effect.NavigateToSession(intent.bookingId))
+            SessionsContract.Intent.OnShowMoreClicked -> if (pastJob?.isActive != true) loadMorePast()
+            SessionsContract.Intent.OnBackClicked -> emit(SessionsContract.Effect.NavigateBack)
+        }
+    }
+
+    private fun emit(effect: SessionsContract.Effect) {
+        viewModelScope.launch { _effect.emit(effect) }
+    }
+
+    private fun showUpcoming(sessions: List<Booking>) {
+        val ids = sessions.map { it.id }.toSet()
+        val hasOneLeft = _state.value.upcoming.orEmpty().any { it.id !in ids }
+        _state.update { it.copy(upcoming = sessions, error = if (it.past == null) it.error else null) }
+        // It ended or was cancelled, so it belongs to the past ones now.
+        if (hasOneLeft) loadPast()
+    }
+
+    private fun showFailure(cause: Throwable) {
+        _state.update { it.copy(error = cause.message ?: "Couldn't load your sessions") }
+    }
+
+    private fun loadPast() {
+        pastJob?.cancel()
+        pastJob = viewModelScope.launch {
+            try {
+                val page = bookingRepository.getPast(isCoachView, offset = 0)
+                _state.update { it.copy(past = page.items, pastTotal = page.total, isLoadingMore = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Ones that did load stay on screen.
+                if (_state.value.past == null) showFailure(e)
+            }
+        }
+    }
+
+    private fun loadMorePast() {
+        _state.update { it.copy(isLoadingMore = true) }
+        pastJob = viewModelScope.launch {
+            try {
+                val page = bookingRepository.getPast(isCoachView, offset = _state.value.past.orEmpty().size)
+                _state.update {
+                    it.copy(past = (it.past.orEmpty() + page.items).distinctBy(Booking::id), pastTotal = page.total)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _effect.emit(
+                    SessionsContract.Effect.ShowSnackbar(e.message ?: "Couldn't load more", CoachSnackbarType.Error)
+                )
+            }
+            _state.update { it.copy(isLoadingMore = false) }
+        }
+    }
+}

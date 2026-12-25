@@ -23,4 +23,7 @@ class ApiException(
 
     /** The coach paused new coachees, so a conversation with them can't be started. */
     val isCoachNotAccepting: Boolean get() = code == "COACH_NOT_ACCEPTING"
+
+    /** Someone else booked this time first, or it is too soon by now. */
+    val isTimeTaken: Boolean get() = code == "SLOT_TAKEN"
 }

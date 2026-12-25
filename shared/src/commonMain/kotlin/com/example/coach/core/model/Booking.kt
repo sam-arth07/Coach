@@ -1,0 +1,89 @@
+package com.example.coach.core.model
+
+import kotlinx.datetime.DayOfWeek
+import kotlinx.serialization.Serializable
+
+const val MINUTES_PER_DAY = 24 * 60
+
+/** The session lengths the backend accepts. */
+val sessionLengths = listOf(30, 45, 60, 90)
+
+@Serializable
+enum class BookingStatus {
+    CONFIRMED,
+    CANCELLED
+}
+
+/** One session, as both the coach and the learner see it. */
+@Serializable
+data class Booking(
+    val id: String,
+    /** The pair's conversation, where every change is announced too. */
+    val threadId: String,
+    val coachId: String,
+    val coachName: String,
+    val coachPhotoUrl: String? = null,
+    val coacheeName: String,
+    val coacheePhotoUrl: String? = null,
+    val startsAtEpochMs: Long,
+    val endsAtEpochMs: Long,
+    val deliveryMode: DeliveryMode,
+    /** Where the coach teaches, empty for an online session. */
+    val location: String = "",
+    /** What was agreed. It is paid to the coach directly, not in the app. */
+    val price: Int,
+    val note: String = "",
+    val status: BookingStatus,
+    val cancelledByCoach: Boolean? = null,
+    /** False once it is over or was cancelled. */
+    val upcoming: Boolean
+) {
+    val minutes: Int get() = ((endsAtEpochMs - startsAtEpochMs) / 60_000).toInt()
+
+    /** The person on the other side. */
+    fun otherName(isCoachView: Boolean): String = if (isCoachView) coacheeName else coachName
+
+    /** The backend refuses to cancel a session that has started. */
+    fun canCancel(nowEpochMs: Long): Boolean = status == BookingStatus.CONFIRMED && startsAtEpochMs > nowEpochMs
+}
+
+/** The times a coach can be booked at, soonest first. */
+@Serializable
+data class FreeTimes(
+    /** Null when the coach has not set any hours. */
+    val sessionMinutes: Int? = null,
+    val startsAtEpochMs: List<Long> = emptyList()
+)
+
+/** One stretch of a weekday in which a coach can be booked, in minutes since midnight. */
+@Serializable
+data class HoursWindow(
+    val day: @Serializable(with = DayOfWeekSerializer::class) DayOfWeek,
+    val startMinute: Int,
+    /** Up to [MINUTES_PER_DAY], the midnight that ends the day. */
+    val endMinute: Int
+)
+
+/** When a coach can be booked, every week. Without [windows] they can't be. */
+@Serializable
+data class BookingHours(
+    /** The zone the windows are in, like "Asia/Kolkata". Null until the coach first saves. */
+    val timeZone: String? = null,
+    val sessionMinutes: Int? = null,
+    val windows: List<HoursWindow> = emptyList()
+) {
+    /** Why the backend would refuse these hours, or null if it wouldn't. */
+    fun problem(): String? {
+        val tooShort = windows.firstOrNull { it.endMinute - it.startMinute < (sessionMinutes ?: 0) }
+        val overlapping = windows.groupBy { it.day }.entries.firstOrNull { (_, sameDay) ->
+            sameDay.sortedBy { it.startMinute }.zipWithNext().any { (a, b) -> b.startMinute < a.endMinute }
+        }
+        return when {
+            tooShort != null -> "${tooShort.day.fullName()}: a $sessionMinutes minute session doesn't fit"
+            overlapping != null -> "${overlapping.key.fullName()}: two times overlap"
+            else -> null
+        }
+    }
+}
+
+fun DayOfWeek.fullName(): String = name.lowercase().replaceFirstChar { it.uppercase() }

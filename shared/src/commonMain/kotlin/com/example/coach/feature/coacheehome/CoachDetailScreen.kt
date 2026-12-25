@@ -58,6 +58,7 @@ import com.example.coach.core.model.Coach
 import com.example.coach.core.model.ResponsiveTier
 import com.example.coach.core.model.Review
 import com.example.coach.core.model.VerificationStatus
+import com.example.coach.core.time.startLabel
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachDivider
@@ -73,6 +74,7 @@ import com.example.coach.designsystem.components.CoachStickyBottomBar
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.rememberShareText
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.TimeZone
 
 // ── Display helpers ──────────────────────────────────────────────────────────
 
@@ -493,7 +495,28 @@ private fun CoachDetailContent(
         CoachStickyBottomBar(
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            if (coach.acceptingRequests) {
+            val nextFreeTime = state.nextFreeTime
+            if (coach.acceptingRequests && nextFreeTime != null) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Next free: " + nextFreeTime.startLabel(TimeZone.currentSystemDefault()),
+                        style = CoachTheme.typography.labelMedium,
+                        color = CoachTheme.colors.textSecondary
+                    )
+                    CoachButton(
+                        text = "Send a message",
+                        onClick = { onIntent(CoachDetailContract.Intent.OnAddNoteClicked) },
+                        variant = CoachButtonVariant.Text,
+                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)
+                    )
+                }
+                Spacer(Modifier.width(sp.medium))
+                CoachButton(
+                    text = "Book a session",
+                    onClick = { onIntent(CoachDetailContract.Intent.OnBookClicked) },
+                    modifier = Modifier.weight(1.2f)
+                )
+            } else if (coach.acceptingRequests) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = coach.subcategory ?: "Coaching",

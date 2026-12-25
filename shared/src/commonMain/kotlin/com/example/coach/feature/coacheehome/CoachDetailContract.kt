@@ -11,7 +11,8 @@ interface CoachDetailContract {
     data class State(
         val coach: Coach? = null,
         val categoryNames: List<String> = emptyList(),
-        val isGuest: Boolean = false,
+        /** When the coach can be booked next; null if they can't be, or it couldn't be loaded. */
+        val nextFreeTime: Long? = null,
         val isLoading: Boolean = false,
         val error: String? = null,
         val reviews: List<Review> = emptyList(),
@@ -21,6 +22,7 @@ interface CoachDetailContract {
 
     sealed interface Intent {
         data class Load(val coachId: String) : Intent
+        data object OnBookClicked : Intent
         data object OnSendInterestClicked : Intent
         data object OnAddNoteClicked : Intent
         data class OnHeroPageChanged(val page: Int) : Intent
@@ -43,5 +45,9 @@ interface CoachDetailContract {
         ) : Effect
         data object NavigateBack : Effect
         data class NavigateToSendInterest(val coachId: String) : Effect
+        data class NavigateToBookSession(val coachId: String) : Effect
+
+        /** Where a guest signs in. */
+        data object NavigateToWelcome : Effect
     }
 }

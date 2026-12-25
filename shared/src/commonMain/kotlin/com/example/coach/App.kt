@@ -26,6 +26,18 @@ import com.example.coach.designsystem.components.CoachSnackbar
 import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachSnackbarType
 import com.example.coach.di.appModule
+import com.example.coach.feature.booking.BookSessionContract
+import com.example.coach.feature.booking.BookSessionScreen
+import com.example.coach.feature.booking.BookSessionViewModel
+import com.example.coach.feature.booking.SessionDetailContract
+import com.example.coach.feature.booking.SessionDetailScreen
+import com.example.coach.feature.booking.SessionDetailViewModel
+import com.example.coach.feature.booking.SessionHoursContract
+import com.example.coach.feature.booking.SessionHoursScreen
+import com.example.coach.feature.booking.SessionHoursViewModel
+import com.example.coach.feature.booking.SessionsContract
+import com.example.coach.feature.booking.SessionsScreen
+import com.example.coach.feature.booking.SessionsViewModel
 import com.example.coach.feature.coacheehome.CoachDetailContract
 import com.example.coach.feature.coacheehome.CoachDetailScreen
 import com.example.coach.feature.coacheehome.CoachDetailViewModel
@@ -335,7 +347,10 @@ fun App() {
                                         navViewModel.navigateTo(Routes.ComponentGallery)
                                     }
                                     CoacheeHomeContract.Effect.NavigateToQueries -> {
-                                        navViewModel.navigateTo(Routes.Queries)
+                                        navViewModel.navigateTo(Routes.Queries())
+                                    }
+                                    CoacheeHomeContract.Effect.NavigateToSessions -> {
+                                        navViewModel.navigateTo(Routes.Sessions)
                                     }
                                     CoacheeHomeContract.Effect.NavigateToWelcome -> {
                                         navViewModel.navigateTo(Routes.Welcome)
@@ -399,6 +414,12 @@ fun App() {
                                     CoachDetailContract.Effect.NavigateBack -> {
                                         navViewModel.pop()
                                     }
+                                    is CoachDetailContract.Effect.NavigateToBookSession -> {
+                                        navViewModel.navigateTo(Routes.BookSession(effect.coachId))
+                                    }
+                                    CoachDetailContract.Effect.NavigateToWelcome -> {
+                                        navViewModel.navigateTo(Routes.Welcome)
+                                    }
                                     is CoachDetailContract.Effect.NavigateToSendInterest -> {
                                         navViewModel.navigateTo(Routes.SendInterest(effect.coachId))
                                     }
@@ -429,7 +450,16 @@ fun App() {
                                         navViewModel.navigateTo(Routes.CoachProfile)
                                     }
                                     CoachHomeContract.Effect.NavigateToQueries -> {
-                                        navViewModel.navigateTo(Routes.Queries)
+                                        navViewModel.navigateTo(Routes.Queries())
+                                    }
+                                    CoachHomeContract.Effect.NavigateToSessionHours -> {
+                                        navViewModel.navigateTo(Routes.SessionHours)
+                                    }
+                                    CoachHomeContract.Effect.NavigateToSessions -> {
+                                        navViewModel.navigateTo(Routes.Sessions)
+                                    }
+                                    is CoachHomeContract.Effect.NavigateToSession -> {
+                                        navViewModel.navigateTo(Routes.SessionDetail(effect.bookingId))
                                     }
                                     CoachHomeContract.Effect.NavigateToGallery -> {
                                         navViewModel.navigateTo(Routes.ComponentGallery)
@@ -522,6 +552,9 @@ fun App() {
                         LaunchedEffect(editProfileViewModel) {
                             editProfileViewModel.effect.collect { effect ->
                                 when (effect) {
+                                    EditCoachProfileContract.Effect.NavigateToSessionHours -> {
+                                        navViewModel.navigateTo(Routes.SessionHours)
+                                    }
                                     EditCoachProfileContract.Effect.NavigateBack -> {
                                         navViewModel.pop()
                                     }
@@ -559,7 +592,7 @@ fun App() {
                                     SendInterestContract.Effect.NavigateToQueries -> {
                                         // Replace, don't push: the submitted form must not be
                                         // reachable via back (re-submit -> duplicate query).
-                                        navViewModel.replaceTop(Routes.Queries)
+                                        navViewModel.replaceTop(Routes.Queries())
                                     }
                                 }
                             }
@@ -572,12 +605,12 @@ fun App() {
                             }
                         )
                     }
-                    entry<Routes.Queries> {
+                    entry<Routes.Queries> { key ->
                         val queriesViewModel: QueriesViewModel = koinViewModel()
                         val state by queriesViewModel.state.collectAsState()
 
-                        LaunchedEffect(Unit) {
-                            queriesViewModel.handleIntent(QueriesContract.Intent.Load)
+                        LaunchedEffect(key) {
+                            queriesViewModel.handleIntent(QueriesContract.Intent.Load(key.threadId, key.rate))
                         }
 
                         LaunchedEffect(queriesViewModel) {
@@ -597,6 +630,120 @@ fun App() {
                             state = state,
                             onIntent = { intent ->
                                 queriesViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.BookSession> { key ->
+                        val bookSessionViewModel: BookSessionViewModel = koinViewModel()
+                        val state by bookSessionViewModel.state.collectAsState()
+
+                        LaunchedEffect(key) {
+                            bookSessionViewModel.handleIntent(BookSessionContract.Intent.Load(key.coachId))
+                        }
+
+                        LaunchedEffect(bookSessionViewModel) {
+                            bookSessionViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    BookSessionContract.Effect.NavigateToSessions -> {
+                                        // Replace, don't push: back must not return to the form of a session that is booked.
+                                        navViewModel.replaceTop(Routes.Sessions)
+                                    }
+                                    BookSessionContract.Effect.NavigateBack -> {
+                                        navViewModel.pop()
+                                    }
+                                    is BookSessionContract.Effect.ShowSnackbar -> {
+                                        CoachSnackbarManager.show(effect.message, effect.type)
+                                    }
+                                }
+                            }
+                        }
+
+                        BookSessionScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                bookSessionViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.Sessions> {
+                        val sessionsViewModel: SessionsViewModel = koinViewModel()
+                        val state by sessionsViewModel.state.collectAsState()
+
+                        LaunchedEffect(sessionsViewModel) {
+                            sessionsViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    is SessionsContract.Effect.NavigateToSession -> {
+                                        navViewModel.navigateTo(Routes.SessionDetail(effect.bookingId))
+                                    }
+                                    SessionsContract.Effect.NavigateBack -> {
+                                        navViewModel.pop()
+                                    }
+                                    is SessionsContract.Effect.ShowSnackbar -> {
+                                        CoachSnackbarManager.show(effect.message, effect.type)
+                                    }
+                                }
+                            }
+                        }
+
+                        SessionsScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                sessionsViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.SessionDetail> { key ->
+                        val sessionDetailViewModel: SessionDetailViewModel = koinViewModel()
+                        val state by sessionDetailViewModel.state.collectAsState()
+
+                        LaunchedEffect(key) {
+                            sessionDetailViewModel.handleIntent(SessionDetailContract.Intent.Load(key.bookingId))
+                        }
+
+                        LaunchedEffect(sessionDetailViewModel) {
+                            sessionDetailViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    is SessionDetailContract.Effect.NavigateToChat -> {
+                                        navViewModel.navigateTo(Routes.Queries(effect.threadId, effect.rate))
+                                    }
+                                    SessionDetailContract.Effect.NavigateBack -> {
+                                        navViewModel.pop()
+                                    }
+                                    is SessionDetailContract.Effect.ShowSnackbar -> {
+                                        CoachSnackbarManager.show(effect.message, effect.type)
+                                    }
+                                }
+                            }
+                        }
+
+                        SessionDetailScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                sessionDetailViewModel.handleIntent(intent)
+                            }
+                        )
+                    }
+                    entry<Routes.SessionHours> {
+                        val sessionHoursViewModel: SessionHoursViewModel = koinViewModel()
+                        val state by sessionHoursViewModel.state.collectAsState()
+
+                        LaunchedEffect(sessionHoursViewModel) {
+                            sessionHoursViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    SessionHoursContract.Effect.NavigateBack -> {
+                                        navViewModel.pop()
+                                    }
+                                    is SessionHoursContract.Effect.ShowSnackbar -> {
+                                        CoachSnackbarManager.show(effect.message, effect.type)
+                                    }
+                                }
+                            }
+                        }
+
+                        SessionHoursScreen(
+                            state = state,
+                            onIntent = { intent ->
+                                sessionHoursViewModel.handleIntent(intent)
                             }
                         )
                     }

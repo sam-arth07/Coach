@@ -2,8 +2,10 @@ package com.example.coach.feature.coachhome
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.QueriesRepository
+import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.session.AccountDataException
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -20,7 +22,8 @@ import kotlinx.coroutines.launch
  */
 class CoachHomeViewModel(
     private val profileRepository: CoachProfileRepository,
-    private val queriesRepository: QueriesRepository
+    private val queriesRepository: QueriesRepository,
+    private val bookingRepository: BookingRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CoachHomeContract.State())
@@ -33,6 +36,13 @@ class CoachHomeViewModel(
         loadProfile()
         viewModelScope.launch {
             queriesRepository.coachStats().collect { stats -> _state.update { it.copy(stats = stats) } }
+        }
+        viewModelScope.launch {
+            bookingRepository.upcoming(asCoach = true).collect { result ->
+                result
+                    .onSuccess { sessions -> _state.update { it.copy(sessions = sessions, sessionsFailed = false) } }
+                    .onFailure { _state.update { it.copy(sessionsFailed = true) } }
+            }
         }
         // Nudge the coach toward completion on every visit to this screen.
         // A fresh ViewModel is created per navigation entry, so this fires on
@@ -69,50 +79,44 @@ class CoachHomeViewModel(
 
     fun handleIntent(intent: CoachHomeContract.Intent) {
         when (intent) {
-            is CoachHomeContract.Intent.OnChecklistItemClicked -> {
-                viewModelScope.launch {
-                    _effect.emit(CoachHomeContract.Effect.NavigateToEditProfile(intent.section))
+            is CoachHomeContract.Intent.OnChecklistItemClicked -> emit(
+                if (intent.section == ProfileSection.SESSION_DAYS) {
+                    CoachHomeContract.Effect.NavigateToSessionHours
+                } else {
+                    CoachHomeContract.Effect.NavigateToEditProfile(intent.section)
                 }
-            }
-            CoachHomeContract.Intent.OnEditProfileClicked -> {
-                viewModelScope.launch {
-                    _effect.emit(CoachHomeContract.Effect.NavigateToEditProfile(null))
-                }
-            }
-            CoachHomeContract.Intent.OnProfileClicked -> {
-                viewModelScope.launch {
-                    _effect.emit(CoachHomeContract.Effect.NavigateToCoachProfile)
-                }
-            }
-            CoachHomeContract.Intent.OnAvailabilityToggled -> {
-                viewModelScope.launch {
-                    try {
-                        profileRepository.ensureLoaded()
-                        val profile = profileRepository.profile.value
-                        profileRepository.update(profile.copy(availabilitySet = !profile.availabilitySet))
-                    } catch (e: Exception) {
-                        _effect.emit(
-                            CoachHomeContract.Effect.ShowSnackbar(
-                                e.message ?: "Couldn't update availability",
-                                CoachSnackbarType.Error
-                            )
-                        )
-                    }
-                }
-            }
-            CoachHomeContract.Intent.OnQueriesClicked -> {
-                viewModelScope.launch {
-                    _effect.emit(CoachHomeContract.Effect.NavigateToQueries)
-                }
-            }
-            CoachHomeContract.Intent.OnGalleryClicked -> {
-                viewModelScope.launch {
-                    _effect.emit(CoachHomeContract.Effect.NavigateToGallery)
-                }
-            }
-            CoachHomeContract.Intent.Refresh -> {
-                // Once loaded the profile is live, so only a failed load needs another go.
-                if (_state.value.error != null) loadProfile()
+            )
+            CoachHomeContract.Intent.OnEditProfileClicked -> emit(CoachHomeContract.Effect.NavigateToEditProfile(null))
+            CoachHomeContract.Intent.OnProfileClicked -> emit(CoachHomeContract.Effect.NavigateToCoachProfile)
+            CoachHomeContract.Intent.OnAvailabilityToggled -> toggleAvailability()
+            CoachHomeContract.Intent.OnQueriesClicked -> emit(CoachHomeContract.Effect.NavigateToQueries)
+            CoachHomeContract.Intent.OnSessionHoursClicked -> emit(CoachHomeContract.Effect.NavigateToSessionHours)
+            is CoachHomeContract.Intent.OnSessionClicked ->
+                emit(CoachHomeContract.Effect.NavigateToSession(intent.bookingId))
+            CoachHomeContract.Intent.OnAllSessionsClicked -> emit(CoachHomeContract.Effect.NavigateToSessions)
+            CoachHomeContract.Intent.OnGalleryClicked -> emit(CoachHomeContract.Effect.NavigateToGallery)
+            // Once loaded the profile is live, so only a failed load needs another go.
+            CoachHomeContract.Intent.Refresh -> if (_state.value.error != null) loadProfile()
+        }
+    }
+
+    private fun emit(effect: CoachHomeContract.Effect) {
+        viewModelScope.launch { _effect.emit(effect) }
+    }
+
+    private fun toggleAvailability() {
+        viewModelScope.launch {
+            try {
+                profileRepository.ensureLoaded()
+                val profile = profileRepository.profile.value
+                profileRepository.update(profile.copy(availabilitySet = !profile.availabilitySet))
+            } catch (e: Exception) {
+                _effect.emit(
+                    CoachHomeContract.Effect.ShowSnackbar(
+                        e.message ?: "Couldn't update availability",
+                        CoachSnackbarType.Error
+                    )
+                )
             }
         }
     }

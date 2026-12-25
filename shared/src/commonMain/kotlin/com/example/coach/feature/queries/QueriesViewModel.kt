@@ -63,9 +63,13 @@ class QueriesViewModel(
      */
     private var sent: List<QueryMessage> = emptyList()
 
+    /** The chat the screen was opened for, until it is open. */
+    private var requested: QueriesContract.Intent.Load? = null
+    private var hasLoaded = false
+
     fun handleIntent(intent: QueriesContract.Intent) {
         when (intent) {
-            QueriesContract.Intent.Load -> load()
+            is QueriesContract.Intent.Load -> load(intent)
             QueriesContract.Intent.OnRetryClicked -> queriesRepository.refreshInbox()
             is QueriesContract.Intent.OnThreadClicked -> openThread(intent.thread)
             QueriesContract.Intent.OnChatDismissed -> closeChat()
@@ -91,8 +95,15 @@ class QueriesViewModel(
 
     // ── private helpers ──────────────────────────────────────────────────────
 
-    private fun load() {
+    private fun load(intent: QueriesContract.Intent.Load) {
         loadJob?.cancel()
+        // The screen loads again when it is recreated. By then the chat may have been closed.
+        if (!hasLoaded && intent.threadId != null) {
+            requested = intent
+            // It can be newer than the inbox that is already here.
+            queriesRepository.refreshInbox()
+        }
+        hasLoaded = true
         val isCoachView = session.activeRole == UserRole.COACH
         _state.update { it.copy(isCoachView = isCoachView) }
         loadJob = viewModelScope.launch {
@@ -104,11 +115,20 @@ class QueriesViewModel(
                         error = (inbox as? Inbox.Failed)?.message
                     )
                 }
+                openRequested()
             }
         }
     }
 
+    private fun openRequested() {
+        val request = requested ?: return
+        val thread = _state.value.threads.firstOrNull { it.id == request.threadId } ?: return
+        openThread(thread)
+        if (request.rate) openRating()
+    }
+
     private fun openThread(thread: QueryThread) {
+        requested = null
         closeChat()
         _state.update { it.copy(selectedThread = thread, isChatLoading = true) }
         chatJob = viewModelScope.launch {

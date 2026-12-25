@@ -67,6 +67,10 @@ Adding a screen requires touching four places:
 - Signing out needs no navigation from the screen: `App.kt` follows `SessionManager.signOuts`. The same goes for changing role: it follows `roleSwitches`.
 - ViewModels are scoped to their back stack entry and are recreated when a screen is opened again.
 
+### Sessions (booking)
+
+`feature/booking/` is the learner's and the coach's side of booking; `BookingRepository` is the only way to the data. A learner has a session as soon as they book it, the coach doesn't accept it, and either side can cancel. The coach's days come from their session hours, so nothing else edits `sessionDays`. Show times with `core/time/SessionTime.kt`. The coach's hours are kept in the zone they were saved in, everything else is shown in the phone's zone.
+
 ### Design system
 
 `designsystem/` is a token-based design system, not raw Material3. `CoachTheme` (theme/CoachTheme.kt) provides colors, typography, spacing, and shapes through CompositionLocals — access tokens via `CoachTheme.colors`, `CoachTheme.typography`, etc., rather than `MaterialTheme`. Reusable components are the `Coach*` composables in `designsystem/components/` (CoachButton, CoachTextField, CoachSnackbar, ...); prefer these over ad-hoc Material widgets. Global snackbars go through the `CoachSnackbarManager` singleton.

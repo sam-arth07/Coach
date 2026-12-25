@@ -1,5 +1,6 @@
 package com.example.coach.feature.coachhome
 
+import com.example.coach.core.model.Booking
 import com.example.coach.core.model.CoachProfile
 import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.model.ThreadStats
@@ -14,6 +15,9 @@ interface CoachHomeContract {
         val profile: CoachProfile? = null,
         /** Null until they have loaded. */
         val stats: ThreadStats? = null,
+        /** The next sessions. Null until they have loaded. */
+        val sessions: List<Booking>? = null,
+        val sessionsFailed: Boolean = false,
         val isLoading: Boolean = true,
         val error: String? = null
     )
@@ -24,6 +28,9 @@ interface CoachHomeContract {
         data object OnProfileClicked : Intent
         data object OnAvailabilityToggled : Intent
         data object OnQueriesClicked : Intent
+        data object OnSessionHoursClicked : Intent
+        data class OnSessionClicked(val bookingId: String) : Intent
+        data object OnAllSessionsClicked : Intent
         data object OnGalleryClicked : Intent
         data object Refresh : Intent
     }
@@ -32,6 +39,9 @@ interface CoachHomeContract {
         data class NavigateToEditProfile(val section: ProfileSection?) : Effect
         data object NavigateToCoachProfile : Effect
         data object NavigateToQueries : Effect
+        data object NavigateToSessionHours : Effect
+        data object NavigateToSessions : Effect
+        data class NavigateToSession(val bookingId: String) : Effect
         data object NavigateToGallery : Effect
         data class ShowSnackbar(
             val message: String,

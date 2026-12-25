@@ -1,0 +1,103 @@
+package com.example.coach.feature.booking
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.coach.core.data.BookingRepository
+import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.UserRole
+import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+internal const val MAX_REASON_LENGTH = 300
+
+/** ViewModel for one session, implementing MVI via [SessionDetailContract]. */
+class SessionDetailViewModel(
+    private val bookingRepository: BookingRepository,
+    session: SessionManager
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(
+        SessionDetailContract.State(isCoachView = session.activeRole == UserRole.COACH)
+    )
+    val state = _state.asStateFlow()
+
+    private val _effect = MutableSharedFlow<SessionDetailContract.Effect>()
+    val effect = _effect.asSharedFlow()
+
+    private var bookingId: String? = null
+    private var followJob: Job? = null
+
+    fun handleIntent(intent: SessionDetailContract.Intent) {
+        when (intent) {
+            is SessionDetailContract.Intent.Load -> if (bookingId != intent.bookingId) {
+                bookingId = intent.bookingId
+                follow(intent.bookingId)
+            }
+            SessionDetailContract.Intent.OnRetryClicked -> bookingId?.let(::follow)
+            SessionDetailContract.Intent.OnMessageClicked -> openChat(rate = false)
+            SessionDetailContract.Intent.OnRateClicked -> openChat(rate = true)
+            SessionDetailContract.Intent.OnCancelClicked -> _state.update { it.copy(isConfirmingCancel = true) }
+            is SessionDetailContract.Intent.OnCancelReasonChanged ->
+                _state.update { it.copy(cancelReason = intent.text.take(MAX_REASON_LENGTH)) }
+            SessionDetailContract.Intent.OnCancelConfirmed -> cancel()
+            SessionDetailContract.Intent.OnCancelDismissed ->
+                _state.update { if (it.isCancelling) it else it.copy(isConfirmingCancel = false) }
+            SessionDetailContract.Intent.OnBackClicked -> emit(SessionDetailContract.Effect.NavigateBack)
+        }
+    }
+
+    private fun emit(effect: SessionDetailContract.Effect) {
+        viewModelScope.launch { _effect.emit(effect) }
+    }
+
+    private fun openChat(rate: Boolean) {
+        _state.value.booking?.let { emit(SessionDetailContract.Effect.NavigateToChat(it.threadId, rate)) }
+    }
+
+    private fun follow(id: String) {
+        followJob?.cancel()
+        _state.update { it.copy(error = null) }
+        followJob = viewModelScope.launch {
+            bookingRepository.booking(id).collect { result ->
+                result
+                    .onSuccess { booking -> _state.update { it.copy(booking = booking, error = null) } }
+                    .onFailure { e -> _state.update { it.copy(error = e.message ?: "Couldn't load this session") } }
+            }
+        }
+    }
+
+    private fun cancel() {
+        val s = _state.value
+        val booking = s.booking ?: return
+        if (s.isCancelling) return
+        _state.update { it.copy(isCancelling = true) }
+        viewModelScope.launch {
+            try {
+                val cancelled = bookingRepository.cancel(booking.id, s.cancelReason.trim())
+                _state.update { it.copy(booking = cancelled, isConfirmingCancel = false, cancelReason = "") }
+                _effect.emit(SessionDetailContract.Effect.ShowSnackbar("Session cancelled", CoachSnackbarType.Success))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(isConfirmingCancel = false) }
+                // It may have started or been cancelled by the other side.
+                bookingRepository.refresh()
+                _effect.emit(
+                    SessionDetailContract.Effect.ShowSnackbar(
+                        e.message ?: "Couldn't cancel the session",
+                        CoachSnackbarType.Error
+                    )
+                )
+            } finally {
+                _state.update { it.copy(isCancelling = false) }
+            }
+        }
+    }
+}

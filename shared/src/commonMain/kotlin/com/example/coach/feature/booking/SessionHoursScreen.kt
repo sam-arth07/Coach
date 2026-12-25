@@ -1,0 +1,273 @@
+package com.example.coach.feature.booking
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.X
+import com.example.coach.core.model.HoursWindow
+import com.example.coach.core.model.fullName
+import com.example.coach.core.model.sessionLengths
+import com.example.coach.core.time.minuteLabel
+import com.example.coach.designsystem.components.CoachBaseScreen
+import com.example.coach.designsystem.components.CoachButton
+import com.example.coach.designsystem.components.CoachButtonVariant
+import com.example.coach.designsystem.components.CoachCard
+import com.example.coach.designsystem.components.CoachCardVariant
+import com.example.coach.designsystem.components.CoachConfirmDialog
+import com.example.coach.designsystem.components.CoachFilterChip
+import com.example.coach.designsystem.components.CoachModalBottomSheet
+import com.example.coach.designsystem.components.CoachStickyBottomBar
+import com.example.coach.designsystem.theme.CoachTheme
+import kotlinx.datetime.DayOfWeek
+
+@Composable
+fun SessionHoursScreen(
+    state: SessionHoursContract.State,
+    onIntent: (SessionHoursContract.Intent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = state.hasUnsavedChanges,
+        onBackCompleted = { onIntent(SessionHoursContract.Intent.OnBackClicked) }
+    )
+
+    CoachBaseScreen(
+        modifier = modifier,
+        isLoading = state.isLoading,
+        error = state.error,
+        onRetry = { onIntent(SessionHoursContract.Intent.OnRetryClicked) },
+        topBar = { BookingTopBar("Session hours", onBack = { onIntent(SessionHoursContract.Intent.OnBackClicked) }) }
+    ) { padding ->
+        if (state.saved == null) return@CoachBaseScreen
+        Column(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(padding),
+                verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
+            ) {
+                SecondaryText("Coachees book a free time in these hours right away. You get a message, and can cancel.")
+                LengthPicker(state.hours.sessionMinutes, onIntent)
+                BookingSectionTitle("When you're free")
+                state.days.forEach { (day, windows) ->
+                    DayCard(day, windows, canAddMore = state.hours.nextWindow(day) != null, onIntent = onIntent)
+                }
+                if (state.freeDays.isNotEmpty()) FreeDays(state.freeDays, onIntent)
+                TimeZoneNote(state, onIntent)
+            }
+            CoachStickyBottomBar {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+                ) {
+                    state.problem?.let {
+                        Text(text = it, style = CoachTheme.typography.bodyMedium, color = CoachTheme.colors.textError)
+                    }
+                    CoachButton(
+                        text = "Save",
+                        onClick = { onIntent(SessionHoursContract.Intent.OnSaveClicked) },
+                        enabled = state.canSave,
+                        loading = state.isSaving,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    }
+
+    if (state.picking != null) TimePickerSheet(state, onIntent)
+
+    if (state.isConfirmingDiscard) {
+        CoachTheme {
+            CoachConfirmDialog(
+                title = "Discard changes?",
+                message = "What you changed here hasn't been saved.",
+                confirmText = "Discard",
+                dismissText = "Keep editing",
+                onConfirm = { onIntent(SessionHoursContract.Intent.OnDiscardConfirmed) },
+                onDismiss = { onIntent(SessionHoursContract.Intent.OnDiscardDismissed) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SecondaryText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = CoachTheme.typography.bodyMedium,
+        color = CoachTheme.colors.textSecondary,
+        modifier = modifier
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LengthPicker(selected: Int?, onIntent: (SessionHoursContract.Intent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+        BookingSectionTitle("Session length")
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
+            verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+        ) {
+            sessionLengths.forEach { minutes ->
+                CoachFilterChip(
+                    label = "$minutes min",
+                    selected = minutes == selected,
+                    onClick = { onIntent(SessionHoursContract.Intent.OnLengthSelected(minutes)) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayCard(
+    day: DayOfWeek,
+    windows: List<IndexedValue<HoursWindow>>,
+    canAddMore: Boolean,
+    onIntent: (SessionHoursContract.Intent) -> Unit
+) {
+    CoachCard(modifier = Modifier.fillMaxWidth(), variant = CoachCardVariant.Outlined) {
+        Column(modifier = Modifier.padding(CoachTheme.spacing.medium)) {
+            Text(
+                text = day.fullName(),
+                style = CoachTheme.typography.labelMedium,
+                color = CoachTheme.colors.textPrimary
+            )
+            windows.forEach { (index, window) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+                ) {
+                    TimeChip(window.startMinute, SessionHoursContract.Picking(index, isStart = true), onIntent)
+                    SecondaryText("to")
+                    TimeChip(window.endMinute, SessionHoursContract.Picking(index, isStart = false), onIntent)
+                    Spacer(Modifier.weight(1f))
+                    IconButton(onClick = { onIntent(SessionHoursContract.Intent.OnWindowRemoved(index)) }) {
+                        Icon(
+                            imageVector = Lucide.X,
+                            contentDescription = "Remove ${day.fullName()} ${minuteLabel(window.startMinute)}",
+                            tint = CoachTheme.colors.textSecondary
+                        )
+                    }
+                }
+            }
+            if (canAddMore) {
+                CoachButton(
+                    text = "Add more hours",
+                    onClick = { onIntent(SessionHoursContract.Intent.OnMoreHoursClicked(day)) },
+                    variant = CoachButtonVariant.Text
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimeChip(
+    minute: Int,
+    picking: SessionHoursContract.Picking,
+    onIntent: (SessionHoursContract.Intent) -> Unit
+) {
+    CoachFilterChip(
+        label = minuteLabel(minute),
+        selected = false,
+        onClick = { onIntent(SessionHoursContract.Intent.OnTimeClicked(picking)) }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FreeDays(days: List<DayOfWeek>, onIntent: (SessionHoursContract.Intent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+        SecondaryText("Add a day")
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
+            verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+        ) {
+            days.forEach { day ->
+                CoachFilterChip(
+                    label = day.fullName(),
+                    selected = false,
+                    onClick = { onIntent(SessionHoursContract.Intent.OnDayAdded(day)) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimeZoneNote(state: SessionHoursContract.State, onIntent: (SessionHoursContract.Intent) -> Unit) {
+    Column {
+        SecondaryText("Hours are in the ${state.hours.timeZone} time zone.")
+        if (state.hours.timeZone != state.phoneTimeZone) {
+            CoachButton(
+                text = "Use ${state.phoneTimeZone} instead",
+                onClick = { onIntent(SessionHoursContract.Intent.OnUsePhoneTimeZoneClicked) },
+                variant = CoachButtonVariant.Text
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimePickerSheet(
+    state: SessionHoursContract.State,
+    onIntent: (SessionHoursContract.Intent) -> Unit
+) {
+    val picking = state.picking ?: return
+    val window = state.hours.windows.getOrNull(picking.index) ?: return
+    val current = if (picking.isStart) window.startMinute else window.endMinute
+    val minutes = state.pickableMinutes
+    CoachModalBottomSheet(onDismissRequest = { onIntent(SessionHoursContract.Intent.OnPickerDismissed) }) {
+        Text(
+            text = "${window.day.fullName()}, ${if (picking.isStart) "from" else "until"}",
+            style = CoachTheme.typography.titleMedium,
+            color = CoachTheme.colors.textPrimary,
+            modifier = Modifier.padding(horizontal = CoachTheme.spacing.large, vertical = CoachTheme.spacing.small)
+        )
+        LazyColumn(
+            state = rememberLazyListState(initialFirstVisibleItemIndex = maxOf(minutes.indexOf(current) - 2, 0)),
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding()
+        ) {
+            items(minutes) { minute ->
+                Text(
+                    text = minuteLabel(minute),
+                    style = if (minute == current) CoachTheme.typography.titleMedium else CoachTheme.typography.bodyLarge,
+                    color = if (minute == current) CoachTheme.colors.brandPrimary else CoachTheme.colors.textPrimary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onIntent(SessionHoursContract.Intent.OnTimePicked(minute)) }
+                        .padding(horizontal = CoachTheme.spacing.large, vertical = CoachTheme.spacing.medium)
+                )
+            }
+        }
+    }
+}

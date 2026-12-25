@@ -1,0 +1,104 @@
+package com.example.coach.feature.booking
+
+import com.example.coach.core.auth.AuthState
+import com.example.coach.core.data.BookingRepository
+import com.example.coach.core.model.Booking
+import com.example.coach.core.model.BookingHours
+import com.example.coach.core.model.BookingStatus
+import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.FreeTimes
+import com.example.coach.core.network.PagedResponse
+import com.example.coach.core.session.FakeAuthClient
+import com.example.coach.core.session.FakeUserRepository
+import com.example.coach.core.session.InMemorySessionStore
+import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.UserRole
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+
+internal const val HOUR_MS = 3_600_000L
+
+/** 2100-01-01, so that sessions in tests stay in the future. */
+internal const val FUTURE_MS = 4_102_444_800_000L
+
+internal fun booking(id: String, startsAt: Long = FUTURE_MS, upcoming: Boolean = true) = Booking(
+    id = id,
+    threadId = "t1",
+    coachId = "c1",
+    coachName = "Asha Rao",
+    coacheeName = "Ravi",
+    startsAtEpochMs = startsAt,
+    endsAtEpochMs = startsAt + HOUR_MS,
+    deliveryMode = DeliveryMode.REMOTE,
+    price = 800,
+    status = BookingStatus.CONFIRMED,
+    upcoming = upcoming
+)
+
+/** A backend in memory. [failure], while set, is what every request ends with. */
+internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
+    val all = MutableStateFlow(bookings.toList())
+    var failure: Exception? = null
+    var hours = BookingHours()
+    var freeTimes = listOf(FUTURE_MS, FUTURE_MS + HOUR_MS, FUTURE_MS + 48 * HOUR_MS)
+    val requestIds = mutableListOf<String>()
+    var cancelReason: String? = null
+
+    private fun <T> respond(block: () -> T): T {
+        failure?.let { throw it }
+        return block()
+    }
+
+    override suspend fun getHours() = respond { hours }
+
+    override suspend fun saveHours(hours: BookingHours) = respond { hours.also { this.hours = it } }
+
+    override suspend fun getFreeTimes(coachId: String) = FreeTimes(60, freeTimes)
+
+    override suspend fun book(
+        coachId: String,
+        startsAtEpochMs: Long,
+        deliveryMode: DeliveryMode,
+        note: String,
+        requestId: String
+    ): Booking {
+        requestIds += requestId
+        return respond { booking("new", startsAtEpochMs).also { new -> all.value += new } }
+    }
+
+    override fun upcoming(asCoach: Boolean): Flow<Result<List<Booking>>> =
+        all.map { list -> failure?.let { Result.failure(it) } ?: Result.success(list.filter { it.upcoming }) }
+
+    override suspend fun getPast(asCoach: Boolean, offset: Int) = respond {
+        val past = all.value.filter { !it.upcoming }
+        PagedResponse(past.drop(offset).take(2), past.size)
+    }
+
+    override fun booking(id: String): Flow<Result<Booking>> =
+        all.map { list -> failure?.let { Result.failure(it) } ?: Result.success(list.first { it.id == id }) }
+
+    override suspend fun cancel(id: String, reason: String) = respond {
+        cancelReason = reason
+        all.value = all.value.map {
+            if (it.id == id) it.copy(status = BookingStatus.CANCELLED, upcoming = false) else it
+        }
+        all.value.first { it.id == id }
+    }
+
+    override fun refresh() {
+        // A changed list makes the flows give their value again.
+        all.value = all.value.map { it.copy(note = it.note + " ") }
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun TestScope.signedInAs(role: UserRole): SessionManager = SessionManager(
+    FakeAuthClient(AuthState.SignedIn("user-1", null)),
+    FakeUserRepository(listOf(role), setOf(role)),
+    InMemorySessionStore(),
+    backgroundScope
+).also { runCurrent() }

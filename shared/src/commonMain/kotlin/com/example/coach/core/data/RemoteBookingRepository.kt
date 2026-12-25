@@ -1,0 +1,97 @@
+package com.example.coach.core.data
+
+import com.example.coach.core.model.Booking
+import com.example.coach.core.model.BookingHours
+import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.FreeTimes
+import com.example.coach.core.network.CancelBookingRequestBody
+import com.example.coach.core.network.CreateBookingRequestBody
+import com.example.coach.core.network.PagedResponse
+import com.example.coach.core.network.bodyOrThrow
+import com.example.coach.core.session.AppVisibility
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+
+private const val BOOKINGS_POLL_MS = 30_000L
+
+/**
+ * 🔒 everything but the free times. Nothing is kept here between collectors, so
+ * nothing carries over from one account to the next. The backend has no push,
+ * so the flows poll, but only while the app is on screen ([AppVisibility]).
+ */
+class RemoteBookingRepository(
+    private val client: HttpClient,
+    private val visibility: AppVisibility
+) : BookingRepository {
+
+    /** Goes up when a booking changed here, so the flows fetch it now and not at the next poll. */
+    private val changes = MutableStateFlow(0)
+
+    override fun refresh() = changes.update { it + 1 }
+
+    override suspend fun getHours(): BookingHours = client.get("/me/booking-hours").bodyOrThrow()
+
+    override suspend fun saveHours(hours: BookingHours): BookingHours =
+        client.put("/me/booking-hours") { setBody(hours) }.bodyOrThrow()
+
+    override suspend fun getFreeTimes(coachId: String): FreeTimes = client.get("/coaches/$coachId/slots").bodyOrThrow()
+
+    override suspend fun book(
+        coachId: String,
+        startsAtEpochMs: Long,
+        deliveryMode: DeliveryMode,
+        note: String,
+        requestId: String
+    ): Booking = client.post("/bookings") {
+        setBody(CreateBookingRequestBody(coachId, startsAtEpochMs, deliveryMode, note, requestId))
+    }.bodyOrThrow<Booking>().also { refresh() }
+
+    override fun upcoming(asCoach: Boolean): Flow<Result<List<Booking>>> =
+        polled { fetchPage(asCoach, "upcoming", offset = 0, limit = 100).items }
+
+    override suspend fun getPast(asCoach: Boolean, offset: Int): PagedResponse<Booking> =
+        fetchPage(asCoach, "past", offset, limit = 20)
+
+    private suspend fun fetchPage(asCoach: Boolean, whenIsIt: String, offset: Int, limit: Int): PagedResponse<Booking> =
+        client.get("/me/bookings") {
+            parameter("as", if (asCoach) "coach" else "coachee")
+            parameter("when", whenIsIt)
+            parameter("limit", limit)
+            parameter("offset", offset)
+        }.bodyOrThrow()
+
+    override fun booking(id: String): Flow<Result<Booking>> = polled { client.get("/bookings/$id").bodyOrThrow() }
+
+    override suspend fun cancel(id: String, reason: String): Booking =
+        client.post("/bookings/$id/cancel") { setBody(CancelBookingRequestBody(reason)) }
+            .bodyOrThrow<Booking>().also { refresh() }
+
+    private fun <T> polled(fetch: suspend () -> T): Flow<Result<T>> = channelFlow {
+        var hasLoaded = false
+        combine(visibility.isVisible, changes) { isVisible, _ -> isVisible }.collectLatest { isVisible ->
+            while (isVisible) {
+                try {
+                    send(Result.success(fetch()))
+                    hasLoaded = true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (!hasLoaded) send(Result.failure(e))
+                }
+                delay(BOOKINGS_POLL_MS)
+            }
+        }
+    }
+}
