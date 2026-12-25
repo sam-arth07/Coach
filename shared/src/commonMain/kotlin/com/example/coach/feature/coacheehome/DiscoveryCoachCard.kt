@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -29,6 +30,7 @@ import com.example.coach.core.model.ResponsiveTier
 import com.example.coach.core.model.VerificationStatus
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
+import com.example.coach.designsystem.components.CoachPhoto
 import com.example.coach.designsystem.components.CoachRatingStars
 import com.example.coach.designsystem.components.InitialsAvatar
 import com.example.coach.designsystem.theme.CoachTheme
@@ -38,7 +40,7 @@ import com.example.coach.designsystem.theme.CoachTheme
  *
  * Layout:
  *   ┌─────────────────────┐
- *   │  [photo area 4:3]   │  ← colored surface + initials avatar centred
+ *   │  [photo area 4:3]   │  ← coach photo, or initials on a colored surface
  *   │ [cat icon] [COACH]  │  ← overlays bottom-left and top-right
  *   ├─────────────────────┤
  *   │ Name    [✓][NEW]    │  ← verified check icon, then NEW badge
@@ -63,19 +65,20 @@ fun DiscoveryCoachCard(
                 .clickable(onClick = onClick)
                 .fillMaxWidth()
         ) {
-            // Photo area — 4:3 aspect ratio, no image loader: colored surface + initials
+            // Photo area — 4:3 aspect ratio; colored surface + initials until there is a photo
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(4f / 3f)
                     .background(CoachTheme.colors.surfaceSecondary)
             ) {
-                // Centre: initials avatar
-                InitialsAvatar(
-                    name = coach.name,
-                    size = 52.dp,
-                    modifier = Modifier.align(Alignment.Center)
-                )
+                CoachPhoto(
+                    photoRef = coach.photoUrl,
+                    contentDescription = "Photo of ${coach.name}",
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    InitialsAvatar(name = coach.name, size = 52.dp)
+                }
 
                 // Top-right: "COACH" label badge
                 Box(

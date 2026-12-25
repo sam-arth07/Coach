@@ -78,7 +78,7 @@ fun CoacheeProfileScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 CoachProfileAvatar(
-                    photoBytes = state.photoBytes,
+                    photoRef = state.photoRef,
                     name = state.nameDraft.ifBlank { "You" },
                     size = 96.dp
                 )

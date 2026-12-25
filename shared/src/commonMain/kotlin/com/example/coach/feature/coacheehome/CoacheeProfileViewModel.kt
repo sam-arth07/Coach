@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.auth.AuthException
 import com.example.coach.core.data.CoacheeProfileRepository
-import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.session.AccountDataException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.designsystem.components.CoachSnackbarType
@@ -20,7 +19,6 @@ import kotlinx.coroutines.launch
  */
 class CoacheeProfileViewModel(
     private val profileRepository: CoacheeProfileRepository,
-    private val profileImageRepository: ProfileImageRepository,
     private val session: SessionManager
 ) : ViewModel() {
 
@@ -88,14 +86,11 @@ class CoacheeProfileViewModel(
             _state.update {
                 it.copy(
                     isLoading = false,
+                    photoRef = profile.photoRef,
                     phone = session.account?.phoneNumber,
                     nameDraft = profile.name,
                     locationDraft = profile.location
                 )
-            }
-            profile.photoRef?.let { ref ->
-                val bytes = runCatching { profileImageRepository.load(ref) }.getOrNull()
-                _state.update { it.copy(photoBytes = bytes) }
             }
         }
     }

@@ -57,7 +57,7 @@ class EditCoachProfileViewModel(
             is EditCoachProfileContract.Intent.OnRemovePhotoClicked -> {
                 _state.update { s ->
                     s.copy(
-                        galleryPhotos = s.galleryPhotos
+                        galleryRefs = s.galleryRefs
                             .toMutableList()
                             .also { it.removeAt(intent.index) }
                     )
@@ -275,18 +275,12 @@ class EditCoachProfileViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isUploadingPhotos = true) }
             try {
-                val uploaded = images.map { bytes ->
-                    EditCoachProfileContract.GalleryPhoto(
-                        ref = profileImageRepository.upload(bytes),
-                        bytes = bytes
-                    )
+                // One at a time, so a failure keeps the photos already uploaded.
+                images.forEach { bytes ->
+                    val ref = profileImageRepository.upload(bytes)
+                    _state.update { it.copy(galleryRefs = it.galleryRefs + ref) }
                 }
-                _state.update {
-                    it.copy(
-                        isUploadingPhotos = false,
-                        galleryPhotos = it.galleryPhotos + uploaded
-                    )
-                }
+                _state.update { it.copy(isUploadingPhotos = false) }
             } catch (e: Exception) {
                 _state.update { it.copy(isUploadingPhotos = false) }
                 _effect.emit(
@@ -310,18 +304,12 @@ class EditCoachProfileViewModel(
             }
             val profile = profileRepository.profile.value
             val categories = runCatching { coachRepository.getCategories() }.getOrDefault(emptyList())
-            // Resolve existing portfolio refs so thumbnails render on re-edit.
-            val galleryPhotos = profile.galleryRefs.mapNotNull { ref ->
-                runCatching { profileImageRepository.load(ref) }.getOrNull()?.let { bytes ->
-                    EditCoachProfileContract.GalleryPhoto(ref = ref, bytes = bytes)
-                }
-            }
             _state.update {
                 it.copy(
                     isLoading = false,
                     name = profile.name,
                     bio = profile.bio,
-                    galleryPhotos = galleryPhotos,
+                    galleryRefs = profile.galleryRefs,
                     selectedCategoryIds = profile.categoryIds.toSet(),
                     subcategory = profile.subcategory ?: "",
                     deliveryMode = profile.deliveryMode,
@@ -354,7 +342,7 @@ class EditCoachProfileViewModel(
                         // Blank name falls back to the model default rather than erasing it.
                         name = current.name.trim().ifBlank { existing.name },
                         bio = current.bio.trim(),
-                        galleryRefs = current.galleryPhotos.map { it.ref },
+                        galleryRefs = current.galleryRefs,
                         categoryIds = current.selectedCategoryIds.toList(),
                         subcategory = current.subcategory.trim().ifBlank { null },
                         deliveryMode = current.deliveryMode,

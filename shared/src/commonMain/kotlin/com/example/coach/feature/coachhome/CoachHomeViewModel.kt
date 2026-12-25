@@ -3,7 +3,6 @@ package com.example.coach.feature.coachhome
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachProfileRepository
-import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.session.AccountDataException
 import com.example.coach.designsystem.components.CoachSnackbarType
@@ -21,12 +20,8 @@ import kotlinx.coroutines.launch
  */
 class CoachHomeViewModel(
     private val profileRepository: CoachProfileRepository,
-    private val queriesRepository: QueriesRepository,
-    private val profileImageRepository: ProfileImageRepository
+    private val queriesRepository: QueriesRepository
 ) : ViewModel() {
-
-    /** Last resolved photo ref — avoids re-fetching bytes on unrelated profile updates. */
-    private var loadedPhotoRef: String? = null
 
     private val _state = MutableStateFlow(CoachHomeContract.State())
     val state = _state.asStateFlow()
@@ -83,12 +78,6 @@ class CoachHomeViewModel(
             }
             profileRepository.profile.collect { profile ->
                 _state.update { it.copy(profile = profile, isLoading = false) }
-                val ref = profile.photoRef
-                if (ref != null && ref != loadedPhotoRef) {
-                    loadedPhotoRef = ref
-                    val bytes = profileImageRepository.load(ref)
-                    _state.update { it.copy(photoBytes = bytes) }
-                }
             }
         }
     }

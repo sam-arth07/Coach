@@ -72,6 +72,9 @@ kotlin {
             implementation(libs.ktor.client.logging)
             implementation(libs.multiplatform.settings.no.arg)
 
+            implementation(libs.coil.compose)
+            implementation(libs.coil.network.ktor3)
+
             // Peekaboo for Camera & Gallery
             implementation(libs.peekaboo.ui)
             implementation(libs.peekaboo.image.picker)

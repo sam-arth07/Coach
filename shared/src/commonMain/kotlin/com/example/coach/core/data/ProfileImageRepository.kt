@@ -1,16 +1,13 @@
 package com.example.coach.core.data
 
 /**
- * Stores and serves profile images by opaque reference.
+ * Stores photos and hands back an opaque reference to each.
  *
- * UI and profile models only ever hold the [String] ref returned by [upload]
- * (e.g. "img://profile/1" today, a CDN URL later). Swapping the mock for a
- * real remote implementation must not touch any consumer.
+ * Profiles hold only the ref. To show one, pass it to
+ * [com.example.coach.designsystem.components.CoachPhoto], which downloads and
+ * caches it; ViewModels never handle downloaded photo bytes.
  */
 interface ProfileImageRepository {
-    /** Persists [bytes] and returns an opaque reference to fetch them later. */
+    /** Uploads a JPEG and returns the ref to save on a profile. */
     suspend fun upload(bytes: ByteArray): String
-
-    /** Resolves a ref from [upload]; null when unknown or not yet synced. */
-    suspend fun load(ref: String): ByteArray?
 }

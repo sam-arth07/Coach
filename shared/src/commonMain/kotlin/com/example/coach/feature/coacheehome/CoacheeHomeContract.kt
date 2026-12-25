@@ -10,7 +10,7 @@ interface CoacheeHomeContract {
 
     data class State(
         val greetingName: String = "there",
-        val photoBytes: ByteArray? = null,
+        val photoRef: String? = null,
         val isGuest: Boolean = false,
         // Category browsing
         val categories: List<Category> = emptyList(),

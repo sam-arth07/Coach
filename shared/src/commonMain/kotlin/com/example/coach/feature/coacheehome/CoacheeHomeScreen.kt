@@ -83,7 +83,7 @@ fun CoacheeHomeScreen(
             // Header: avatar + greeting + location
             DiscoveryHeader(
                 greetingName = state.greetingName,
-                photoBytes = state.photoBytes,
+                photoRef = state.photoRef,
                 isGuest = state.isGuest,
                 selectedLocation = state.selectedLocation,
                 onGalleryClick = { onIntent(CoacheeHomeContract.Intent.OnGalleryClicked) },
@@ -125,7 +125,7 @@ fun CoacheeHomeScreen(
 @Composable
 private fun DiscoveryHeader(
     greetingName: String,
-    photoBytes: ByteArray?,
+    photoRef: String?,
     isGuest: Boolean,
     selectedLocation: String,
     onGalleryClick: () -> Unit,
@@ -138,7 +138,7 @@ private fun DiscoveryHeader(
     ) {
         // Guests have no profile to open, so the avatar is inert for them.
         CoachProfileAvatar(
-            photoBytes = photoBytes,
+            photoRef = photoRef,
             name = if (isGuest) "G" else greetingName,
             size = 40.dp,
             modifier = if (isGuest) Modifier else Modifier.clickable(onClick = onProfileClick)
