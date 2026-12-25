@@ -4,6 +4,14 @@ COACH is a high-performance, cross-platform mobile application developed using *
 
 ---
 
+## 📲 Download the Android app
+
+**[Download the latest version](https://github.com/sam-arth07/Coach/releases/latest/download/coach.apk)** (the link never changes), or pick an older one from [Releases](https://github.com/sam-arth07/Coach/releases).
+
+Open the file on the phone and allow installing from the browser when Android asks. A new version installs over the old one. A debug build from Android Studio has a different signature, so uninstall that first.
+
+---
+
 ## 🚀 Core Features
 
 ### 🔐 Secure Identity-First Onboarding
@@ -105,6 +113,17 @@ To prevent double-clicks or conflicting states during asynchronous camera or gal
 3. **Run iOS**: 
    - Open `iosApp/iosApp.xcworkspace` in Xcode.
    - Or run `./gradlew :shared:embedAndSignAppleFrameworkForXcode` and run from Xcode.
+
+### Releases
+Merging a change to the Android app into `master` publishes a new version on GitHub Releases. Versions follow [semver](https://semver.org), and a label on the pull request says which part goes up:
+
+| Label | Example | Use it for |
+| :--- | :--- | :--- |
+| none | 1.2.3 → 1.2.4 | fixes and small changes |
+| `release:minor` | 1.2.3 → 1.3.0 | a new feature |
+| `release:major` | 1.2.3 → 2.0.0 | a change that people have to adapt to, or that breaks older versions |
+
+The git tags hold the version, so there is no number to edit. To release by hand, start the "Release" workflow. The signing key is set up once with `scripts/release/create_signing_key.sh`.
 
 ---
 Built with ❤️ by the COACH Team using Kotlin Multiplatform.

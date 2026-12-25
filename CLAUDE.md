@@ -31,6 +31,10 @@ iOS: open `iosApp/` in Xcode and run from there.
 
 `.github/workflows/checks.yml` runs all of these, plus Android lint and an iOS build, on pull requests. It skips the checks a change can't affect, by the rules in `scripts/ci/changed_areas.py`; a new top-level folder runs everything until it has a rule there. Its last job, "Ready to merge", passes only when the others do. Fix new detekt findings rather than adding them to the baseline, which should only shrink.
 
+### Releases
+
+Merging to master publishes a signed APK on GitHub Releases when the Android app changed (`.github/workflows/release.yml`). The version is semver and comes from the git tags, so never edit a version number. Before merging, label a pull request `release:minor` if it adds a feature, or `release:major` if it breaks something for people on older versions. Without a label it is a patch.
+
 ## Architecture
 
 ### MVI per feature
