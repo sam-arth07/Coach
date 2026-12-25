@@ -11,9 +11,7 @@ import io.ktor.client.request.setBody
 import kmp.push.Push
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.transform
-import kotlinx.coroutines.launch
 
 /** Connects the reusable `:push` module to Coach's session and backend. One per process. */
 class CoachPush(
@@ -22,6 +20,7 @@ class CoachPush(
     private val scope: CoroutineScope
 ) {
     private var isStarted = false
+    private var hasAsked = false
 
     /** Safe to call again when Android recreates the activity. */
     fun start() {
@@ -30,11 +29,16 @@ class CoachPush(
         Push.keepRegistered(scope, session.pushUserId()) { deviceId ->
             client.put("/me/push-device") { setBody(RegisterPushDeviceRequest(deviceId)) }.throwOnError()
         }
-        scope.launch {
-            // Once they have a home screen, being told about messages makes sense.
-            session.state.first { it is SessionState.Active && it.account.isOnboarded }
-            Push.requestPermission()
-        }
+    }
+
+    /**
+     * Asks to show notifications, once per launch. For when someone signed in is on their home
+     * screen: that is where being told about messages makes sense, and it covers nothing.
+     */
+    fun askPermission() {
+        if (hasAsked || !isStarted) return
+        hasAsked = true
+        Push.requestPermission()
     }
 }
 

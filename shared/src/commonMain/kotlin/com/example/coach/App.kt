@@ -8,6 +8,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -94,6 +95,7 @@ import com.example.coach.navigation.startStack
 import io.ktor.client.HttpClient
 import kmp.push.Push
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import org.koin.compose.KoinApplication
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -127,6 +129,13 @@ fun App() {
                 push.start()
                 Push.showInForeground = { navViewModel.isWorthShowing(it, session.activeRole) }
                 Push.opened.collectLatest { navViewModel.openNotification(it, session) }
+            }
+
+            // The first screen on the stack, because guests see a home screen too.
+            LaunchedEffect(push) {
+                snapshotFlow { navViewModel.backStack.first() }
+                    .first { it == Routes.CoacheeHome || it == Routes.CoachHome }
+                push.askPermission()
             }
 
             // A session can end on any screen, by choice or because it expired.

@@ -91,7 +91,20 @@ internal class FaceCamera(
         val isConfigured = configure(lens)
         if (isConfigured && !session.running) session.startRunning()
         val isRunning = isConfigured && session.running
-        dispatch_async(dispatch_get_main_queue()) { if (!isClosed) onStart(isRunning) }
+        dispatch_async(dispatch_get_main_queue()) {
+            if (!isClosed) {
+                // Every lens gets a new connection, which starts out upright.
+                turnPreview()
+                onStart(isRunning)
+            }
+        }
+    }
+
+    /** Turns the picture the way the app is. */
+    fun turnPreview() {
+        previewLayer.connection?.let {
+            if (it.supportsVideoOrientation) it.videoOrientation = interfaceOrientation()
+        }
     }
 
     fun close() {
@@ -189,9 +202,7 @@ internal class CameraPreviewView(private val camera: FaceCamera) : UIView(frame 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         camera.previewLayer.setFrame(bounds)
-        camera.previewLayer.connection?.let {
-            if (it.supportsVideoOrientation) it.videoOrientation = interfaceOrientation()
-        }
+        camera.turnPreview()
         CATransaction.commit()
     }
 }

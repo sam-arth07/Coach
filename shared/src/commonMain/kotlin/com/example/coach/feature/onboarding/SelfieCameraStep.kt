@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,11 +59,15 @@ import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.firstPart
 import com.example.coach.designsystem.theme.CoachTheme
 import kotlin.time.TimeSource
+import kotlinx.coroutines.delay
 
 /** About the shape of the camera's picture, so nearly all of it is visible. */
 private val FRAME_SIZE = DpSize(240.dp, 310.dp)
 private val RING_WIDTH = 6.dp
 private val RING_GAP = 6.dp
+
+/** Without a look at the picture for this long, there is no face in it. */
+private const val SILENCE_MILLIS = 2 * AutoCapture.GRACE_MILLIS
 
 /**
  * The camera with live hints. The ring around the picture fills while the face is well placed, and
@@ -84,9 +89,25 @@ internal fun SelfieCameraStep(
     val camera = rememberCoachCameraState()
     val autoCapture = remember { AutoCapture() }
     var aim by remember { mutableStateOf<AutoCapture.Aim?>(null) }
+    var lastLookAt by remember { mutableStateOf<Long?>(null) }
+    val onLook = { faces: List<FaceSighting>, atMillis: Long ->
+        lastLookAt = atMillis
+        val newAim = autoCapture.onFaces(faces, atMillis)
+        aim = newAim
+        if (newAim.isComplete) camera.takePhoto()
+    }
     val startOver = {
         autoCapture.reset()
         aim = null
+    }
+
+    // iPhones say nothing while there is no face, so the last hint would stay.
+    LaunchedEffect(lastLookAt) {
+        val lookedAt = lastLookAt ?: return@LaunchedEffect
+        delay(SILENCE_MILLIS)
+        if (!isPaused && !camera.isTakingPhoto) {
+            aim = autoCapture.onFaces(emptyList(), lookedAt + SILENCE_MILLIS)
+        }
     }
 
     OnboardingStepScreen(
@@ -119,13 +140,7 @@ internal fun SelfieCameraStep(
             SelfiePicture(
                 camera = camera,
                 progress = aim?.progress ?: 0f,
-                onFaces = { faces, atMillis ->
-                    if (!isPaused) {
-                        val newAim = autoCapture.onFaces(faces, atMillis)
-                        aim = newAim
-                        if (newAim.isComplete) camera.takePhoto()
-                    }
-                },
+                onFaces = { faces, atMillis -> if (!isPaused) onLook(faces, atMillis) },
                 onPhoto = { photo ->
                     startOver()
                     onIntent(
