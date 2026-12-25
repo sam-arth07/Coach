@@ -76,5 +76,5 @@ Adding a screen requires touching four places:
 
 - Koin for DI (single `appModule`)
 - Peekaboo (`io.github.onseok:peekaboo-*`) for camera/gallery (used by the selfie-capture onboarding screen). Known footguns: `PeekabooCameraState.isCapturing` never resets on capture errors (no `onError` override) and can't be reset by app code — never gate UI on it, and never remove `PeekabooCamera` from composition mid-capture. See `docs/debugging-third-party-libraries.md`.
-- composables.com icon packs, Lucide and Feather only (exposed as `api` from `:shared`; every pack added slows both builds, so add one only when it is used) and `composeunstyled` components — the extra Maven repo `https://maven.composables.com/releases` in `settings.gradle.kts` exists for these
+- composables.com icon packs, Lucide and Feather only (`:shared` keeps them to itself; every pack added slows both builds, so add one only when it is used) and `composeunstyled` components — the extra Maven repo `https://maven.composables.com/releases` in `settings.gradle.kts` exists for these
 - kotlinx-serialization (routes), kotlinx-datetime

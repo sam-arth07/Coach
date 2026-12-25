@@ -25,7 +25,10 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
-        maven { url = uri("https://maven.composables.com/releases") }
+        maven {
+            url = uri("https://maven.composables.com/releases")
+            content { includeGroupAndSubgroups("com.composables") }
+        }
     }
 }
 
