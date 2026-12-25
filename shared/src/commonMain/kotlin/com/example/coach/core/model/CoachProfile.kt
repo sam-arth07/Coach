@@ -21,6 +21,17 @@ data class ChecklistItem(
     val done: Boolean
 )
 
+/** Whether coachees can find a coach. */
+enum class ListingStatus {
+    LISTED,
+
+    /** Ready to be listed, but not accepting new coachees. */
+    PAUSED,
+
+    /** Something in [CoachProfile.missingForListing] is not filled in yet. */
+    INCOMPLETE
+}
+
 /**
  * The signed-in coach's own profile. Photo is considered done because the
  * onboarding selfie was captured before this screen is reachable.
@@ -64,6 +75,20 @@ data class CoachProfile(
         ChecklistItem(ProfileSection.PACKAGES, "Set your packages", packages.isNotEmpty()),
         ChecklistItem(ProfileSection.SESSION_DAYS, "Pick your session days", sessionDays.isNotEmpty())
     )
+
+    /** What the backend needs before it puts a coach in lists and search, by its own rule. */
+    val missingForListing: List<ProfileSection>
+        get() = listOfNotNull(
+            ProfileSection.PRICING.takeIf { pricePerSession == null },
+            ProfileSection.DELIVERY_MODE.takeIf { deliveryMode == null }
+        )
+
+    val listingStatus: ListingStatus
+        get() = when {
+            missingForListing.isNotEmpty() -> ListingStatus.INCOMPLETE
+            !availabilitySet -> ListingStatus.PAUSED
+            else -> ListingStatus.LISTED
+        }
 
     val completionPercent: Int
         get() {

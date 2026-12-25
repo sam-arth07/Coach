@@ -46,8 +46,15 @@ interface EditCoachProfileContract {
         // Certifications
         val certifications: List<Certification> = emptyList(),
         val newCertificationName: String = "",
-        val newCertificationIssuer: String = ""
-    )
+        val newCertificationIssuer: String = "",
+        /** The form as it was filled in from the saved profile; null until then. */
+        val saved: State? = null,
+        val isConfirmingDiscard: Boolean = false
+    ) {
+        /** Includes a package or certification that was typed but not added, and a running upload. */
+        val hasUnsavedChanges: Boolean
+            get() = saved != null && saved != copy(saved = null, isSaving = false, isConfirmingDiscard = false)
+    }
 
     sealed interface Intent {
         data class Load(val section: ProfileSection?) : Intent
@@ -67,6 +74,8 @@ interface EditCoachProfileContract {
         data object OnAvailabilityToggled : Intent
         data object OnSaveClicked : Intent
         data object OnBackClicked : Intent
+        data object OnDiscardConfirmed : Intent
+        data object OnDiscardDismissed : Intent
 
         // Package draft intents
         data class OnNewPackageNameChanged(val name: String) : Intent

@@ -54,6 +54,7 @@ import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachCircularProgress
 import com.example.coach.designsystem.components.CoachDivider
 import com.example.coach.designsystem.components.CoachEmptyState
+import com.example.coach.designsystem.components.CoachErrorScreen
 import com.example.coach.designsystem.components.CoachModalBottomSheet
 import com.example.coach.designsystem.components.CoachShimmerBox
 import com.example.coach.designsystem.components.CoachTextField
@@ -91,6 +92,10 @@ fun QueriesScreen(
             Box(modifier = Modifier.weight(1f)) {
                 when {
                     state.isLoading -> ThreadShimmerList()
+                    state.error != null -> CoachErrorScreen(
+                        message = state.error,
+                        onRetry = { onIntent(QueriesContract.Intent.OnRetryClicked) }
+                    )
                     state.threads.isEmpty() -> CoachEmptyState(
                         modifier = Modifier.fillMaxSize(),
                         icon = Lucide.MessageSquare,

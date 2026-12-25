@@ -2,6 +2,7 @@ package com.example.coach.feature.coachhome
 
 import com.example.coach.core.model.CoachProfile
 import com.example.coach.core.model.ProfileSection
+import com.example.coach.core.model.ThreadStats
 import com.example.coach.designsystem.components.CoachSnackbarType
 
 /**
@@ -11,14 +12,8 @@ import com.example.coach.designsystem.components.CoachSnackbarType
 interface CoachHomeContract {
     data class State(
         val profile: CoachProfile? = null,
-        // Real numbers from the coach-side query inbox.
-        val requestCount: Int = 0,
-        val unreadCount: Int = 0,
-        // Coarse, computed-on-load % of threads with at least one coach reply.
-        // Null until the first batch computation completes (or there are no
-        // threads yet). Deliberately not a live ticker — see
-        // docs/prd-coach-visibility.md G2.
-        val replyRatePercent: Int? = null,
+        /** Null until they have loaded. */
+        val stats: ThreadStats? = null,
         val isLoading: Boolean = true,
         val error: String? = null
     )

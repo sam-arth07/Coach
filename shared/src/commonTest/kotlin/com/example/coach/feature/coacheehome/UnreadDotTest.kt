@@ -4,6 +4,7 @@ import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockCoachRepository
 import com.example.coach.core.data.MockCoacheeProfileRepository
 import com.example.coach.core.data.MockQueriesRepository
+import com.example.coach.core.model.Inbox
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.InMemorySessionStore
@@ -43,7 +44,8 @@ class UnreadDotTest {
         runCurrent()
         assertTrue(home.state.value.unreadQueries)
 
-        queries.threads(asCoach = false).value.filter { it.unread }.forEach { queries.messages(it.id).first() }
+        val inbox = queries.inbox(asCoach = false).value as Inbox.Loaded
+        inbox.threads.filter { it.unread }.forEach { queries.messages(it.id).first() }
         runCurrent()
 
         assertFalse(home.state.value.unreadQueries)

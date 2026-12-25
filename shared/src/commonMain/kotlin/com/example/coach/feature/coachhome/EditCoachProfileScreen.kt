@@ -33,6 +33,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
@@ -48,6 +51,7 @@ import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachCheckbox
+import com.example.coach.designsystem.components.CoachConfirmDialog
 import com.example.coach.designsystem.components.CoachDivider
 import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.components.CoachPhoto
@@ -65,6 +69,14 @@ fun EditCoachProfileScreen(
     state: EditCoachProfileContract.State,
     onIntent: (EditCoachProfileContract.Intent) -> Unit
 ) {
+    // The system's back button or gesture asks as well, but keeps its animation
+    // when there is nothing to lose.
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = state.hasUnsavedChanges,
+        onBackCompleted = { onIntent(EditCoachProfileContract.Intent.OnBackClicked) }
+    )
+
     CoachBaseScreen(
         isLoading = state.isLoading,
         error = state.error,
@@ -403,6 +415,17 @@ fun EditCoachProfileScreen(
                 onClick = { onIntent(EditCoachProfileContract.Intent.OnSaveClicked) },
                 loading = state.isSaving,
                 modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        if (state.isConfirmingDiscard) {
+            CoachConfirmDialog(
+                title = "Discard changes?",
+                message = "What you changed here hasn't been saved.",
+                confirmText = "Discard",
+                dismissText = "Keep editing",
+                onConfirm = { onIntent(EditCoachProfileContract.Intent.OnDiscardConfirmed) },
+                onDismiss = { onIntent(EditCoachProfileContract.Intent.OnDiscardDismissed) }
             )
         }
     }

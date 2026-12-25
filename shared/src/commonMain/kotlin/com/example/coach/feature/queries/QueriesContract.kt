@@ -15,6 +15,7 @@ interface QueriesContract {
         val isCoachView: Boolean = false,
         val threads: List<QueryThread> = emptyList(),
         val isLoading: Boolean = true,
+        val error: String? = null,
         val selectedThread: QueryThread? = null,
         val messages: List<QueryMessage> = emptyList(),
         val isChatLoading: Boolean = false,
@@ -28,6 +29,7 @@ interface QueriesContract {
 
     sealed interface Intent {
         data object Load : Intent
+        data object OnRetryClicked : Intent
         data class OnThreadClicked(val thread: QueryThread) : Intent
         data object OnChatDismissed : Intent
         data class OnDraftChanged(val text: String) : Intent

@@ -4,16 +4,24 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.QueriesRepository
+import com.example.coach.core.model.Inbox
 import com.example.coach.core.session.AccountDataException
 import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+private const val STATS_RETRY_MS = 10_000L
 
 /**
  * ViewModel for the Coach Home Screen implementing MVI.
@@ -31,24 +39,7 @@ class CoachHomeViewModel(
 
     init {
         loadProfile()
-        // Live inbox numbers for the stats row.
-        viewModelScope.launch {
-            queriesRepository.threads(asCoach = true).collect { threads ->
-                _state.update {
-                    it.copy(
-                        requestCount = threads.size,
-                        unreadCount = threads.count { t -> t.unread }
-                    )
-                }
-            }
-        }
-        // Reply rate — a coarse, computed-on-load stat (PRD explicitly rules
-        // out a live time-to-reply ticker). Computed once per screen visit
-        // rather than inside the live threads subscription above, since that
-        // would re-scan every thread's message history on each inbox change.
-        viewModelScope.launch {
-            loadReplyRate()
-        }
+        viewModelScope.launch { followStats() }
         // Nudge the coach toward completion on every visit to this screen.
         // A fresh ViewModel is created per navigation entry, so this fires on
         // each return to home. Wait for a subscriber before emitting —
@@ -82,23 +73,16 @@ class CoachHomeViewModel(
         }
     }
 
-    /**
-     * % of the coach's threads that have at least one coach-sent message.
-     * [QueryThread] carries no "has the coach replied" flag, so each thread's
-     * messages are checked individually — a one-time batch scan, not a
-     * subscription, per the PRD's "coarse rate, not a live ticker" stance.
-     */
-    private suspend fun loadReplyRate() {
-        val threads = queriesRepository.threads(asCoach = true).value
-        if (threads.isEmpty()) {
-            _state.update { it.copy(replyRatePercent = null) }
-            return
+    /** The numbers can only change when the inbox does, so they are fetched again then. */
+    private suspend fun followStats() {
+        queriesRepository.inbox(asCoach = true).filterIsInstance<Inbox.Loaded>().collectLatest {
+            flow { emit(queriesRepository.coachStats()) }
+                .retryWhen { _, _ ->
+                    delay(STATS_RETRY_MS)
+                    true
+                }
+                .collect { stats -> _state.update { it.copy(stats = stats) } }
         }
-        val repliedCount = runCatching {
-            threads.count { thread -> queriesRepository.hasCoachReplied(thread.id) }
-        }.getOrNull() ?: return // leave the last known rate rather than show a wrong 0%
-        val percent = repliedCount * 100 / threads.size
-        _state.update { it.copy(replyRatePercent = percent) }
     }
 
     fun handleIntent(intent: CoachHomeContract.Intent) {

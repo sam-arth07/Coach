@@ -2,6 +2,7 @@ package com.example.coach.core.data
 
 import com.example.coach.core.auth.AuthState
 import com.example.coach.core.auth.NoOpAuthTokenProvider
+import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
 import com.example.coach.core.network.PagedResponse
@@ -25,8 +26,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -110,6 +113,8 @@ class RemoteQueriesRepositoryTest {
         return shown
     }
 
+    private fun StateFlow<Inbox>.threads() = (value as Inbox.Loaded).threads
+
     private fun TestScope.wait(ms: Long) {
         advanceTimeBy(ms)
         runCurrent()
@@ -134,7 +139,7 @@ class RemoteQueriesRepositoryTest {
         backend.supportsAfter = false
         backend.add("one")
         val repository = repository()
-        backgroundScope.launch { repository.threads(asCoach = false).collect {} }
+        backgroundScope.launch { repository.inbox(asCoach = false).collect {} }
         runCurrent()
         val shown = openChat(repository)
         backend.add("two")
@@ -187,34 +192,51 @@ class RemoteQueriesRepositoryTest {
     fun readingAChatClearsItsUnreadDotRightAway() = runTest {
         backend.add("one")
         val repository = repository()
-        val threads = repository.threads(asCoach = false)
-        backgroundScope.launch { threads.collect {} }
+        val inbox = repository.inbox(asCoach = false)
+        backgroundScope.launch { inbox.collect {} }
         runCurrent()
-        assertTrue(threads.value.single().unread)
+        assertTrue(inbox.threads().single().unread)
 
         openChat(repository)
-        assertFalse(threads.value.single().unread)
+        assertFalse(inbox.threads().single().unread)
 
         repository.sendMessage("t1", "sent", senderIsCoach = false)
         runCurrent()
-        assertEquals("sent", threads.value.single().lastMessagePreview)
+        assertEquals("sent", inbox.threads().single().lastMessagePreview)
     }
 
     @Test
     fun inboxSurvivesALostConnectionAndStopsWhileHidden() = runTest {
         backend.add("one")
-        val threads = repository().threads(asCoach = false)
-        backgroundScope.launch { threads.collect {} }
+        val inbox = repository().inbox(asCoach = false)
+        backgroundScope.launch { inbox.collect {} }
         runCurrent()
 
         backend.isDown = true
         wait(10_000)
-        assertEquals(1, threads.value.size)
+        assertEquals(1, inbox.threads().size)
         assertEquals(2, backend.inboxRequests)
 
         visibility.onHidden()
         wait(60_000)
         assertEquals(2, backend.inboxRequests)
-        assertEquals(1, threads.value.size)
+        assertEquals(1, inbox.threads().size)
+    }
+
+    @Test
+    fun inboxThatNeverLoadedSaysSoUntilItDoes() = runTest {
+        backend.isDown = true
+        val repository = repository()
+        val inbox = repository.inbox(asCoach = false)
+        assertEquals(Inbox.Loading, inbox.value)
+        backgroundScope.launch { inbox.collect {} }
+        runCurrent()
+        assertIs<Inbox.Failed>(inbox.value)
+
+        // Without waiting for the next poll.
+        backend.isDown = false
+        repository.refreshInbox()
+        runCurrent()
+        assertEquals("t1", inbox.threads().single().id)
     }
 }

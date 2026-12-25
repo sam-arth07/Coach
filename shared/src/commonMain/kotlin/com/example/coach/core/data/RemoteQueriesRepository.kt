@@ -1,9 +1,10 @@
 package com.example.coach.core.data
 
+import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
+import com.example.coach.core.model.ThreadStats
 import com.example.coach.core.network.CreateThreadRequestBody
-import com.example.coach.core.network.HasReplyResponse
 import com.example.coach.core.network.PagedResponse
 import com.example.coach.core.network.SendMessageRequestBody
 import com.example.coach.core.network.bodyOrThrow
@@ -51,31 +52,35 @@ class RemoteQueriesRepository(
     private val scope: CoroutineScope
 ) : QueriesRepository {
 
-    private val coachThreadsFlow: StateFlow<List<QueryThread>> by lazy { pollingThreads(asCoach = true) }
-    private val coacheeThreadsFlow: StateFlow<List<QueryThread>> by lazy { pollingThreads(asCoach = false) }
+    private val coachInbox: StateFlow<Inbox> by lazy { pollingInbox(asCoach = true) }
+    private val coacheeInbox: StateFlow<Inbox> by lazy { pollingInbox(asCoach = false) }
 
     /** Goes up when something done here changed the inbox, so it is fetched now and not at the next poll. */
     private val inboxChanges = MutableStateFlow(0)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun pollingThreads(asCoach: Boolean): StateFlow<List<QueryThread>> =
+    private fun pollingInbox(asCoach: Boolean): StateFlow<Inbox> =
         session.userIdAs(if (asCoach) UserRole.COACH else UserRole.COACHEE)
-            .flatMapLatest { userId -> if (userId == null) flowOf(emptyList()) else pollInbox(asCoach) }
+            .flatMapLatest { userId -> if (userId == null) flowOf(Inbox.Loading) else pollInbox(asCoach) }
             .stateIn(
                 scope,
                 SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000, replayExpirationMillis = 0),
-                emptyList()
+                Inbox.Loading
             )
 
-    private fun pollInbox(asCoach: Boolean): Flow<List<QueryThread>> = channelFlow {
+    private fun pollInbox(asCoach: Boolean): Flow<Inbox> = channelFlow {
+        var hasLoaded = false
         combine(visibility.isVisible, inboxChanges) { isVisible, _ -> isVisible }.collectLatest { isVisible ->
+            if (!hasLoaded) send(Inbox.Loading)
             while (isVisible) {
                 try {
-                    send(fetchInbox(asCoach))
+                    send(Inbox.Loaded(fetchInbox(asCoach)))
+                    hasLoaded = true
                 } catch (e: CancellationException) {
                     throw e
-                } catch (@Suppress("SwallowedException") e: Exception) {
-                    // The last inbox stays on screen, and the next poll tries again.
+                } catch (e: Exception) {
+                    // An inbox that did load stays on screen. The next poll tries again either way.
+                    if (!hasLoaded) send(Inbox.Failed(e.message ?: "Couldn't load your conversations"))
                 }
                 delay(INBOX_POLL_MS)
             }
@@ -88,8 +93,11 @@ class RemoteQueriesRepository(
             parameter("limit", 100)
         }.bodyOrThrow<PagedResponse<QueryThread>>().items
 
-    override fun threads(asCoach: Boolean): StateFlow<List<QueryThread>> =
-        if (asCoach) coachThreadsFlow else coacheeThreadsFlow
+    override fun inbox(asCoach: Boolean): StateFlow<Inbox> = if (asCoach) coachInbox else coacheeInbox
+
+    override fun refreshInbox() = inboxChanges.update { it + 1 }
+
+    override suspend fun coachStats(): ThreadStats = client.get("/me/threads/stats").bodyOrThrow()
 
     override fun messages(threadId: String): Flow<List<QueryMessage>> = channelFlow {
         var known: List<QueryMessage>? = null
@@ -100,7 +108,7 @@ class RemoteQueriesRepository(
                     // A backend without "after" sends the whole conversation again.
                     val merged = (known.orEmpty() + added).distinctBy { it.id }
                     // The fetch also marked them as read, which the inbox shows.
-                    if (merged.size != known?.size) inboxChanges.update { it + 1 }
+                    if (merged.size != known?.size) refreshInbox()
                     known = merged
                 } catch (e: CancellationException) {
                     throw e
@@ -119,13 +127,10 @@ class RemoteQueriesRepository(
             parameter("after", after)
         }.bodyOrThrow()
 
-    override suspend fun hasCoachReplied(threadId: String): Boolean =
-        client.get("/threads/$threadId/has-reply").bodyOrThrow<HasReplyResponse>().hasReply
-
     override suspend fun sendMessage(threadId: String, text: String, senderIsCoach: Boolean): QueryMessage =
         client.post("/threads/$threadId/messages") {
             setBody(SendMessageRequestBody(text))
-        }.bodyOrThrow<QueryMessage>().also { inboxChanges.update { it + 1 } }
+        }.bodyOrThrow<QueryMessage>().also { refreshInbox() }
 
     override suspend fun createThread(
         coachId: String,
@@ -135,5 +140,5 @@ class RemoteQueriesRepository(
     ): QueryThread =
         client.post("/threads") {
             setBody(CreateThreadRequestBody(coachId, coachName, coacheeName, firstMessage))
-        }.bodyOrThrow<QueryThread>().also { inboxChanges.update { it + 1 } }
+        }.bodyOrThrow<QueryThread>().also { refreshInbox() }
 }

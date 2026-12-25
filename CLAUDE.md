@@ -50,6 +50,8 @@ Navigation uses Navigation3 (`NavDisplay` + `entryProvider`). `navigation/NavVie
 - `navigateTo(route, popUpTo = X)` — completing a multi-step chain; trims intermediate steps back to X (e.g. VerifyOtp → VerificationSuccess pops to Welcome).
 - `resetTo(route)` — flow boundary; new root (e.g. onboarding → home).
 
+A form that can lose edits asks before leaving, also for the system's back button and gesture: see `hasUnsavedChanges` and `NavigationBackHandler` in `EditCoachProfile*`.
+
 Adding a screen requires touching four places:
 1. Add the route to `navigation/Routes.kt`
 2. Create Contract/ViewModel/Screen in a `feature/` package
