@@ -1,194 +1,210 @@
 package com.example.coach.feature.onboarding
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.coach.designsystem.components.*
+import com.example.coach.core.auth.OTP_LENGTH
+import com.example.coach.core.auth.SmsCodeEffect
+import com.example.coach.core.auth.oneTimeCodeImeOptions
+import com.example.coach.designsystem.components.CoachButton
+import com.example.coach.designsystem.components.CoachButtonVariant
+import com.example.coach.designsystem.components.CoachSuccessTick
 import com.example.coach.designsystem.theme.CoachTheme
+import kotlinx.coroutines.delay
+
+/** Long enough to enjoy, short enough not to wait for. */
+private const val CELEBRATION_MILLIS = 1_800L
+
+/** The boxes turn green one after the other. */
+private const val BOX_DELAY_MILLIS = 70
 
 /**
- * Pixel-perfect implementation of the OTP Verification Screen.
- * Analysis based on image:
- * - Header: Centered logo and bold title.
- * - Subtitle: Dynamic instruction with phone number highlight.
- * - OTP Input: 6 individual rounded boxes.
- * - Timer: "Resend OTP in 00:XXs" footer text.
- * - Action: Primary action button "Verify OTP".
+ * The third step: the code from the text message. The phone fills it in where it can, the last
+ * digit submits it, and a right code is celebrated before the app moves on by itself.
  */
 @Composable
 fun VerifyOtpScreen(
     state: VerifyOtpContract.State,
-    onIntent: (VerifyOtpContract.Intent) -> Unit
+    onIntent: (VerifyOtpContract.Intent) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    CoachBaseScreen(
+    if (state.isVerified) {
+        CelebrationEffect(onEnd = { onIntent(VerifyOtpContract.Intent.OnCelebrationEnd) })
+    } else {
+        SmsCodeEffect(state.codeRequest) { onIntent(VerifyOtpContract.Intent.OnOtpChange(it)) }
+    }
+
+    OnboardingStepScreen(
+        step = OnboardingStep.Code,
+        title = if (state.isVerified) "Number verified" else "Enter your code",
+        subtitle = if (state.isVerified) "Nice, that was quick." else "Sent to ${state.phoneNumber}",
+        onBack = { onIntent(VerifyOtpContract.Intent.OnBackClick) },
+        modifier = modifier,
         isLoading = state.isLoading,
-        error = state.error,
-        onRetry = { onIntent(VerifyOtpContract.Intent.Refresh) }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = CoachTheme.spacing.large),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Scrolls when the keyboard leaves too little room; the button stays put.
-            Column(
-                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                // Logo & Title Section
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = CoachTheme.spacing.extraLarge),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    // Mock Logo
-                    Box(
-                        modifier = Modifier
-                            .size(160.dp)
-                            .padding(bottom = CoachTheme.spacing.large),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "COACH",
-                            style = CoachTheme.typography.displayLarge,
-                            color = CoachTheme.colors.textPrimary
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(CoachTheme.spacing.huge))
-
-                    Text(
-                        text = "Verify Your Number",
-                        style = CoachTheme.typography.headlineMedium,
-                        color = CoachTheme.colors.textPrimary
-                    )
-
-                    Spacer(modifier = Modifier.height(CoachTheme.spacing.small))
-
-                    Text(
-                        text = "Enter your 6-digit OTP sent to\n${state.phoneNumber}",
-                        style = CoachTheme.typography.bodyLarge,
-                        color = CoachTheme.colors.textSecondary,
-                        textAlign = TextAlign.Center
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(CoachTheme.spacing.extraLarge))
-
-                // OTP Input Section
-                CoachOtpInput(
-                    otp = state.otpCode,
-                    onOtpChange = { onIntent(VerifyOtpContract.Intent.OnOtpChange(it)) }
-                )
-
-                Spacer(modifier = Modifier.height(CoachTheme.spacing.large))
-
-                // Resend Timer Section
-                Text(
-                    text = state.timerText,
-                    style = CoachTheme.typography.bodyLarge,
-                    color = if (state.isResendEnabled) CoachTheme.colors.brandPrimary else CoachTheme.colors.textSecondary,
-                    modifier = Modifier
-                        .clickable(enabled = state.isResendEnabled) {
-                            onIntent(VerifyOtpContract.Intent.OnResendClick)
-                        }
-                        .padding(CoachTheme.spacing.small)
+        isDone = state.isVerified,
+        actions = {
+            if (!state.isVerified) {
+                CoachButton(
+                    text = "Verify",
+                    onClick = { onIntent(VerifyOtpContract.Intent.OnVerifyClick) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = state.isVerifyEnabled,
+                    loading = state.isLoading
                 )
             }
-
-            // Action Button
-            CoachButton(
-                text = "Verify OTP",
-                onClick = { onIntent(VerifyOtpContract.Intent.OnVerifyClick) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = CoachTheme.spacing.large),
-                enabled = state.isVerifyEnabled,
-                loading = state.isLoading,
-                variant = CoachButtonVariant.Filled
+        }
+    ) {
+        OtpInput(
+            otp = state.otpCode,
+            isVerified = state.isVerified,
+            onOtpChange = { onIntent(VerifyOtpContract.Intent.OnOtpChange(it)) }
+        )
+        if (state.isVerified) {
+            Spacer(modifier = Modifier.height(CoachTheme.spacing.huge))
+            CoachSuccessTick(
+                description = "Done",
+                modifier = Modifier.align(Alignment.CenterHorizontally)
             )
+        } else {
+            CodeHelp(state = state, onResend = { onIntent(VerifyOtpContract.Intent.OnResendClick) })
         }
     }
 }
 
-/**
- * A custom, stateless OTP input component with 6 numeric boxes.
- * Strictly uses Design System tokens for styling.
- */
 @Composable
-private fun CoachOtpInput(
+private fun CelebrationEffect(onEnd: () -> Unit) {
+    val latestOnEnd by rememberUpdatedState(onEnd)
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(Unit) {
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        delay(CELEBRATION_MILLIS)
+        latestOnEnd()
+    }
+}
+
+@Composable
+private fun ColumnScope.CodeHelp(state: VerifyOtpContract.State, onResend: () -> Unit) {
+    Spacer(modifier = Modifier.height(CoachTheme.spacing.medium))
+    Text(
+        text = "Waiting for the text. It can take a few seconds.",
+        style = CoachTheme.typography.bodyMedium,
+        color = CoachTheme.colors.textSecondary
+    )
+    CoachButton(
+        text = state.timerText,
+        onClick = onResend,
+        modifier = Modifier.align(Alignment.CenterHorizontally),
+        enabled = state.isResendEnabled,
+        variant = CoachButtonVariant.Text
+    )
+}
+
+@Composable
+private fun OtpInput(
     otp: String,
-    onOtpChange: (String) -> Unit
+    isVerified: Boolean,
+    onOtpChange: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    LaunchedEffect(Unit) { if (!isVerified) focusRequester.requestFocus() }
 
     BasicTextField(
         value = otp,
-        // Lets the phone offer the code from the text message.
-        modifier = Modifier
+        onValueChange = onOtpChange,
+        // Lets Android's autofill offer the code; the keyboard options do so on iOS.
+        modifier = modifier
+            .fillMaxWidth()
             .focusRequester(focusRequester)
             .semantics { contentType = ContentType.SmsOtpCode },
-        onValueChange = {
-            if (it.length <= 6) onOtpChange(it)
-        },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        // Turning it off puts the keyboard away, which makes room to celebrate.
+        enabled = !isVerified,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Number,
+            platformImeOptions = remember { oneTimeCodeImeOptions() }
+        ),
         decorationBox = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                repeat(6) { index ->
-                    val char = otp.getOrNull(index)?.toString() ?: ""
-
-                    Box(
-                        modifier = Modifier
-                            .size(width = 48.dp, height = 56.dp)
-                            .background(
-                                color = CoachTheme.colors.surfacePrimary,
-                                shape = CoachTheme.shapes.small
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = if (index == otp.length) {
-                                    CoachTheme.colors.brandPrimary
-                                } else {
-                                    CoachTheme.colors.inputBorder
-                                },
-                                shape = CoachTheme.shapes.small
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = char,
-                            style = CoachTheme.typography.headlineMedium,
-                            color = CoachTheme.colors.textPrimary
-                        )
-                    }
+            Row(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+                repeat(OTP_LENGTH) { index ->
+                    OtpBox(
+                        digit = otp.getOrNull(index),
+                        isNext = index == otp.length,
+                        isVerified = isVerified,
+                        turnDelayMillis = index * BOX_DELAY_MILLIS,
+                        modifier = Modifier.weight(1f).widthIn(max = 56.dp)
+                    )
                 }
             }
         }
     )
+}
+
+@Composable
+private fun OtpBox(
+    digit: Char?,
+    isNext: Boolean,
+    isVerified: Boolean,
+    turnDelayMillis: Int,
+    modifier: Modifier = Modifier
+) {
+    val colors = CoachTheme.colors
+    val turn = tween<Color>(
+        delayMillis = if (isVerified) turnDelayMillis else 0
+    )
+    val border by animateColorAsState(
+        targetValue = when {
+            isVerified -> colors.feedbackSuccess
+            isNext -> colors.brandPrimary
+            else -> colors.inputBorder
+        },
+        animationSpec = turn,
+        label = "otp_border"
+    )
+    val text by animateColorAsState(
+        targetValue = if (isVerified) colors.feedbackSuccess else colors.textPrimary,
+        animationSpec = turn,
+        label = "otp_text"
+    )
+    Box(
+        modifier = modifier
+            .height(56.dp)
+            .background(colors.surfacePrimary, CoachTheme.shapes.medium)
+            .border(if (isNext || isVerified) 2.dp else 1.dp, border, CoachTheme.shapes.medium),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = digit?.toString().orEmpty(),
+            style = CoachTheme.typography.headlineMedium,
+            color = text
+        )
+    }
 }

@@ -6,7 +6,6 @@ import com.example.coach.core.auth.AuthClient
 import com.example.coach.core.auth.AuthException
 import com.example.coach.core.model.isPlusFirst
 import com.example.coach.designsystem.components.CoachSnackbarType
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -57,11 +56,10 @@ class MobileVerificationViewModel(
                     _effect.emit(MobileVerificationContract.Effect.ShowSnackbar("Privacy Policy Clicked"))
                 }
             }
-            MobileVerificationContract.Intent.Refresh -> {
-                viewModelScope.launch {
-                    _state.update { it.copy(isLoading = true, error = null) }
-                    delay(1000)
-                    _state.update { it.copy(isLoading = false) }
+            MobileVerificationContract.Intent.OnBackClick -> {
+                // Leaving now would cancel asking for the code halfway.
+                if (!_state.value.isLoading) {
+                    viewModelScope.launch { _effect.emit(MobileVerificationContract.Effect.NavigateBack) }
                 }
             }
         }
@@ -78,7 +76,7 @@ class MobileVerificationViewModel(
         if (_state.value.isLoading) return
         val e164Number = _state.value.e164Number ?: return
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+            _state.update { it.copy(isLoading = true) }
             try {
                 authClient.sendOtp(e164Number)
                 _state.update { it.copy(isLoading = false) }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.auth.AuthClient
 import com.example.coach.core.auth.AuthException
+import com.example.coach.core.auth.OTP_LENGTH
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.SessionState
 import com.example.coach.designsystem.components.CoachSnackbarType
@@ -56,17 +57,23 @@ class VerifyOtpViewModel(
             VerifyOtpContract.Intent.OnVerifyClick -> {
                 verifyOtp()
             }
-            VerifyOtpContract.Intent.Refresh -> {
+            VerifyOtpContract.Intent.OnCelebrationEnd -> {
                 viewModelScope.launch {
-                    _state.update { it.copy(isLoading = true, error = null) }
-                    delay(1000)
-                    _state.update { it.copy(isLoading = false) }
+                    _effect.emit(VerifyOtpContract.Effect.SessionResolved(session.state.value))
+                }
+            }
+            VerifyOtpContract.Intent.OnBackClick -> {
+                // Once signed in, or while that is happening, there is no way back to asking for a code.
+                if (!_state.value.isVerified && !_state.value.isLoading) {
+                    viewModelScope.launch { _effect.emit(VerifyOtpContract.Effect.NavigateBack) }
                 }
             }
         }
     }
 
     private fun onOtpChange(otp: String) {
+        // A text message can arrive while a typed code is being checked.
+        if (_state.value.isLoading || _state.value.isVerified) return
         val isNewCode = otp != _state.value.otpCode
         _state.update { it.copy(otpCode = otp, isVerifyEnabled = otp.length == OTP_LENGTH) }
         // The last digit submits. After a wrong code, changing a digit does so again.
@@ -78,12 +85,12 @@ class VerifyOtpViewModel(
         timerJob = viewModelScope.launch {
             _state.update { it.copy(isResendEnabled = false) }
             for (i in 30 downTo 1) {
-                _state.update { it.copy(timerText = "Resend OTP in 00:${i.toString().padStart(2, '0')}s") }
+                _state.update { it.copy(timerText = "New code in 0:${i.toString().padStart(2, '0')}") }
                 delay(1000)
             }
             _state.update {
                 it.copy(
-                    timerText = "Resend OTP",
+                    timerText = "Send a new code",
                     isResendEnabled = true
                 )
             }
@@ -93,45 +100,44 @@ class VerifyOtpViewModel(
     private fun resendOtp() {
         if (!_state.value.isResendEnabled || _state.value.isLoading) return
         viewModelScope.launch {
-            _state.update { it.copy(isResendEnabled = false, timerText = "Sending a new code...") }
+            // All before asking, because the new code can be filled in before the answer
+            // comes. The old one no longer works, so don't leave it in the boxes.
+            _state.update {
+                it.copy(
+                    otpCode = "",
+                    isVerifyEnabled = false,
+                    isResendEnabled = false,
+                    timerText = "Sending a new code...",
+                    codeRequest = it.codeRequest + 1
+                )
+            }
             try {
                 authClient.resendOtp()
-                // The old code no longer works, so don't leave it in the boxes.
-                _state.update { it.copy(otpCode = "", isVerifyEnabled = false) }
                 startResendTimer()
                 _effect.emit(VerifyOtpContract.Effect.ShowSnackbar("New code sent", CoachSnackbarType.Success))
             } catch (e: AuthException) {
-                _state.update { it.copy(isResendEnabled = true, timerText = "Resend OTP") }
+                _state.update { it.copy(isResendEnabled = true, timerText = "Send a new code") }
                 _effect.emit(VerifyOtpContract.Effect.ShowSnackbar(e.message, CoachSnackbarType.Error))
             }
         }
     }
 
     private fun verifyOtp() {
-        if (_state.value.isLoading) return
+        if (_state.value.isLoading || _state.value.isVerified) return
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+            _state.update { it.copy(isLoading = true) }
             try {
                 authClient.verifyOtp(_state.value.otpCode)
                 // SessionManager takes it from here: it saves the role picked on
                 // the Welcome screen and finds out whether onboarding was done.
                 val resolved = session.awaitSignedIn()
-                _state.update { it.copy(isLoading = false) }
-                _effect.emit(
-                    if (resolved is SessionState.Active) {
-                        VerifyOtpContract.Effect.MapsToVerificationSuccess
-                    } else {
-                        VerifyOtpContract.Effect.SessionUnresolved(resolved)
-                    }
-                )
+                val isActive = resolved is SessionState.Active
+                _state.update { it.copy(isLoading = false, isVerified = isActive) }
+                if (!isActive) _effect.emit(VerifyOtpContract.Effect.SessionResolved(resolved))
             } catch (e: AuthException) {
                 _state.update { it.copy(isLoading = false) }
                 _effect.emit(VerifyOtpContract.Effect.ShowSnackbar(e.message, CoachSnackbarType.Error))
             }
         }
-    }
-
-    private companion object {
-        const val OTP_LENGTH = 6
     }
 }

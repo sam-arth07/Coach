@@ -4,6 +4,7 @@ import com.example.coach.core.auth.AuthClient
 import com.example.coach.core.auth.AuthException
 import com.example.coach.core.auth.AuthState
 import com.example.coach.core.data.UserRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakeAuthClient(initial: AuthState = AuthState.SignedOut) : AuthClient {
@@ -11,6 +12,7 @@ class FakeAuthClient(initial: AuthState = AuthState.SignedOut) : AuthClient {
 
     var failWith: String? = null
     var resendCount = 0
+    var resendMillis = 0L
     var stateAfterRetry: AuthState? = null
     var signsInAs = AuthState.SignedIn("user-1", "+911111111111")
 
@@ -21,6 +23,7 @@ class FakeAuthClient(initial: AuthState = AuthState.SignedOut) : AuthClient {
     override suspend fun sendOtp(phoneNumber: String) = failIfAsked()
 
     override suspend fun resendOtp() {
+        delay(resendMillis)
         failIfAsked()
         resendCount++
     }

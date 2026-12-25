@@ -3,6 +3,8 @@
 A playbook for diagnosing misbehaving third-party libraries in this project, built
 from a real incident. Case study first, method second.
 
+> Peekaboo's camera has since been replaced by our own (`core/camera/`); the method below still applies.
+
 ## Case study: peekaboo camera capture → infinite loader (fixed 2026-07-04)
 
 **Symptom:** On the selfie onboarding screen, tapping "Take Photo" left the loader

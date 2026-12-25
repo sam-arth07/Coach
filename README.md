@@ -41,7 +41,7 @@ A custom-built, atomic design system following Material 3 principles but customi
 | **UI Framework** | [Compose Multiplatform](https://www.jetbrains.com/lp/compose-multiplatform/) (Material 3) |
 | **Dependency Injection** | [Koin](https://insert-koin.io/) (KMP-ready) |
 | **Navigation** | [Navigation3](https://github.com/JetBrains/androidx/tree/main/navigation3) (State-based routing) |
-| **Hardware Access** | [Peekaboo](https://github.com/onseok/peekaboo) (Camera & Gallery) |
+| **Hardware Access** | CameraX with ML Kit and AVFoundation (Selfie camera), [Peekaboo](https://github.com/onseok/peekaboo) (Gallery) |
 | **Imaging/Graphics** | Skia / Skiko (Hardware-accelerated rendering) |
 | **Asynchrony** | Kotlin Coroutines & Flow |
 

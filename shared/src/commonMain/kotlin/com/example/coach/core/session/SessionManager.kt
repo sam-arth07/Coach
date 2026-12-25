@@ -198,6 +198,14 @@ class SessionManager(
         it is SessionState.Active || it == SessionState.NeedsRole || it == SessionState.Unavailable
     }
 
+    /**
+     * Remembers for the next launch that onboarding is over, while the app is still celebrating
+     * that. [completeOnboarding] tells everyone else.
+     */
+    fun saveOnboarded() {
+        account?.let { store.save(SessionRecord(it.userId, it.role, isOnboarded = true)) }
+    }
+
     /** Call once the onboarding selfie is saved on the profile. */
     fun completeOnboarding() {
         account?.let { setActive(it.copy(isOnboarded = true)) }
