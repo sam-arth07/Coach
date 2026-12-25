@@ -42,9 +42,12 @@ suspend fun NavViewModel.openNotification(data: Map<String, String>, session: Se
     }
 }
 
-/** Changing role closes every screen, and these would lose what was typed. */
+/**
+ * Changing role closes every screen, and these forms would lose what was typed. A
+ * chat or a session isn't one: people leave those open, and a tap should still work.
+ */
 private fun Routes.canHoldEdits() = this is Routes.EditCoachProfile || this is Routes.SendInterest ||
-    this == Routes.CoacheeProfile || this == Routes.SessionHours
+    this is Routes.BookSession || this == Routes.CoacheeProfile || this == Routes.SessionHours
 
 /**
  * The signed-in account in [role], switching to it if needed: one person can be a
