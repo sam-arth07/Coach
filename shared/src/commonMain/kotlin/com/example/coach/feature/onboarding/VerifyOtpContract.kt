@@ -10,11 +10,14 @@ interface VerifyOtpContract {
     data class State(
         val phoneNumber: String = "",
         val otpCode: String = "",
-        val timerText: String = "00:30s",
+        val timerText: String = "",
         val isResendEnabled: Boolean = false,
         val isVerifyEnabled: Boolean = false,
         val isLoading: Boolean = false,
-        val error: String? = null
+        /** The code was right. The screen celebrates that and then sends [Intent.OnCelebrationEnd]. */
+        val isVerified: Boolean = false,
+        /** Counts the codes that were asked for, so each text message is waited for. */
+        val codeRequest: Int = 0
     )
 
     sealed interface Intent {
@@ -23,14 +26,17 @@ interface VerifyOtpContract {
         data class OnOtpChange(val otp: String) : Intent
         data object OnResendClick : Intent
         data object OnVerifyClick : Intent
-        data object Refresh : Intent
+        data object OnCelebrationEnd : Intent
+        data object OnBackClick : Intent
     }
 
     sealed interface Effect {
-        data object MapsToVerificationSuccess : Effect
-
-        /** The code was right, but the account behind it couldn't be loaded; the launch screen offers a retry. */
-        data class SessionUnresolved(val session: SessionState) : Effect
+        /**
+         * Signed in: on to the photo, or home for someone who already has one. If the account
+         * couldn't be loaded, the launch screen offers a retry.
+         */
+        data class SessionResolved(val session: SessionState) : Effect
+        data object NavigateBack : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info

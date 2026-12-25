@@ -58,7 +58,6 @@ import com.example.coach.feature.onboarding.LandingViewModel
 import com.example.coach.feature.onboarding.MobileVerificationViewModel
 import com.example.coach.feature.onboarding.SelfieCaptureViewModel
 import com.example.coach.feature.onboarding.SplashViewModel
-import com.example.coach.feature.onboarding.VerificationSuccessViewModel
 import com.example.coach.feature.onboarding.VerifyOtpViewModel
 import com.example.coach.feature.onboarding.WelcomeViewModel
 import com.example.coach.feature.queries.QueriesViewModel
@@ -141,7 +140,6 @@ val appModule = module {
     viewModelOf(::WelcomeViewModel)
     viewModelOf(::MobileVerificationViewModel)
     viewModelOf(::VerifyOtpViewModel)
-    viewModelOf(::VerificationSuccessViewModel)
     viewModelOf(::SelfieCaptureViewModel)
     viewModelOf(::CoacheeHomeViewModel)
     viewModelOf(::CoachListViewModel)

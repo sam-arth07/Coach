@@ -47,7 +47,7 @@ Navigation uses Navigation3 (`NavDisplay` + `entryProvider`). `navigation/NavVie
 **Back-stack hygiene (mandatory when wiring navigation):** when leaving a one-shot screen — a submitted form, an OTP/verification step, a confirmation screen — it must NOT remain on the back stack (back would re-enter it and allow duplicate submission). Pick the right primitive in `NavViewModel`:
 - `navigateTo(route)` — plain push; only for screens the user should return to (lists, detail pages).
 - `replaceTop(route)` — leaving a completed one-shot screen (e.g. SendInterest → Queries).
-- `navigateTo(route, popUpTo = X)` — completing a multi-step chain; trims intermediate steps back to X (e.g. VerifyOtp → VerificationSuccess pops to Welcome).
+- `navigateTo(route, popUpTo = X)` — completing a multi-step chain; trims intermediate steps back to X (e.g. the last page of a form that leads to a confirmation).
 - `resetTo(route)` — flow boundary; new root (e.g. onboarding → home).
 
 A form that can lose edits asks before leaving, also for the system's back button and gesture: see `hasUnsavedChanges` and `NavigationBackHandler` in `EditCoachProfile*` and `CoacheeProfile*`.
@@ -68,6 +68,13 @@ Adding a screen requires touching four places:
 - `SessionManager.deleteAccount()` deletes the account (`feature/account/`) and ends the session like a sign-out, with `SignOutReason.AccountDeleted`. Someone who is gone stays in the other person's chats and sessions with `accountDeleted` set: don't offer writing to or rating them.
 - ViewModels are scoped to their back stack entry and are recreated when a screen is opened again.
 
+### Onboarding
+
+`feature/onboarding/`: every step uses `OnboardingStepScreen`, which shows the progress from `OnboardingStep` and celebrates a finished step (`isDone`). A new step only needs an entry there. How long a celebration lasts is up to the screen, which then sends an intent, so it survives the activity being recreated.
+
+- The code from the text message: `core/auth/SmsCode.kt`. Android asks to read the message (SMS User Consent), iOS offers it above the keyboard through `PlatformImeOptions`, because Compose ignores `ContentType` there.
+- The selfie: `core/camera/`. `CoachCamera` is CameraX with ML Kit on Android and AVFoundation on iOS; both only report where faces are, and `AutoCapture` decides in common code. Taking a photo by hand must keep working, because some phones can't find faces.
+
 ### Sessions (booking)
 
 `feature/booking/` is the learner's and the coach's side of booking; `BookingRepository` is the only way to the data. A learner has a session as soon as they book it, the coach doesn't accept it, and either side can cancel. The coach's days come from their session hours, so nothing else edits `sessionDays`. Show times with `core/time/SessionTime.kt`. The coach's hours are kept in the zone they were saved in, everything else is shown in the phone's zone.
@@ -87,6 +94,6 @@ Show a photo by passing its ref to `CoachPhoto` or `CoachProfileAvatar`. Coil (`
 ### Notable libraries
 
 - Koin for DI (single `appModule`)
-- Peekaboo (`io.github.onseok:peekaboo-*`) for camera/gallery (used by the selfie-capture onboarding screen). Known footguns: `PeekabooCameraState.isCapturing` never resets on capture errors (no `onError` override) and can't be reset by app code — never gate UI on it, and never remove `PeekabooCamera` from composition mid-capture. See `docs/debugging-third-party-libraries.md`.
+- Peekaboo (`io.github.onseok:peekaboo-image-picker`) for the gallery only. The camera is our own, see Onboarding.
 - composables.com icon packs, Lucide and Feather only (`:shared` keeps them to itself; every pack added slows both builds, so add one only when it is used) and `composeunstyled` components — the extra Maven repo `https://maven.composables.com/releases` in `settings.gradle.kts` exists for these
 - kotlinx-serialization (routes), kotlinx-datetime

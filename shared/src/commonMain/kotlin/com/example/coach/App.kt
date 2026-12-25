@@ -72,9 +72,6 @@ import com.example.coach.feature.onboarding.SelfieCaptureViewModel
 import com.example.coach.feature.onboarding.SplashContract
 import com.example.coach.feature.onboarding.SplashScreen
 import com.example.coach.feature.onboarding.SplashViewModel
-import com.example.coach.feature.onboarding.VerificationSuccessContract
-import com.example.coach.feature.onboarding.VerificationSuccessScreen
-import com.example.coach.feature.onboarding.VerificationSuccessViewModel
 import com.example.coach.feature.onboarding.VerifyOtpContract
 import com.example.coach.feature.onboarding.VerifyOtpScreen
 import com.example.coach.feature.onboarding.VerifyOtpViewModel
@@ -214,7 +211,8 @@ fun App() {
                             state = state,
                             onIntent = { intent ->
                                 welcomeViewModel.handleIntent(intent)
-                            }
+                            },
+                            onBack = if (navViewModel.backStack.size > 1) navViewModel::pop else null
                         )
                     }
                     entry<Routes.MobileVerification> {
@@ -226,6 +224,9 @@ fun App() {
                                 when (effect) {
                                     is MobileVerificationContract.Effect.MapsToOtp -> {
                                         navViewModel.navigateTo(Routes.VerifyOtp(effect.number))
+                                    }
+                                    MobileVerificationContract.Effect.NavigateBack -> {
+                                        navViewModel.pop()
                                     }
                                     is MobileVerificationContract.Effect.ShowSnackbar -> {
                                         CoachSnackbarManager.show(effect.message, effect.type)
@@ -252,16 +253,13 @@ fun App() {
                         LaunchedEffect(verifyOtpViewModel) {
                             verifyOtpViewModel.effect.collect { effect ->
                                 when (effect) {
-                                    VerifyOtpContract.Effect.MapsToVerificationSuccess -> {
-                                        // Trim the completed verification steps right away so
-                                        // back from Success can't re-enter the OTP/number forms.
-                                        navViewModel.navigateTo(
-                                            Routes.VerificationSuccess,
-                                            popUpTo = Routes.Welcome
-                                        )
-                                    }
-                                    is VerifyOtpContract.Effect.SessionUnresolved -> {
+                                    is VerifyOtpContract.Effect.SessionResolved -> {
+                                        // New accounts go on to the photo, returning ones that
+                                        // already have it go straight home.
                                         navViewModel.resetTo(effect.session.startStack())
+                                    }
+                                    VerifyOtpContract.Effect.NavigateBack -> {
+                                        navViewModel.pop()
                                     }
                                     is VerifyOtpContract.Effect.ShowSnackbar -> {
                                         CoachSnackbarManager.show(effect.message, effect.type)
@@ -277,29 +275,6 @@ fun App() {
                             }
                         )
                     }
-                    entry<Routes.VerificationSuccess> {
-                        val successViewModel: VerificationSuccessViewModel = koinViewModel()
-                        val state by successViewModel.state.collectAsState()
-
-                        LaunchedEffect(successViewModel) {
-                            successViewModel.effect.collect { effect ->
-                                when (effect) {
-                                    VerificationSuccessContract.Effect.NavigateToDashboard -> {
-                                        // New accounts go on to the selfie, returning ones
-                                        // that already have it go straight home.
-                                        navViewModel.resetTo(session.state.value.startStack())
-                                    }
-                                }
-                            }
-                        }
-
-                        VerificationSuccessScreen(
-                            state = state,
-                            onIntent = { intent ->
-                                successViewModel.handleIntent(intent)
-                            }
-                        )
-                    }
                     entry<Routes.SelfieCapture> {
                         val selfieViewModel: SelfieCaptureViewModel = koinViewModel()
                         val state by selfieViewModel.state.collectAsState()
@@ -307,18 +282,17 @@ fun App() {
                         LaunchedEffect(selfieViewModel) {
                             selfieViewModel.effect.collect { effect ->
                                 when (effect) {
-                                    SelfieCaptureContract.Effect.CompleteOnboarding -> {
+                                    is SelfieCaptureContract.Effect.CompleteOnboarding -> {
                                         // Onboarding finished — the role-specific home becomes
                                         // the new root so back can't re-enter onboarding screens.
-                                        navViewModel.resetTo(session.state.value.startStack())
+                                        val home = session.state.value.startStack()
+                                        navViewModel.resetTo(
+                                            if (effect.isCoach) home + Routes.EditCoachProfile() else home
+                                        )
                                     }
                                     SelfieCaptureContract.Effect.NavigateBack -> {
                                         navViewModel.pop()
                                     }
-                                    SelfieCaptureContract.Effect.MapsToPermissions -> {
-                                        // Handle permissions
-                                    }
-
                                     is SelfieCaptureContract.Effect.ShowSnackbar -> {
                                         CoachSnackbarManager.show(effect.message, effect.type)
                                     }

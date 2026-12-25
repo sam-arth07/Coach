@@ -9,21 +9,23 @@ interface SelfieCaptureContract {
     data class State(
         val capturedPhotoBytes: ByteArray? = null,
         val isLoading: Boolean = false,
-        val error: String? = null,
-        val title: String = "Take a Quick Selfie",
-        val subtitle: String = "This is the photo people will see on your profile."
+        /** The photo is saved and onboarding is over; the screen celebrates that until it is left. */
+        val isDone: Boolean = false,
+        val isCoach: Boolean = false,
+        val isConfirmingCancel: Boolean = false
     )
 
     sealed interface Intent {
-        data object OnCaptureSelfieClick : Intent
-        data object OnUploadFromGalleryClick : Intent
         data class OnImageCaptured(val bytes: ByteArray) : Intent
         data object OnConfirmCapturedImage : Intent
         data object OnRetakeClick : Intent
-        data object OnCaptureCancelled : Intent
-        data object OnCancelClick : Intent
-        data class OnCaptureError(val message: String) : Intent
-        data object Refresh : Intent
+        data object OnCaptureError : Intent
+
+        /** The back arrow or gesture, whatever the screen is showing. */
+        data object OnBackClick : Intent
+        data object OnCancelConfirmed : Intent
+        data object OnCancelDismissed : Intent
+        data object OnFinishClick : Intent
     }
 
     sealed interface Effect {
@@ -31,8 +33,9 @@ interface SelfieCaptureContract {
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info
         ) : Effect
-        data object CompleteOnboarding : Effect
+
+        /** Home; a coach goes on to their profile, which learners need to see before booking. */
+        data class CompleteOnboarding(val isCoach: Boolean) : Effect
         data object NavigateBack : Effect
-        data object MapsToPermissions : Effect
     }
 }

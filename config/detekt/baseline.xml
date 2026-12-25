@@ -21,7 +21,6 @@
     <ID>FunctionNaming:MainViewController.kt:@OptIn(ExperimentalNativeApi::class) fun MainViewController</ID>
     <ID>LambdaParameterInRestartableEffect:CoachDetailScreen.kt:onIntent: (CoachDetailContract.Intent) -&gt; Unit</ID>
     <ID>LambdaParameterInRestartableEffect:CoachSwipeableButton.kt:onSwipeComplete: () -&gt; Unit</ID>
-    <ID>LambdaParameterInRestartableEffect:SelfieCaptureScreen.kt:onIntent: (SelfieCaptureContract.Intent) -&gt; Unit</ID>
     <ID>LongMethod:EditCoachProfileViewModel.kt:EditCoachProfileViewModel$fun handleIntent</ID>
     <ID>ModifierComposed:CoachShimmer.kt:fun Modifier.coachShimmer: Modifier</ID>
     <ID>ModifierMissing:App.kt:@Composable fun App</ID>
@@ -37,13 +36,8 @@
     <ID>ModifierMissing:FilterSortSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun FilterSortSheet</ID>
     <ID>ModifierMissing:LandingScreen.kt:@Composable fun LandingScreen</ID>
     <ID>ModifierMissing:LocationPickerSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun LocationPickerSheet</ID>
-    <ID>ModifierMissing:MobileVerificationScreen.kt:@Composable fun MobileVerificationScreen</ID>
     <ID>ModifierMissing:QueriesScreen.kt:@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun QueriesScreen</ID>
-    <ID>ModifierMissing:SelfieCaptureScreen.kt:@Composable fun SelfieCaptureScreen</ID>
     <ID>ModifierMissing:SendInterestScreen.kt:@Composable fun SendInterestScreen</ID>
-    <ID>ModifierMissing:VerificationSuccessScreen.kt:@Composable fun VerificationSuccessScreen</ID>
-    <ID>ModifierMissing:VerifyOtpScreen.kt:@Composable fun VerifyOtpScreen</ID>
-    <ID>ModifierMissing:WelcomeScreen.kt:@Composable fun WelcomeScreen</ID>
     <ID>MultipleEmitters:CoacheeHomeScreen.kt:@Composable private fun BrowseContent</ID>
     <ID>MutableStateAutoboxing:CoachSwipeableButton.kt:mutableStateOf(0f)</ID>
     <ID>MutableStateAutoboxing:ComponentGalleryScreen.kt:mutableStateOf(0)</ID>
@@ -57,7 +51,6 @@
     <ID>ParameterNaming:QueriesScreen.kt:onRatingChanged: (Int) -&gt; Unit = {}</ID>
     <ID>ReturnCount:EditCoachProfileViewModel.kt:EditCoachProfileViewModel$private fun addPackage</ID>
     <ID>SwallowedException:SendInterestViewModel.kt:SendInterestViewModel$e: Exception</ID>
-    <ID>SwallowedException:VerifyOtpViewModel.kt:VerifyOtpViewModel$e: Exception</ID>
     <ID>ThrowsCount:ClerkFactory.android.kt:ClerkPhoneAuthClient$override suspend fun verifyOtp: String</ID>
     <ID>TooGenericExceptionCaught:CoachDetailViewModel.kt:CoachDetailViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:CoachHomeViewModel.kt:CoachHomeViewModel$e: Exception</ID>
@@ -68,7 +61,6 @@
     <ID>TooGenericExceptionCaught:QueriesViewModel.kt:QueriesViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SelfieCaptureViewModel.kt:SelfieCaptureViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SendInterestViewModel.kt:SendInterestViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:VerifyOtpViewModel.kt:VerifyOtpViewModel$e: Exception</ID>
     <ID>UnusedParameter:CoachOverlays.kt:modifier: Modifier = Modifier</ID>
     <ID>UnusedParameter:CoacheeHomeScreen.kt:badge: @Composable (() -&gt; Unit)?</ID>
   </CurrentIssues>

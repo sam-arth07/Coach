@@ -41,6 +41,17 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.clerk.android.api)
+            implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.core.ktx)
+
+            // The selfie camera, and finding the face in its picture
+            implementation(libs.androidx.camera.camera2)
+            implementation(libs.androidx.camera.lifecycle)
+            implementation(libs.androidx.camera.view)
+            implementation(libs.mlkit.face.detection)
+
+            // Reading the sign-in code from the text message
+            implementation(libs.play.services.auth.phone)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
@@ -76,8 +87,7 @@ kotlin {
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
 
-            // Peekaboo for Camera & Gallery
-            implementation(libs.peekaboo.ui)
+            // Peekaboo for the gallery; the camera is our own, see core/camera
             implementation(libs.peekaboo.image.picker)
 
             // Only the icon packs in use: each one is compiled into both apps and slows every

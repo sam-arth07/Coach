@@ -90,7 +90,12 @@ class VerifyOtpViewModelTest {
         runCurrent()
 
         assertEquals(listOf(UserRole.COACHEE), users.roles)
-        assertEquals<Any>(VerifyOtpContract.Effect.MapsToVerificationSuccess, effects.single())
+        assertTrue(viewModel.state.value.isVerified)
+        assertEquals(emptyList(), effects, "stays to celebrate")
+
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnCelebrationEnd)
+        runCurrent()
+        assertIs<SessionState.Active>(assertIs<VerifyOtpContract.Effect.SessionResolved>(effects.single()).session)
     }
 
     @Test
@@ -100,7 +105,7 @@ class VerifyOtpViewModelTest {
         viewModel.handleIntent(VerifyOtpContract.Intent.OnVerifyClick)
         runCurrent()
 
-        assertEquals<Any>(VerifyOtpContract.Effect.SessionUnresolved(SessionState.Unavailable), effects.single())
+        assertEquals<Any>(VerifyOtpContract.Effect.SessionResolved(SessionState.Unavailable), effects.single())
     }
 
     @Test
@@ -117,6 +122,30 @@ class VerifyOtpViewModelTest {
         viewModel.handleIntent(VerifyOtpContract.Intent.OnOtpChange("11111"))
         viewModel.handleIntent(VerifyOtpContract.Intent.OnOtpChange("111112"))
         runCurrent()
-        assertEquals<Any>(VerifyOtpContract.Effect.MapsToVerificationSuccess, effects.last())
+        assertTrue(viewModel.state.value.isVerified)
+    }
+
+    @Test
+    fun aResendWaitsForItsOwnTextMessage() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        val first = viewModel.state.value.codeRequest
+        waitForResend()
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnResendClick)
+        runCurrent()
+        assertEquals(first + 1, viewModel.state.value.codeRequest)
+    }
+
+    @Test
+    fun nothingChangesOrGoesBackOnceTheNumberIsVerified() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnOtpChange("424242"))
+        runCurrent()
+
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnOtpChange("999999"))
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnBackClick)
+        runCurrent()
+
+        assertEquals("424242", viewModel.state.value.otpCode)
+        assertEquals(emptyList(), effects)
     }
 }

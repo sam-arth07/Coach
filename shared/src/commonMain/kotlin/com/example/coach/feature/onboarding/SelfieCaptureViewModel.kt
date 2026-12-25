@@ -8,6 +8,7 @@ import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
 import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -16,7 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * ViewModel for the Selfie Capture Screen implementing MVI with Peekaboo integration.
+ * ViewModel for the Selfie Capture Screen implementing MVI.
  */
 class SelfieCaptureViewModel(
     private val session: SessionManager,
@@ -33,69 +34,47 @@ class SelfieCaptureViewModel(
 
     fun handleIntent(intent: SelfieCaptureContract.Intent) {
         when (intent) {
-            SelfieCaptureContract.Intent.OnCaptureSelfieClick,
-            SelfieCaptureContract.Intent.OnUploadFromGalleryClick -> {
-                // Launchers are handled at the UI layer (Composable)
-                // We don't set isLoading here to avoid getting stuck if the
-                // library or system picker doesn't return properly.
-                // cameraState.isCapturing will handle the button state for camera.
-                _state.update { it.copy(error = null) }
+            is SelfieCaptureContract.Intent.OnImageCaptured ->
+                _state.update { it.copy(capturedPhotoBytes = intent.bytes) }
+            SelfieCaptureContract.Intent.OnConfirmCapturedImage -> confirmCapturedImage()
+            SelfieCaptureContract.Intent.OnRetakeClick -> _state.update { it.copy(capturedPhotoBytes = null) }
+            SelfieCaptureContract.Intent.OnCaptureError -> emit(
+                SelfieCaptureContract.Effect.ShowSnackbar(
+                    "Couldn't take the photo. Please try again",
+                    CoachSnackbarType.Error
+                )
+            )
+            SelfieCaptureContract.Intent.OnBackClick -> onBack()
+            SelfieCaptureContract.Intent.OnCancelDismissed -> _state.update { it.copy(isConfirmingCancel = false) }
+            SelfieCaptureContract.Intent.OnCancelConfirmed -> {
+                _state.update { it.copy(isConfirmingCancel = false) }
+                emit(SelfieCaptureContract.Effect.NavigateBack)
             }
-            is SelfieCaptureContract.Intent.OnImageCaptured -> {
-                processCapturedImage(intent.bytes)
-            }
-            SelfieCaptureContract.Intent.OnConfirmCapturedImage -> {
-                confirmCapturedImage()
-            }
-            SelfieCaptureContract.Intent.OnRetakeClick -> {
-                _state.update { it.copy(capturedPhotoBytes = null) }
-            }
-            SelfieCaptureContract.Intent.OnCancelClick -> {
-                viewModelScope.launch {
-                    _effect.emit(SelfieCaptureContract.Effect.NavigateBack)
-                }
-            }
-            SelfieCaptureContract.Intent.OnCaptureCancelled -> {
-                _state.update { it.copy(isLoading = false) }
-                viewModelScope.launch {
-                    _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Capture cancelled", CoachSnackbarType.Warning))
-                }
-            }
-            is SelfieCaptureContract.Intent.OnCaptureError -> {
-                _state.update { it.copy(isLoading = false, error = intent.message) }
-                viewModelScope.launch {
-                    _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar(intent.message, CoachSnackbarType.Error))
-                }
-            }
-            SelfieCaptureContract.Intent.Refresh -> {
-                _state.update { it.copy(isLoading = false, error = null) }
-            }
+            SelfieCaptureContract.Intent.OnFinishClick -> finish()
         }
     }
 
-    private fun processCapturedImage(bytes: ByteArray) {
-        _state.update {
-            it.copy(
-                capturedPhotoBytes = bytes,
-                isLoading = false
-            )
+    private fun emit(effect: SelfieCaptureContract.Effect) {
+        viewModelScope.launch { _effect.emit(effect) }
+    }
+
+    private fun onBack() {
+        val state = _state.value
+        when {
+            state.isDone -> finish()
+            // Leaving during the upload would still finish onboarding, on a screen that is gone.
+            state.isLoading -> Unit
+            else -> _state.update { it.copy(isConfirmingCancel = true) }
         }
     }
+
+    private fun finish() = emit(SelfieCaptureContract.Effect.CompleteOnboarding(_state.value.isCoach))
 
     private fun confirmCapturedImage() {
+        val bytes = _state.value.capturedPhotoBytes ?: return
+        if (_state.value.isLoading || _state.value.isDone) return
+        _state.update { it.copy(isLoading = true) }
         viewModelScope.launch {
-            val bytes = _state.value.capturedPhotoBytes
-            if (bytes == null) {
-                _effect.emit(
-                    SelfieCaptureContract.Effect.ShowSnackbar(
-                        "No photo to upload — please retake your selfie.",
-                        CoachSnackbarType.Error
-                    )
-                )
-                return@launch
-            }
-            _state.update { it.copy(isLoading = true) }
-
             try {
                 // Loaded first: the photo is added to the existing profile, and
                 // there is no point uploading it if that can't be saved.
@@ -117,18 +96,15 @@ class SelfieCaptureViewModel(
 
                 session.completeOnboarding()
 
-                _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Selfie verified successfully!", CoachSnackbarType.Success))
-                _effect.emit(SelfieCaptureContract.Effect.CompleteOnboarding)
-
-                // Keep the screen locked until the navigation effect above has been
-                // consumed (emit suspends until collected); only then release the
-                // loader so the screen isn't stuck if the user navigates back to it.
-                _state.update { it.copy(isLoading = false) }
+                _state.update { it.copy(isLoading = false, isDone = true, isCoach = isCoach) }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _state.update { it.copy(isLoading = false, error = e.message) }
+                // The photo stays on screen, so trying again is one tap.
+                _state.update { it.copy(isLoading = false) }
                 _effect.emit(
                     SelfieCaptureContract.Effect.ShowSnackbar(
-                        e.message ?: "Couldn't upload your selfie — try again",
+                        e.message ?: "Couldn't upload your photo. Please try again",
                         CoachSnackbarType.Error
                     )
                 )

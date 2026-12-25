@@ -10,12 +10,12 @@ interface WelcomeContract {
     data class State(
         val isLoading: Boolean = false,
         val error: String? = null,
-        /** Swaps "Continue as Guest" for "Sign out": someone signed in can't browse as a guest. */
+        /** Swaps "Just look around first" for "Sign out": someone signed in can't browse as a guest. */
         val isSignedIn: Boolean = false,
         val isSignOutDialogOpen: Boolean = false,
         val isSigningOut: Boolean = false,
-        val title: String = "Welcome to COACH",
-        val subtitle: String = "Choose how you want to get started"
+        val title: String = "How will you use COACH?",
+        val subtitle: String = "You can switch later in your profile."
     )
 
     sealed interface Intent {

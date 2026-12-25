@@ -1,120 +1,140 @@
 package com.example.coach.feature.onboarding
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import com.example.coach.designsystem.components.*
+import com.composables.icons.lucide.ChevronRight
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Search
+import com.composables.icons.lucide.Trophy
+import com.example.coach.designsystem.components.CoachButton
+import com.example.coach.designsystem.components.CoachButtonVariant
+import com.example.coach.designsystem.components.CoachSignOutAction
 import com.example.coach.designsystem.theme.CoachTheme
 
 /**
- * Pixel-perfect implementation of the "Welcome to COACH" Onboarding Screen.
- * Analysis based on image_1.png:
- * - Layout: Vertical centered Column.
- * - Components:
- *   - Logo: Top-centered "COACH" brand mark.
- *   - Text: Bold Title ("Welcome to COACH"), Body Subtitle.
- *   - Actions: Two primary filled buttons (Coach/Coachee), one outlined button (Guest).
- * - Spacing: Consistent large vertical gaps.
+ * The first step: picking a role. Tapping a card is enough, there is no button to confirm it.
+ *
+ * @param onBack Null where there is nothing to go back to.
  */
 @Composable
 fun WelcomeScreen(
     state: WelcomeContract.State,
-    onIntent: (WelcomeContract.Intent) -> Unit
+    onIntent: (WelcomeContract.Intent) -> Unit,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier
 ) {
-    CoachBaseScreen(
+    OnboardingStepScreen(
+        step = OnboardingStep.Role,
+        title = state.title,
+        subtitle = state.subtitle,
+        onBack = onBack,
+        modifier = modifier,
         isLoading = state.isLoading,
-        error = state.error,
-        onRetry = { onIntent(WelcomeContract.Intent.Refresh) }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = CoachTheme.spacing.large),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+        actions = {
+            if (state.isSignedIn) {
+                CoachSignOutAction(
+                    isConfirming = state.isSignOutDialogOpen,
+                    isSigningOut = state.isSigningOut,
+                    onClick = { onIntent(WelcomeContract.Intent.OnSignOutClicked) },
+                    onConfirm = { onIntent(WelcomeContract.Intent.OnSignOutConfirmed) },
+                    onDismiss = { onIntent(WelcomeContract.Intent.OnSignOutDismissed) }
+                )
+            } else {
+                CoachButton(
+                    text = "Just look around first",
+                    onClick = { onIntent(WelcomeContract.Intent.OnGuestClicked) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.isLoading,
+                    variant = CoachButtonVariant.Text
+                )
+            }
+        }
+    ) {
+        RoleCard(
+            icon = Lucide.Search,
+            title = "I want to learn",
+            description = "Find a coach, chat and book sessions.",
+            onClick = { onIntent(WelcomeContract.Intent.OnCoacheeClicked) },
+            enabled = !state.isLoading
+        )
+        Spacer(modifier = Modifier.height(CoachTheme.spacing.medium))
+        RoleCard(
+            icon = Lucide.Trophy,
+            title = "I'm a coach",
+            description = "Get found by learners and fill your calendar.",
+            onClick = { onIntent(WelcomeContract.Intent.OnCoachClicked) },
+            enabled = !state.isLoading
+        )
+    }
+}
+
+@Composable
+private fun RoleCard(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        enabled = enabled,
+        shape = CoachTheme.shapes.extraLarge,
+        color = CoachTheme.colors.surfacePrimary,
+        border = BorderStroke(1.dp, CoachTheme.colors.inputBorder)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = CoachTheme.spacing.medium, vertical = CoachTheme.spacing.large),
+            horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Logo & Header Section
-            Column(
+            Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                    .size(48.dp)
+                    .background(CoachTheme.colors.surfaceSecondary, CoachTheme.shapes.pill),
+                contentAlignment = Alignment.Center
             ) {
-                // Logo Section — loading is handled by CoachBaseScreen's overlay.
-                Box(
-                    modifier = Modifier.size(160.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "COACH",
-                        style = CoachTheme.typography.displayLarge,
-                        color = CoachTheme.colors.textPrimary
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(CoachTheme.spacing.extraLarge))
-
+                Icon(imageVector = icon, contentDescription = null, tint = CoachTheme.colors.iconPrimary)
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall)
+            ) {
                 Text(
-                    text = state.title,
-                    style = CoachTheme.typography.titleLarge,
+                    text = title,
+                    style = CoachTheme.typography.titleMedium,
                     color = CoachTheme.colors.textPrimary
                 )
-
-                Spacer(modifier = Modifier.height(CoachTheme.spacing.small))
-
                 Text(
-                    text = state.subtitle,
-                    style = CoachTheme.typography.bodyLarge,
+                    text = description,
+                    style = CoachTheme.typography.bodyMedium,
                     color = CoachTheme.colors.textSecondary
                 )
             }
-
-            // Button Action Section
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = CoachTheme.spacing.large),
-                verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
-            ) {
-                CoachButton(
-                    text = "Register as Coach",
-                    onClick = { onIntent(WelcomeContract.Intent.OnCoachClicked) },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !state.isLoading,
-                    variant = CoachButtonVariant.Filled
-                )
-
-                CoachButton(
-                    text = "Register as Coachee",
-                    onClick = { onIntent(WelcomeContract.Intent.OnCoacheeClicked) },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !state.isLoading,
-                    variant = CoachButtonVariant.Filled
-                )
-
-                if (state.isSignedIn) {
-                    CoachSignOutAction(
-                        isConfirming = state.isSignOutDialogOpen,
-                        isSigningOut = state.isSigningOut,
-                        onClick = { onIntent(WelcomeContract.Intent.OnSignOutClicked) },
-                        onConfirm = { onIntent(WelcomeContract.Intent.OnSignOutConfirmed) },
-                        onDismiss = { onIntent(WelcomeContract.Intent.OnSignOutDismissed) }
-                    )
-                } else {
-                    CoachButton(
-                        text = "Continue as Guest",
-                        onClick = { onIntent(WelcomeContract.Intent.OnGuestClicked) },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !state.isLoading,
-                        variant = CoachButtonVariant.Outlined
-                    )
-                }
-            }
+            Icon(
+                imageVector = Lucide.ChevronRight,
+                contentDescription = null,
+                tint = CoachTheme.colors.textDisabled
+            )
         }
     }
 }
