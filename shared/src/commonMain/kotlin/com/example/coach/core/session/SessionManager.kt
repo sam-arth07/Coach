@@ -67,6 +67,15 @@ class SessionManager(
     /** Emits each time a signed-in session ends. Meant for one collector, the navigation root. */
     val signOuts: Flow<SignOutReason> = _signOuts.receiveAsFlow()
 
+    private val _roleSwitches = Channel<Account>(Channel.BUFFERED)
+
+    /**
+     * Emits when someone already using the app in one role moves to the other. The
+     * screens of the old role no longer apply, whichever one is open by then. Meant
+     * for one collector, the navigation root.
+     */
+    val roleSwitches: Flow<Account> = _roleSwitches.receiveAsFlow()
+
     /** Role tapped on the Welcome screen, kept until sign-in is done and it can be saved. */
     private var pendingRole: UserRole? = null
 
@@ -167,10 +176,14 @@ class SessionManager(
             pendingRole = role
             return
         }
-        if (account?.role == role) return
+        val previousRole = account?.role
+        if (previousRole == role) return
         val switched = loadAccount(auth.userId, auth.phoneNumber, role, userRepository.getRoles())
         // The session may have ended during those calls.
-        if ((authClient.state.value as? AuthState.SignedIn)?.userId == auth.userId) setActive(switched)
+        if ((authClient.state.value as? AuthState.SignedIn)?.userId == auth.userId) {
+            setActive(switched)
+            if (previousRole != null) _roleSwitches.trySend(switched)
+        }
     }
 
     /** Suspends until a sign-in that has just succeeded is turned into an account, or fails to be. */

@@ -282,6 +282,8 @@ fun CoachProfileScreen(
             CoachButton(
                 text = "Edit profile",
                 onClick = { onIntent(CoachProfileContract.Intent.OnEditClicked) },
+                // Edits started now would be lost when the switch completes.
+                enabled = !state.isSwitchingRole,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = CoachTheme.spacing.small)
