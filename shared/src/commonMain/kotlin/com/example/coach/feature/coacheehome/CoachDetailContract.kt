@@ -21,6 +21,7 @@ interface CoachDetailContract {
     )
 
     sealed interface Intent {
+        /** Sent every time the page is shown, also when coming back to it. */
         data class Load(val coachId: String) : Intent
         data object OnBookClicked : Intent
         data object OnSendInterestClicked : Intent

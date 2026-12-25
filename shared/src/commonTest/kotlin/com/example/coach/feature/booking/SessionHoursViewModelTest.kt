@@ -13,6 +13,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -111,6 +112,26 @@ class SessionHoursViewModelTest {
         send(SessionHoursContract.Intent.OnUsePhoneTimeZoneClicked)
         assertEquals(state.phoneTimeZone, state.hours.timeZone)
         assertTrue(state.canSave)
+    }
+
+    @Test
+    fun runningSaveCannotBeChangedOrLeft() = runTest {
+        open()
+        send(SessionHoursContract.Intent.OnDayAdded(DayOfWeek.MONDAY))
+        val pending = Job()
+        bookings.savePending = pending
+        send(
+            SessionHoursContract.Intent.OnSaveClicked,
+            SessionHoursContract.Intent.OnLengthSelected(30),
+            SessionHoursContract.Intent.OnBackClicked
+        )
+        assertEquals(60, state.hours.sessionMinutes)
+        assertFalse(state.isConfirmingDiscard)
+        assertEquals(emptyList(), effects)
+
+        pending.complete()
+        runCurrent()
+        assertEquals(SessionHoursContract.Effect.NavigateBack, effects.last())
     }
 
     @Test

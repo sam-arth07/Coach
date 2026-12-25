@@ -14,6 +14,7 @@ import com.example.coach.core.session.InMemorySessionStore
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -46,6 +47,9 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
     var hours = BookingHours()
     var freeTimes = listOf(FUTURE_MS, FUTURE_MS + HOUR_MS, FUTURE_MS + 48 * HOUR_MS)
     val requestIds = mutableListOf<String>()
+
+    /** Saving the hours takes until this completes. */
+    var savePending: Job? = null
     var cancelReason: String? = null
 
     private fun <T> respond(block: () -> T): T {
@@ -55,7 +59,10 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
 
     override suspend fun getHours() = respond { hours }
 
-    override suspend fun saveHours(hours: BookingHours) = respond { hours.also { this.hours = it } }
+    override suspend fun saveHours(hours: BookingHours): BookingHours {
+        savePending?.join()
+        return respond { hours.also { this.hours = it } }
+    }
 
     override suspend fun getFreeTimes(coachId: String) = FreeTimes(60, freeTimes)
 

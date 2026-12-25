@@ -45,6 +45,8 @@ class CoachDetailViewModel(
                 if (coachId != intent.coachId) {
                     coachId = intent.coachId
                     load(intent.coachId)
+                } else {
+                    refreshNextFreeTime(intent.coachId)
                 }
             }
             CoachDetailContract.Intent.OnBookClicked ->
@@ -99,6 +101,14 @@ class CoachDetailViewModel(
             } else {
                 _effect.emit(screen(id))
             }
+        }
+    }
+
+    /** For coming back to this page, where the time it showed may just have been booked. */
+    private fun refreshNextFreeTime(coachId: String) {
+        viewModelScope.launch {
+            runCatching { bookingRepository.getFreeTimes(coachId).startsAtEpochMs }
+                .onSuccess { times -> _state.update { it.copy(nextFreeTime = times.firstOrNull()) } }
         }
     }
 

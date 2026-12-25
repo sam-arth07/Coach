@@ -63,9 +63,13 @@ class SessionHoursViewModel(
         viewModelScope.launch { _effect.emit(effect) }
     }
 
-    private fun edit(change: (BookingHours) -> BookingHours) = _state.update { it.copy(hours = change(it.hours)) }
+    /** A change made during a save would be lost when the screen closes after it. */
+    private fun edit(change: (BookingHours) -> BookingHours) =
+        _state.update { if (it.isSaving) it else it.copy(hours = change(it.hours)) }
 
     private fun goBack() {
+        // The hours may already have reached the backend, so there is nothing to discard any more.
+        if (_state.value.isSaving) return
         if (_state.value.hasUnsavedChanges) {
             _state.update { it.copy(isConfirmingDiscard = true) }
         } else {
