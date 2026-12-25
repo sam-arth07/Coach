@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.auth.AuthClient
 import com.example.coach.core.auth.AuthException
+import com.example.coach.core.model.isPlusFirst
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -68,7 +69,8 @@ class MobileVerificationViewModel(
 
     // Kept as typed, "+" included; Country.toE164 works out the number to send to.
     private fun updateMobileNumber(number: String) {
-        val filtered = number.filterIndexed { index, char -> char in '0'..'9' || (index == 0 && char == '+') }
+        val digits = number.filter { it in '0'..'9' }
+        val filtered = if (number.isPlusFirst()) "+$digits" else digits
         _state.update { it.copy(mobileNumber = filtered.take(MAX_INPUT_LENGTH)) }
     }
 

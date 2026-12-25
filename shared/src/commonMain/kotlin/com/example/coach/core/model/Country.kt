@@ -26,11 +26,13 @@ data class Country(
      */
     fun toE164(input: String): String? {
         val typed = input.filter { it in '0'..'9' }
-        val isInternational = input.trimStart().startsWith("+") || typed.startsWith("00")
+        val isInternational = input.isPlusFirst() || typed.startsWith("00")
         val digits = typed.trimStart('0')
         val dialDigits = dialCode.drop(1)
         val hasDialCode = digits.startsWith(dialDigits) &&
             (isInternational || digits.length - dialDigits.length == nationalNumberLength)
+        // A number from another country, which this dial code would only garble.
+        if (isInternational && !hasDialCode) return null
         val national = if (hasDialCode) digits.drop(dialDigits.length).trimStart('0') else digits
         val isRightLength = when (nationalNumberLength) {
             null -> national.length in MIN_NATIONAL_LENGTH..(MAX_E164_DIGITS - dialDigits.length)
@@ -44,6 +46,9 @@ data class Country(
         const val MAX_E164_DIGITS = 15
     }
 }
+
+/** Whether a "+" comes before the first digit, whatever else is in front: "(+44) 7911...". */
+fun String.isPlusFirst(): Boolean = firstOrNull { it == '+' || it in '0'..'9' } == '+'
 
 val SUPPORTED_COUNTRIES = listOf(
     Country("India", "IN", "+91", "🇮🇳", nationalNumberLength = 10),
