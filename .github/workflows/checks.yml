@@ -9,9 +9,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request replaces its running checks. Each push to master gets its
+# own run, because it only checks what that push changed.
 concurrency:
-  group: checks-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: checks-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   changes:
@@ -19,25 +21,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      code: ${{ steps.diff.outputs.code }}
+      kotlin: ${{ steps.areas.outputs.kotlin }}
+      android: ${{ steps.areas.outputs.android }}
+      ios: ${{ steps.areas.outputs.ios }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
           persist-credentials: false
-      - id: diff
-        name: Skip the builds when only documents changed
+      # The rules, and which files count as part of which app, are in the script.
+      - id: areas
+        name: Pick the checks this change needs
         env:
           EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          code=true
-          if [ "$EVENT" = pull_request ]; then
-            # HEAD is the merge of this branch into the target, so HEAD^1 is the target.
-            files=$(git diff --name-only HEAD^1 HEAD)
-            echo "$files"
-            echo "$files" | grep -qvE '(\.md$|^docs/|^\.artifacts/|^\.clinerules/)' || code=false
-          fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
+          case "$EVENT" in
+            # HEAD is the merge of the pull request into its target, so HEAD^1 is the target.
+            pull_request) set -- HEAD^1 HEAD ;;
+            push) if git fetch --quiet --depth=1 origin "$BEFORE"; then set -- "$BEFORE" HEAD; else set -- --all; fi ;;
+            *) set -- --all ;;
+          esac
+          python3 scripts/ci/changed_areas.py "$@" | tee -a "$GITHUB_OUTPUT"
 
   file-sizes:
     name: Large resources
@@ -48,6 +53,17 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 scripts/ci/check_file_sizes.py
+
+  script-tests:
+    name: CI script tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts/ci
+      - run: python3 -m unittest discover -s .github/claude-review
 
   workflow-security:
     name: Workflow security
@@ -65,7 +81,7 @@ jobs:
   ktlint:
     name: ktlint
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.kotlin != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -78,7 +94,7 @@ jobs:
   detekt:
     name: detekt
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.kotlin != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -93,7 +109,7 @@ jobs:
   android-tests:
     name: Android tests
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.android != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -113,7 +129,7 @@ jobs:
   android-debug:
     name: Android debug app and lint
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.android != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -139,7 +155,7 @@ jobs:
   android-release:
     name: Android release app and size
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.android != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -154,7 +170,7 @@ jobs:
   ios-tests:
     name: iOS tests
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.ios != 'false'
     # Xcode 26, which the Clerk iOS SDK needs.
     runs-on: macos-26
     timeout-minutes: 45
@@ -190,7 +206,7 @@ jobs:
   ios-app:
     name: iOS app
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.ios != 'false'
     # Xcode 26, which the Clerk iOS SDK needs.
     runs-on: macos-26
     timeout-minutes: 45
@@ -222,11 +238,11 @@ jobs:
   ready-to-merge:
     name: Ready to merge
     if: always()
-    needs: [changes, file-sizes, workflow-security, ktlint, detekt, android-tests, android-debug, android-release, ios-tests, ios-app]
+    needs: [changes, file-sizes, script-tests, workflow-security, ktlint, detekt, android-tests, android-debug, android-release, ios-tests, ios-app]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Every check passed, or was skipped for a documents-only change
+      - name: Every check passed, or was skipped because the change can't affect it
         env:
           FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
           RESULTS: ${{ toJSON(needs) }}
