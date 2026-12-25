@@ -1,5 +1,6 @@
 package com.example.coach.core.network
 
+import com.example.coach.core.model.Review
 import com.example.coach.core.session.UserRole
 import kotlinx.serialization.Serializable
 
@@ -25,7 +26,8 @@ data class CreateInterestRequestBody(
     val coachName: String,
     val serviceName: String,
     val message: String,
-    val consentGiven: Boolean
+    val consentGiven: Boolean,
+    val requestId: String
 )
 
 @Serializable
@@ -34,6 +36,10 @@ data class SubmitReviewRequestBody(
     val rating: Int,
     val comment: String
 )
+
+/** The caller's own review of a coach, null when they have not left one. */
+@Serializable
+data class MyReviewResponse(val review: Review? = null)
 
 @Serializable
 data class CreateThreadRequestBody(
@@ -44,7 +50,7 @@ data class CreateThreadRequestBody(
 )
 
 @Serializable
-data class SendMessageRequestBody(val text: String)
+data class SendMessageRequestBody(val text: String, val requestId: String)
 
 @Serializable
 data class PresignRequestBody(val contentType: String)

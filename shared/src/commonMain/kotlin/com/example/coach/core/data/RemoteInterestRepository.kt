@@ -14,9 +14,10 @@ class RemoteInterestRepository(private val client: HttpClient) : InterestReposit
         coachName: String,
         serviceName: String,
         message: String,
-        consent: Boolean
+        consent: Boolean,
+        requestId: String
     ): InterestRequest =
         client.post("/interests") {
-            setBody(CreateInterestRequestBody(coachId, coachName, serviceName, message, consent))
+            setBody(CreateInterestRequestBody(coachId, coachName, serviceName, message, consent, requestId))
         }.bodyOrThrow()
 }

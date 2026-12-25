@@ -41,7 +41,8 @@ interface QueriesRepository {
      */
     fun messages(threadId: String): Flow<List<QueryMessage>>
 
-    suspend fun sendMessage(threadId: String, text: String, senderIsCoach: Boolean): QueryMessage
+    /** Repeating a [requestId] does not send the message again; see [RequestIds]. */
+    suspend fun sendMessage(threadId: String, text: String, senderIsCoach: Boolean, requestId: String): QueryMessage
 
     /**
      * Idempotent per (coachId, coacheeName): if a thread between the pair

@@ -22,6 +22,10 @@ interface QueriesContract {
         val draftMessage: String = "",
         val isSending: Boolean = false,
         val isRatingDialogOpen: Boolean = false,
+        /** Whether there is an earlier review is not known yet. */
+        val isRatingLoading: Boolean = false,
+        /** Submitting replaces the learner's earlier review of this coach. */
+        val isEditingReview: Boolean = false,
         val ratingValue: Int = 0,
         val ratingComment: String = "",
         val isSubmittingRating: Boolean = false

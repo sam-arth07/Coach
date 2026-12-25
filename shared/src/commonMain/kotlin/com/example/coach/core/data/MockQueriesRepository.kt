@@ -87,7 +87,12 @@ class MockQueriesRepository : QueriesRepository {
         it + (message.threadId to it[message.threadId].orEmpty() + message)
     }
 
-    override suspend fun sendMessage(threadId: String, text: String, senderIsCoach: Boolean): QueryMessage {
+    override suspend fun sendMessage(
+        threadId: String,
+        text: String,
+        senderIsCoach: Boolean,
+        requestId: String
+    ): QueryMessage {
         delay(300)
         val message = QueryMessage(
             id = "m${nextId++}",

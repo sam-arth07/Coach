@@ -1,6 +1,7 @@
 package com.example.coach.core.data
 
 import com.example.coach.core.model.Review
+import com.example.coach.core.network.MyReviewResponse
 import com.example.coach.core.network.PagedResponse
 import com.example.coach.core.network.SubmitReviewRequestBody
 import com.example.coach.core.network.bodyOrThrow
@@ -17,6 +18,10 @@ class RemoteReviewRepository(private val client: HttpClient) : ReviewRepository 
         client.post("/coaches/$coachId/reviews") {
             setBody(SubmitReviewRequestBody(coacheeName, rating, comment))
         }.bodyOrThrow()
+
+    /** 🔒 */
+    override suspend fun getMyReview(coachId: String): Review? =
+        client.get("/coaches/$coachId/reviews/mine").bodyOrThrow<MyReviewResponse>().review
 
     /** Public. */
     override suspend fun getReviewsForCoach(coachId: String): List<Review> =

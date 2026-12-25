@@ -20,7 +20,8 @@ class MockInterestRepository(
         coachName: String,
         serviceName: String,
         message: String,
-        consent: Boolean
+        consent: Boolean,
+        requestId: String
     ): InterestRequest {
         delay(500)
         val request = InterestRequest(

@@ -12,6 +12,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -52,18 +53,25 @@ class SendInterestViewModelTest {
         }
     }
 
-    private object PausedCoach : InterestRepository {
+    private class PausedCoach : InterestRepository {
+        val requestIds = mutableListOf<String>()
+
         override suspend fun submit(
             coachId: String,
             coachName: String,
             serviceName: String,
             message: String,
-            consent: Boolean
-        ): InterestRequest = throw ApiException("not accepting", code = "COACH_NOT_ACCEPTING", httpStatus = 409)
+            consent: Boolean,
+            requestId: String
+        ): InterestRequest {
+            requestIds += requestId
+            throw ApiException("not accepting", code = "COACH_NOT_ACCEPTING", httpStatus = 409)
+        }
     }
 
     private val coaches = FakeCoaches()
-    private val viewModel by lazy { SendInterestViewModel(coaches, PausedCoach) }
+    private val interests = PausedCoach()
+    private val viewModel by lazy { SendInterestViewModel(coaches, interests) }
 
     @Test
     fun failedLoadCanBeRetried() = runTest {
@@ -92,5 +100,15 @@ class SendInterestViewModelTest {
         viewModel.handleIntent(SendInterestContract.Intent.OnSubmitClicked)
         assertEquals("Asha isn't accepting new coachees right now", shown.await().message)
         assertEquals("Hi", viewModel.state.value.message)
+
+        // The same request again, and then a different one.
+        viewModel.handleIntent(SendInterestContract.Intent.OnSubmitClicked)
+        runCurrent()
+        viewModel.handleIntent(SendInterestContract.Intent.OnMessageChanged("Hello"))
+        viewModel.handleIntent(SendInterestContract.Intent.OnSubmitClicked)
+        runCurrent()
+        val (first, retry, changed) = interests.requestIds
+        assertEquals(first, retry)
+        assertNotEquals(first, changed)
     }
 }

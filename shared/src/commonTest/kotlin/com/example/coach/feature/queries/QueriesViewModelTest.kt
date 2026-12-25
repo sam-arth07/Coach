@@ -4,6 +4,7 @@ import com.example.coach.core.auth.AuthState
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.MockReviewRepository
 import com.example.coach.core.data.QueriesRepository
+import com.example.coach.core.data.ReviewRepository
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
 import com.example.coach.core.session.FakeAuthClient
@@ -16,6 +17,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -45,7 +47,8 @@ class QueriesViewModelTest {
     private class FakeQueries : QueriesRepository by MockQueriesRepository() {
         val chats = mutableMapOf<String, MutableStateFlow<List<QueryMessage>>>()
         var isOffline = false
-        val sending = CompletableDeferred<QueryMessage>()
+        var sending = CompletableDeferred<QueryMessage>()
+        val requestIds = mutableListOf<String>()
 
         fun chat(threadId: String) = chats.getOrPut(threadId) { MutableStateFlow(emptyList()) }
 
@@ -54,10 +57,32 @@ class QueriesViewModelTest {
             emitAll(chat(threadId))
         }
 
-        override suspend fun sendMessage(threadId: String, text: String, senderIsCoach: Boolean) = sending.await()
+        override suspend fun sendMessage(
+            threadId: String,
+            text: String,
+            senderIsCoach: Boolean,
+            requestId: String
+        ): QueryMessage {
+            requestIds += requestId
+            return sending.await()
+        }
+    }
+
+    private class FakeReviews : ReviewRepository {
+        private val mock = MockReviewRepository()
+        var isOffline = false
+
+        override suspend fun submitReview(coachId: String, coacheeName: String, rating: Int, comment: String) =
+            mock.submitReview(coachId, coacheeName, rating, comment)
+
+        override suspend fun getMyReview(coachId: String) =
+            if (isOffline) error("offline") else mock.getMyReview(coachId)
+
+        override suspend fun getReviewsForCoach(coachId: String) = mock.getReviewsForCoach(coachId)
     }
 
     private val queries = FakeQueries()
+    private val reviews = FakeReviews()
 
     private fun TestScope.viewModel(): QueriesViewModel {
         val session = SessionManager(
@@ -67,7 +92,7 @@ class QueriesViewModelTest {
             backgroundScope
         )
         runCurrent()
-        return QueriesViewModel(queries, MockReviewRepository(), session)
+        return QueriesViewModel(queries, reviews, session)
     }
 
     private fun thread(id: String) = QueryThread(id, "c1", "Asha", "Ravi", "", 0)
@@ -146,5 +171,80 @@ class QueriesViewModelTest {
 
         assertEquals(listOf("m1"), viewModel.shownIds())
         assertFalse(viewModel.state.value.isChatLoading)
+    }
+
+    @Test
+    fun retriedMessageKeepsItsIdAndTheSameWordsLaterGetANewOne() = runTest {
+        val viewModel = viewModel()
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        fun send() {
+            viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged("ok"))
+            viewModel.handleIntent(QueriesContract.Intent.OnSendClicked)
+            // A second tap before the first is done does nothing.
+            viewModel.handleIntent(QueriesContract.Intent.OnSendClicked)
+            runCurrent()
+        }
+        send()
+        queries.sending.completeExceptionally(IllegalStateException("response lost"))
+        runCurrent()
+        assertEquals("ok", viewModel.state.value.draftMessage)
+
+        queries.sending = CompletableDeferred(message("m1"))
+        send()
+        send()
+
+        val (lost, retry, later) = queries.requestIds
+        assertEquals(3, queries.requestIds.size)
+        assertEquals(lost, retry)
+        assertNotEquals(retry, later)
+    }
+
+    @Test
+    fun ratingAgainStartsFromTheEarlierReview() = runTest {
+        val viewModel = viewModel()
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        viewModel.handleIntent(QueriesContract.Intent.OnRateNowClicked)
+        advanceTimeBy(1_000)
+        assertFalse(viewModel.state.value.isEditingReview)
+        viewModel.handleIntent(QueriesContract.Intent.OnRatingChanged(4))
+        viewModel.handleIntent(QueriesContract.Intent.OnRatingCommentChanged("Patient"))
+        viewModel.handleIntent(QueriesContract.Intent.OnRatingSubmitted)
+        advanceTimeBy(1_000)
+        assertFalse(viewModel.state.value.isRatingDialogOpen)
+
+        viewModel.handleIntent(QueriesContract.Intent.OnRateNowClicked)
+        assertTrue(viewModel.state.value.isRatingLoading)
+        advanceTimeBy(1_000)
+
+        val state = viewModel.state.value
+        assertTrue(state.isEditingReview)
+        assertEquals(4, state.ratingValue)
+        assertEquals("Patient", state.ratingComment)
+    }
+
+    @Test
+    fun closingTheRatingDialogWhileItLoadsKeepsItClosed() = runTest {
+        val viewModel = viewModel()
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        viewModel.handleIntent(QueriesContract.Intent.OnRateNowClicked)
+        runCurrent()
+        viewModel.handleIntent(QueriesContract.Intent.OnRatingDialogDismissed)
+        advanceTimeBy(1_000)
+        assertFalse(viewModel.state.value.isRatingDialogOpen)
+        assertFalse(viewModel.state.value.isRatingLoading)
+    }
+
+    /** Rating anyway would replace a review the learner can't see. */
+    @Test
+    fun unknownEarlierReviewClosesTheDialogAndSaysSo() = runTest {
+        val viewModel = viewModel()
+        val effects = mutableListOf<QueriesContract.Effect>()
+        backgroundScope.launch { viewModel.effect.collect { effects += it } }
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        reviews.isOffline = true
+        viewModel.handleIntent(QueriesContract.Intent.OnRateNowClicked)
+        advanceTimeBy(1_000)
+        assertFalse(viewModel.state.value.isRatingDialogOpen)
+        assertEquals(1, effects.size)
     }
 }

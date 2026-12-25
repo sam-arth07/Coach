@@ -144,9 +144,14 @@ class RemoteQueriesRepository(
             parameter("after", after)
         }.bodyOrThrow()
 
-    override suspend fun sendMessage(threadId: String, text: String, senderIsCoach: Boolean): QueryMessage =
+    override suspend fun sendMessage(
+        threadId: String,
+        text: String,
+        senderIsCoach: Boolean,
+        requestId: String
+    ): QueryMessage =
         client.post("/threads/$threadId/messages") {
-            setBody(SendMessageRequestBody(text))
+            setBody(SendMessageRequestBody(text, requestId))
         }.bodyOrThrow<QueryMessage>().also { refreshInbox() }
 
     override suspend fun createThread(

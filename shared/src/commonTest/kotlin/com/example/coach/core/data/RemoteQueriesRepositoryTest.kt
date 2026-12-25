@@ -209,7 +209,7 @@ class RemoteQueriesRepositoryTest {
         openChat(repository)
         assertFalse(inbox.threads().single().unread)
 
-        repository.sendMessage("t1", "sent", senderIsCoach = false)
+        repository.sendMessage("t1", "sent", senderIsCoach = false, requestId = "r1")
         runCurrent()
         assertEquals("sent", inbox.threads().single().lastMessagePreview)
     }
