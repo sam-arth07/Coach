@@ -100,9 +100,12 @@ class VerifyOtpViewModel(
     private fun resendOtp() {
         if (!_state.value.isResendEnabled || _state.value.isLoading) return
         viewModelScope.launch {
-            // Counted before asking: the text can be here before the answer.
+            // All before asking, because the new code can be filled in before the answer
+            // comes. The old one no longer works, so don't leave it in the boxes.
             _state.update {
                 it.copy(
+                    otpCode = "",
+                    isVerifyEnabled = false,
                     isResendEnabled = false,
                     timerText = "Sending a new code...",
                     codeRequest = it.codeRequest + 1
@@ -110,8 +113,6 @@ class VerifyOtpViewModel(
             }
             try {
                 authClient.resendOtp()
-                // The old code no longer works, so don't leave it in the boxes.
-                _state.update { it.copy(otpCode = "", isVerifyEnabled = false) }
                 startResendTimer()
                 _effect.emit(VerifyOtpContract.Effect.ShowSnackbar("New code sent", CoachSnackbarType.Success))
             } catch (e: AuthException) {

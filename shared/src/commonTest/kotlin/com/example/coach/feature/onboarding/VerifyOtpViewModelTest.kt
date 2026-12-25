@@ -136,6 +136,24 @@ class VerifyOtpViewModelTest {
     }
 
     @Test
+    fun aNewCodeThatIsFasterThanTheAnswerIsKept() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnOtpChange("111"))
+        waitForResend()
+        auth.resendMillis = 1_000
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnResendClick)
+        runCurrent()
+        assertEquals("", viewModel.state.value.otpCode, "the old code no longer works")
+
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnOtpChange("424242"))
+        advanceTimeBy(1_001)
+        runCurrent()
+
+        assertEquals("424242", viewModel.state.value.otpCode)
+        assertTrue(viewModel.state.value.isVerified)
+    }
+
+    @Test
     fun nothingChangesOrGoesBackOnceTheNumberIsVerified() = runTest(dispatcher) {
         val viewModel = viewModel()
         viewModel.handleIntent(VerifyOtpContract.Intent.OnOtpChange("424242"))
