@@ -14,6 +14,9 @@ class AreasForTest(unittest.TestCase):
             [],
             ".github/claude-review/review.py",
             ".github/workflows/claude-review.yml",
+            ".github/workflows/release.yml",
+            "scripts/ci/next_version.py",
+            "scripts/release/create_signing_key.sh",
             "docs/prd-coach-visibility.md",
             "README.md",
         )

@@ -38,6 +38,8 @@ RULES = [
     (".github/workflows/*", set()),
     (".github/claude-review/*", set()),
     ("scripts/ci/test_*.py", set()),
+    ("scripts/ci/next_version.py", set()),
+    ("scripts/release/*", set()),
     ("docs/*", set()),
     (".artifacts/*", set()),
     (".clinerules/*", set()),

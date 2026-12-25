@@ -35,6 +35,16 @@ dependencies {
     debugImplementation(libs.leak.canary)
 }
 
+// The release workflow passes the version, taken from the release tags. Other builds are 0.0.0.
+val appVersion = providers.gradleProperty("appVersion").getOrElse("0.0.0")
+
+/** 1.2.3 becomes 1002003, so a newer version always has a higher code. Android refuses downgrades. */
+fun versionCodeOf(version: String): Int {
+    val parts = version.split(".").map { it.toInt() }
+    require(parts.size == 3 && parts.drop(1).all { it < 1000 }) { "Not a version like 1.2.3: $version" }
+    return parts.fold(0) { code, part -> code * 1000 + part }.coerceAtLeast(1)
+}
+
 android {
     namespace = "com.example.coach"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -43,8 +53,8 @@ android {
         applicationId = "com.example.coach"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = versionCodeOf(appVersion)
+        versionName = appVersion
         multiDexEnabled = true
     }
     packaging {
