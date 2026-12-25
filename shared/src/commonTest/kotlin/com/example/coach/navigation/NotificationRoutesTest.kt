@@ -1,0 +1,97 @@
+package com.example.coach.navigation
+
+import androidx.compose.runtime.snapshots.Snapshot
+import com.example.coach.core.auth.AuthState
+import com.example.coach.core.session.FakeAuthClient
+import com.example.coach.core.session.FakeUserRepository
+import com.example.coach.core.session.InMemorySessionStore
+import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.UserRole
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class NotificationRoutesTest {
+    private val auth = FakeAuthClient(AuthState.SignedIn("user-1", null))
+    private val users = FakeUserRepository(listOf(UserRole.COACHEE), setOf(UserRole.COACHEE, UserRole.COACH))
+    private val navigation = NavViewModel()
+
+    private fun TestScope.session() = SessionManager(auth, users, InMemorySessionStore(), backgroundScope)
+
+    private fun message(role: String = "COACHEE") = mapOf("type" to "message", "threadId" to "t1", "role" to role)
+
+    private fun TestScope.show(vararg routes: Routes) {
+        navigation.resetTo(routes.toList())
+        Snapshot.sendApplyNotifications()
+        runCurrent()
+    }
+
+    @Test
+    fun tapThatStartedTheAppOpensTheChatOnTopOfHome() = runTest {
+        auth.state.value = AuthState.Restoring
+        val session = session()
+        backgroundScope.launch { navigation.openNotification(message(), session) }
+        runCurrent()
+        assertEquals(listOf<Routes>(Routes.Splash), navigation.backStack)
+
+        auth.state.value = AuthState.SignedIn("user-1", null)
+        runCurrent()
+        // The splash screen moves on by itself, and must not take the chat with it.
+        assertEquals(listOf<Routes>(Routes.Splash), navigation.backStack)
+        show(Routes.CoacheeHome)
+
+        assertEquals(listOf(Routes.CoacheeHome, Routes.Queries("t1")), navigation.backStack)
+    }
+
+    @Test
+    fun openInboxIsAskedForTheChatInstead() = runTest {
+        val session = session()
+        show(Routes.CoacheeHome, Routes.Queries())
+        navigation.openNotification(message(), session)
+
+        assertEquals(listOf(Routes.CoacheeHome, Routes.Queries()), navigation.backStack)
+        assertEquals("t1", navigation.chatRequests.first())
+    }
+
+    @Test
+    fun messageForTheOtherRoleSwitchesToItFirst() = runTest {
+        users.roles = listOf(UserRole.COACHEE, UserRole.COACH)
+        val session = session()
+        session.selectRole(UserRole.COACHEE)
+        show(Routes.CoacheeHome)
+        backgroundScope.launch { navigation.openNotification(message("COACH"), session) }
+        runCurrent()
+        assertEquals(UserRole.COACH, session.activeRole)
+        assertEquals(listOf<Routes>(Routes.CoacheeHome), navigation.backStack)
+
+        show(Routes.CoachHome)
+        assertEquals(listOf(Routes.CoachHome, Routes.Queries("t1")), navigation.backStack)
+    }
+
+    @Test
+    fun nothingOpensForSomeoneSignedOutOrForUnknownData() = runTest {
+        auth.state.value = AuthState.SignedOut
+        val session = session()
+        show(Routes.Landing)
+        navigation.openNotification(message(), session)
+        navigation.openNotification(mapOf("type" to "offer"), session)
+        navigation.openNotification(message("ADMIN"), session)
+
+        assertEquals(listOf<Routes>(Routes.Landing), navigation.backStack)
+    }
+
+    @Test
+    fun onlyTheInboxThatShowsTheMessageKeepsItFromPoppingUp() {
+        assertFalse(message().isWorthShowingOver(Routes.Queries(), UserRole.COACHEE))
+        assertTrue(message().isWorthShowingOver(Routes.CoacheeHome, UserRole.COACHEE))
+        assertTrue(message("COACH").isWorthShowingOver(Routes.Queries(), UserRole.COACHEE))
+    }
+}

@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform) apply false
     alias(libs.plugins.composeCompiler) apply false
     alias(libs.plugins.kotlinMultiplatform) apply false
+    alias(libs.plugins.googleServices) apply false
     alias(libs.plugins.detekt)
 }
 
@@ -13,7 +14,7 @@ plugins {
 // module only needs adding to the detekt source list below.
 
 detekt {
-    source.setFrom("shared/src", "androidApp/src")
+    source.setFrom("shared/src", "androidApp/src", "push/src")
     config.setFrom("config/detekt/detekt.yml")
     baseline = file("config/detekt/baseline.xml")
     buildUponDefaultConfig = true

@@ -263,4 +263,20 @@ class QueriesViewModelTest {
         runCurrent()
         assertNull(viewModel.state.value.selectedThread)
     }
+
+    @Test
+    fun tappedNotificationOpensItsChatButLeavesADraftInThatChatAlone() = runTest {
+        val viewModel = viewModel()
+        viewModel.handleIntent(QueriesContract.Intent.Load())
+        runCurrent()
+
+        viewModel.handleIntent(QueriesContract.Intent.OnChatRequested("t1"))
+        runCurrent()
+        assertEquals("t1", viewModel.state.value.selectedThread?.id)
+
+        viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged("half a reply"))
+        viewModel.handleIntent(QueriesContract.Intent.OnChatRequested("t1"))
+        runCurrent()
+        assertEquals("half a reply", viewModel.state.value.draftMessage)
+    }
 }

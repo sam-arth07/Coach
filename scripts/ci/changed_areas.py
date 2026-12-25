@@ -24,6 +24,9 @@ RULES = [
     ("shared/src/android*", {"android"}),
     ("shared/src/ios*", {"ios"}),
     ("iosApp/*", {"ios"}),
+    ("push/src/android*", {"android"}),
+    ("push/src/ios*", {"ios"}),
+    ("push/ios/*", {"ios"}),
     ("shared/*", EVERYTHING),
     # Settings of a single check.
     (".editorconfig", {"kotlin"}),
