@@ -55,10 +55,12 @@ class CoachFiltersTest {
     )
 
     @Test
-    fun sortByRecommendedRatingDescNullsLast() {
-        // c(4.8) > a(4.5) > b(null)
-        val result = coaches.applyFilters(CoachFilters(sort = SortOption.RECOMMENDED))
-        assertEquals(listOf("c", "a", "b"), result.map { it.id })
+    fun sortByRecommendedKeepsTheRankedOrderItWasGiven() {
+        // The caller passes coaches already ranked by CoachRankingScorer; b has no rating
+        // but must stay ahead of c.
+        val ranked = listOf(coaches[1], coaches[2], coaches[0])
+        val result = ranked.applyFilters(CoachFilters(sort = SortOption.RECOMMENDED))
+        assertEquals(listOf("b", "c", "a"), result.map { it.id })
     }
 
     @Test
@@ -113,10 +115,8 @@ class CoachFiltersTest {
     }
 
     @Test
-    fun emptyFiltersReturnsAllSortedByRecommended() {
-        val result = coaches.applyFilters(CoachFilters())
-        assertEquals(3, result.size)
-        assertEquals("c", result.first().id) // highest rating
+    fun emptyFiltersReturnsEveryCoachInTheSameOrder() {
+        assertEquals(coaches, coaches.applyFilters(CoachFilters()))
     }
 
     @Test
