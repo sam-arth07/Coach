@@ -3,7 +3,7 @@
 The agent only reads files and returns JSON. This script prepares what it reads and acts on
 what it returns, so the agent itself never holds a tool that can post, push or run code.
 
-Commands: review-context, post-review, learn-context, save-learnings.
+Commands: review-context, post-review, start-bot-reviews, learn-context, save-learnings.
 Tests: python3 -m unittest discover -s .github/claude-review
 """
 
@@ -22,6 +22,8 @@ CONTEXT = Path("review-context")
 MARKER = "<!-- claude-review -->"
 BOT = "github-actions[bot]"
 TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
+# Not in quoted lines: a person who quotes an agent is still a person.
+AGENT_FOOTER = re.compile(r"^(?!\s*>).*Generated (?:by|with) \[Claude Code\]", re.M)
 BRANCH = "review-learnings"
 LEARNINGS = "LEARNINGS.md"
 MAX_LEARNINGS = 80
@@ -46,7 +48,7 @@ def api(method, path, body=None, raw=False):
     )
     with urllib.request.urlopen(request, timeout=60) as response:
         data = response.read().decode()
-    return data if raw else json.loads(data)
+    return data if raw else json.loads(data or "null")
 
 
 def api_list(path):
@@ -94,6 +96,12 @@ def is_trusted(item):
     return item["user"]["login"] == BOT or item["author_association"] in TRUSTED
 
 
+def written_by(item):
+    """Agents also post under the owner's login, so their footer is what tells them apart."""
+    login = item["user"]["login"]
+    return {"author": login, "by_agent": login == BOT or bool(AGENT_FOOTER.search(item["body"]))}
+
+
 def discussion():
     reviews = [r for r in api_list(pull("/reviews")) if is_trusted(r) and r["body"]]
     inline = [c for c in api_list(pull("/comments")) if is_trusted(c)]
@@ -104,14 +112,14 @@ def discussion():
     ]
     return {
         "reviews": [
-            {"id": r["id"], "author": r["user"]["login"], "commit": r["commit_id"], "body": r["body"]}
+            {"id": r["id"], **written_by(r), "commit": r["commit_id"], "body": r["body"]}
             for r in reviews
         ],
         "inline_comments": [
             {
                 "id": c["id"],
                 "reply_to": c.get("in_reply_to_id"),
-                "author": c["user"]["login"],
+                **written_by(c),
                 "path": c["path"],
                 "line": c.get("original_line"),
                 "body": c["body"],
@@ -120,7 +128,7 @@ def discussion():
             }
             for c in inline
         ],
-        "general_comments": [{"author": c["user"]["login"], "body": c["body"]} for c in general],
+        "general_comments": [{**written_by(c), "body": c["body"]} for c in general],
     }
 
 
@@ -382,6 +390,22 @@ def post_review():
     print(posted["html_url"])
 
 
+def start_bot_reviews():
+    for pr in api_list(f"repos/{repo()}/pulls"):
+        ours = pr["head"]["repo"] and pr["head"]["repo"]["full_name"] == repo()
+        if pr["user"]["type"] != "Bot" or not ours:
+            continue
+        found = api("GET", f"repos/{repo()}/commits/{pr['head']['sha']}/status?per_page=100")["statuses"]
+        if any(status["context"] == STATUS for status in found):
+            continue
+        print(f"Starting a review of pull request {pr['number']}")
+        api(
+            "POST",
+            f"repos/{repo()}/actions/workflows/claude-review.yml/dispatches",
+            {"ref": pr["base"]["repo"]["default_branch"], "inputs": {"pr": str(pr["number"])}},
+        )
+
+
 def learn_context():
     pr, talk = api("GET", pull()), discussion()
     if not talk["inline_comments"] and not talk["reviews"]:
@@ -405,6 +429,7 @@ if __name__ == "__main__":
     {
         "review-context": review_context,
         "post-review": post_review,
+        "start-bot-reviews": start_bot_reviews,
         "learn-context": learn_context,
         "save-learnings": save_learnings,
     }[sys.argv[1]]()
