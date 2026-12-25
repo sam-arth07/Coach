@@ -1,0 +1,177 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Find what changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: diff
+        name: Skip the builds when only documents changed
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          code=true
+          if [ "$EVENT" = pull_request ]; then
+            # HEAD is the merge of this branch into the target, so HEAD^1 is the target.
+            files=$(git diff --name-only HEAD^1 HEAD)
+            echo "$files"
+            echo "$files" | grep -qvE '(\.md$|^docs/|^\.artifacts/|^\.clinerules/)' || code=false
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+  file-sizes:
+    name: Large resources
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/ci/check_file_sizes.py
+
+  workflow-security:
+    name: Workflow security
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          min-severity: medium
+
+  ktlint:
+    name: ktlint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-gradle
+      - run: ./gradlew ktlintCheck
+
+  detekt:
+    name: detekt
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-gradle
+      - run: ./gradlew :detekt
+
+  android:
+    name: Android build, test and lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-gradle
+      - name: Unit tests
+        run: ./gradlew :shared:testAndroidHostTest
+      - name: Build the debug and release apps
+        run: ./gradlew :androidApp:assembleDebug :androidApp:assembleRelease
+      - name: Android lint
+        run: ./gradlew :androidApp:lintDebug
+      - name: App size
+        run: python3 scripts/ci/check_file_sizes.py --apk androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk --max-mb 60
+      - name: Keep the debug app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coach-debug-apk
+          path: androidApp/build/outputs/apk/debug/*.apk
+          retention-days: 7
+      - name: Keep the reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-reports
+          path: '**/build/reports/'
+          retention-days: 7
+
+  ios:
+    name: iOS build and test
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    # Xcode 26, which the Clerk iOS SDK needs.
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-gradle
+      - name: Cache the Kotlin/Native compiler
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-
+      - name: Unit tests
+        run: ./gradlew :shared:iosSimulatorArm64Test
+      - name: Build the app for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Keep the reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-reports
+          path: '**/build/reports/'
+          retention-days: 7
+
+  # The one check to require before merging. Jobs can be added or renamed above
+  # without touching the repository's settings.
+  ready-to-merge:
+    name: Ready to merge
+    if: always()
+    needs: [changes, file-sizes, workflow-security, ktlint, detekt, android, ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every check passed, or was skipped for a documents-only change
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS"
+          [ "$FAILED" = false ]

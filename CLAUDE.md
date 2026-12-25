@@ -21,9 +21,14 @@ When spawning subagents, use a Sonnet-class model (`model: "sonnet"`) for implem
 ```
 ./gradlew :androidApp:assembleDebug     # build Android app
 ./gradlew :shared:allTests              # run shared-module tests
+./gradlew ktlintFormat                  # fix formatting (ktlintCheck only reports)
+./gradlew :detekt                       # code problems; existing ones are in config/detekt/baseline.xml
+python3 scripts/ci/check_file_sizes.py  # images, fonts and other files that are too big
 ```
 
 iOS: open `iosApp/` in Xcode and run from there.
+
+`.github/workflows/checks.yml` runs all of these, plus Android lint and an iOS build, on every pull request. Its last job, "Ready to merge", passes only when the others do. Fix new detekt findings rather than adding them to the baseline, which should only shrink.
 
 ## Architecture
 
