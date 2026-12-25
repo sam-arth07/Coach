@@ -44,7 +44,6 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.clerk.android.api)
             implementation(libs.androidx.activity.compose)
-            implementation(libs.androidx.core.ktx)
 
             // The selfie camera, and finding the face in its picture
             implementation(libs.androidx.camera.camera2)

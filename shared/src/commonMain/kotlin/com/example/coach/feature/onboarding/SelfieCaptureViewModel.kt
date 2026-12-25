@@ -68,7 +68,12 @@ class SelfieCaptureViewModel(
         }
     }
 
-    private fun finish() = emit(SelfieCaptureContract.Effect.CompleteOnboarding(_state.value.isCoach))
+    // Only now, because the app asks to send notifications once onboarding is complete, and that
+    // would cover the celebration.
+    private fun finish() {
+        session.completeOnboarding()
+        emit(SelfieCaptureContract.Effect.CompleteOnboarding(_state.value.isCoach))
+    }
 
     private fun confirmCapturedImage() {
         val bytes = _state.value.capturedPhotoBytes ?: return
@@ -94,7 +99,7 @@ class SelfieCaptureViewModel(
                     )
                 }
 
-                session.completeOnboarding()
+                session.saveOnboarded()
 
                 _state.update { it.copy(isLoading = false, isDone = true, isCoach = isCoach) }
             } catch (e: CancellationException) {

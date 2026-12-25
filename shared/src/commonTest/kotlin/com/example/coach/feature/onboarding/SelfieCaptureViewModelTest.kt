@@ -35,6 +35,7 @@ import kotlinx.coroutines.test.setMain
 @OptIn(ExperimentalCoroutinesApi::class)
 class SelfieCaptureViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+    private val store = InMemorySessionStore()
     private val coaches = MockCoachProfileRepository()
     private val images = object : ProfileImageRepository {
         var answer = CompletableDeferred("photo-1")
@@ -51,7 +52,7 @@ class SelfieCaptureViewModelTest {
 
     private suspend fun TestScope.viewModel(role: UserRole): SelfieCaptureViewModel {
         val auth = FakeAuthClient()
-        session = SessionManager(auth, FakeUserRepository(), InMemorySessionStore(), backgroundScope)
+        session = SessionManager(auth, FakeUserRepository(), store, backgroundScope)
         session.selectRole(role)
         auth.verifyOtp("424242")
         session.awaitSignedIn()
@@ -80,12 +81,14 @@ class SelfieCaptureViewModelTest {
         send(viewModel, Intent.OnImageCaptured(ByteArray(1)), Intent.OnConfirmCapturedImage)
 
         assertTrue(viewModel.state.value.isDone)
-        assertEquals(true, isOnboarded)
+        assertEquals(false, isOnboarded, "the question about notifications would cover the celebration")
+        assertEquals(true, store.load()?.isOnboarded, "closing the app now shouldn't ask for the photo again")
         assertEquals("photo-1", coaches.profile.value.photoRef)
         assertEquals(emptyList(), effects)
 
         send(viewModel, Intent.OnFinishClick)
         assertEquals<List<Effect>>(listOf(Effect.CompleteOnboarding(isCoach = true)), effects)
+        assertEquals(true, isOnboarded)
     }
 
     @Test
