@@ -4,9 +4,17 @@ description: Installs the JDK and Gradle with caching. Also rejects a tampered G
 runs:
   using: composite
   steps:
-    - name: Use CI memory settings
+    - name: Use CI settings
       shell: bash
-      run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+      run: |
+        mkdir -p ~/.gradle
+        cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+        # The macOS machines have 7 GB of memory and the Linux ones 16 GB.
+        if [ "$RUNNER_OS" = macOS ]; then gradle=3g kotlin=2g; else gradle=6g kotlin=4g; fi
+        {
+          echo "org.gradle.jvmargs=-Xmx$gradle -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+          echo "kotlin.daemon.jvmargs=-Xmx$kotlin"
+        } >> ~/.gradle/gradle.properties
 
     # Same vendor and version as gradle/gradle-daemon-jvm.properties.
     - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
