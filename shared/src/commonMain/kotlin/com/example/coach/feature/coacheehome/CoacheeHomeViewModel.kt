@@ -8,8 +8,8 @@ import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.session.AccountDataException
-import com.example.coach.core.session.UserRole
 import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.UserRole
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -139,7 +139,7 @@ class CoacheeHomeViewModel(
         viewModelScope.launch {
             try {
                 profileRepository.ensureLoaded()
-            } catch (e: AccountDataException) {
+            } catch (@Suppress("SwallowedException") e: AccountDataException) {
                 // Tried again on the next refresh or when the profile is opened.
             }
         }

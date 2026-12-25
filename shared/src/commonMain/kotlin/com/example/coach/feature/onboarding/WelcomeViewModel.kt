@@ -83,7 +83,7 @@ class WelcomeViewModel(
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (@Suppress("SwallowedException") e: Exception) {
                 _effect.emit(
                     WelcomeContract.Effect.ShowSnackbar(
                         "Couldn't update your account. Check your connection and try again",

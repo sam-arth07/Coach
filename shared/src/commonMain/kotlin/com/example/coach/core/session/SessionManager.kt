@@ -133,7 +133,7 @@ class SessionManager(
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (@Suppress("SwallowedException") e: Exception) {
             _state.value = SessionState.Unavailable
         }
     }
@@ -191,7 +191,7 @@ class SessionManager(
                 authClient.retryRestore()
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (@Suppress("SwallowedException") e: Exception) {
                 // The auth state still says Unavailable; it is re-read below.
             }
         }

@@ -66,7 +66,7 @@ class AccountScoped<T>(
                 if (userId == null) return@collectLatest
                 try {
                     load(userId)
-                } catch (e: AccountDataException) {
+                } catch (@Suppress("SwallowedException") e: AccountDataException) {
                     // Not marked as loaded, so awaitLoaded fetches again.
                 }
             }

@@ -13,12 +13,14 @@ import com.example.coach.designsystem.theme.CoachTheme
 @Composable
 fun SplashScreen(
     state: SplashContract.State,
-    onIntent: (SplashContract.Intent) -> Unit
+    onIntent: (SplashContract.Intent) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     CoachBaseScreen(
         isLoading = state.isLoading,
         error = state.error,
-        onRetry = { onIntent(SplashContract.Intent.OnRetryClicked) }
+        onRetry = { onIntent(SplashContract.Intent.OnRetryClicked) },
+        modifier = modifier
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(

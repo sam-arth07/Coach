@@ -101,12 +101,14 @@ class ClerkAuthClient(scope: CoroutineScope) : AuthClient {
         val signIn = pendingSignIn
         val signUp = pendingSignUp
         val complete = when {
-            signIn != null -> signIn
-                .attemptFirstFactor(SignIn.AttemptFirstFactorParams.PhoneCode(code = code))
-                .orThrow(COULD_NOT_VERIFY).status == SignIn.Status.COMPLETE
-            signUp != null -> signUp
-                .attemptVerification(SignUp.AttemptVerificationParams.PhoneCode(code = code))
-                .orThrow(COULD_NOT_VERIFY).status == SignUp.Status.COMPLETE
+            signIn != null ->
+                signIn
+                    .attemptFirstFactor(SignIn.AttemptFirstFactorParams.PhoneCode(code = code))
+                    .orThrow(COULD_NOT_VERIFY).status == SignIn.Status.COMPLETE
+            signUp != null ->
+                signUp
+                    .attemptVerification(SignUp.AttemptVerificationParams.PhoneCode(code = code))
+                    .orThrow(COULD_NOT_VERIFY).status == SignUp.Status.COMPLETE
             else -> throw AuthException(NO_ATTEMPT)
         }
         // The number was accepted but Clerk wants something this app has no
@@ -139,12 +141,9 @@ class ClerkAuthClient(scope: CoroutineScope) : AuthClient {
     private inline fun clerkCall(fallback: String, block: () -> Unit) {
         try {
             block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: AuthException) {
-            throw e
         } catch (e: Exception) {
-            throw AuthException(fallback)
+            if (e is CancellationException || e is AuthException) throw e
+            throw AuthException(fallback, e)
         }
     }
 

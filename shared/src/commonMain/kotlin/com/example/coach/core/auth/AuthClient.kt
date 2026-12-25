@@ -45,7 +45,7 @@ interface AuthClient {
 }
 
 /** [message] is always fit to show to the user. */
-class AuthException(override val message: String) : Exception(message)
+class AuthException(override val message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /** For [com.example.coach.core.network.NetworkConfig.useRemoteBackend] off: accepts any code. */
 class MockAuthClient : AuthClient {

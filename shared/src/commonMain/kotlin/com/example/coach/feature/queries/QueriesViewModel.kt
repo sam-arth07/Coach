@@ -4,8 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.ReviewRepository
-import com.example.coach.core.session.UserRole
 import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.UserRole
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow

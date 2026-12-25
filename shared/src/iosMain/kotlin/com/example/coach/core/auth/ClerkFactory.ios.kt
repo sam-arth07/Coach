@@ -17,9 +17,12 @@ actual fun createAuthTokenProvider(): AuthTokenProvider = BridgedAuthTokenProvid
 internal class BridgedAuthTokenProvider(private val bridge: ClerkBridge) : AuthTokenProvider {
     override suspend fun currentToken(forceRefresh: Boolean): String? =
         suspendCancellableCoroutine { continuation ->
-            bridge.fetchToken(forceRefresh, object : ClerkTokenCallback {
-                override fun onToken(token: String?) = continuation.resume(token)
-            })
+            bridge.fetchToken(
+                forceRefresh,
+                object : ClerkTokenCallback {
+                    override fun onToken(token: String?) = continuation.resume(token)
+                }
+            )
         }
 }
 
