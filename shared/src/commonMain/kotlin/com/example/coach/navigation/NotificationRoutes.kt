@@ -1,0 +1,75 @@
+package com.example.coach.navigation
+
+import androidx.compose.runtime.snapshotFlow
+import com.example.coach.core.session.Account
+import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.SessionState
+import com.example.coach.core.session.UserRole
+import com.example.coach.designsystem.components.CoachSnackbarManager
+import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+
+/**
+ * Whether a notification with this data should pop up now. The inbox refreshes by
+ * itself, but only with the messages of the current [role], and an open chat covers
+ * the others.
+ */
+fun NavViewModel.isWorthShowing(data: Map<String, String>, role: UserRole?): Boolean {
+    val isInInbox = data["type"] == "message" && data["role"] == role?.name && backStack.last() is Routes.Queries
+    return !isInInbox || (openThreadId != null && openThreadId != data["threadId"])
+}
+
+/**
+ * Shows what a tapped notification is about. The backend's `internal/notification`
+ * decides what is in [data].
+ */
+suspend fun NavViewModel.openNotification(data: Map<String, String>, session: SessionManager) {
+    val threadId = data["threadId"]
+    val role = UserRole.entries.find { it.name == data["role"] }
+    if (data["type"] != "message" || threadId == null || role == null) return
+    val account = session.useAs(role, canSwitch = backStack.none(Routes::canHoldEdits))?.takeIf { it.isOnboarded } ?: return
+
+    // Starting up and switching role both reset the back stack to this home,
+    // which would drop a screen opened before that.
+    val home = SessionState.Active(account).startStack().first()
+    withTimeoutOrNull(10.seconds) {
+        snapshotFlow { backStack.first() }.first { it == home }
+        // An open inbox stays, because that chat may be open in it with a reply half written.
+        if (backStack.last() is Routes.Queries) requestChat(threadId) else navigateTo(Routes.Queries(threadId))
+    }
+}
+
+/**
+ * Changing role closes every screen, and these forms would lose what was typed. A
+ * chat or a session isn't one: people leave those open, and a tap should still work.
+ */
+private fun Routes.canHoldEdits() = this is Routes.EditCoachProfile || this is Routes.SendInterest ||
+    this is Routes.BookSession || this == Routes.CoacheeProfile || this == Routes.SessionHours
+
+/**
+ * The signed-in account in [role], switching to it if needed: one person can be a
+ * coach in one conversation and a learner in another. Null if nobody is signed in,
+ * the account doesn't have the role, or the switch failed or has to wait.
+ */
+private suspend fun SessionManager.useAs(role: UserRole, canSwitch: Boolean): Account? {
+    // The tap may have started the app, which first restores the session.
+    state.first { it != SessionState.Restoring && it != SessionState.Unavailable }
+    if (account == null || account?.role == role) return account
+    if (!canSwitch) {
+        val side = if (role == UserRole.COACH) "coaching" else "learning"
+        CoachSnackbarManager.show("That message is on your $side side. Finish here first, then switch to it")
+    } else {
+        try {
+            // The data of a tap can't be trusted: other Android apps can make one up.
+            switchToExistingRole(role)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            CoachSnackbarManager.show(e.message ?: "Couldn't open the conversation", CoachSnackbarType.Error)
+        }
+    }
+    return account?.takeIf { it.role == role }
+}

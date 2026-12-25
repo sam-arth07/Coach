@@ -12,10 +12,10 @@ import com.example.coach.core.time.dateIn
 import com.example.coach.core.time.startLabel
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -30,8 +30,10 @@ class BookSessionViewModel(
     private val _state = MutableStateFlow(BookSessionContract.State())
     val state = _state.asStateFlow()
 
-    private val _effect = MutableSharedFlow<BookSessionContract.Effect>()
-    val effect = _effect.asSharedFlow()
+    // A channel, because a tapped notification can cover the form while it is being
+    // sent. The result then waits until the form is shown again.
+    private val _effect = Channel<BookSessionContract.Effect>(Channel.BUFFERED)
+    val effect = _effect.receiveAsFlow()
 
     private val requestIds = RequestIds()
     private var loadedCoachId: String? = null
@@ -63,7 +65,7 @@ class BookSessionViewModel(
     }
 
     private fun emit(effect: BookSessionContract.Effect) {
-        viewModelScope.launch { _effect.emit(effect) }
+        viewModelScope.launch { _effect.send(effect) }
     }
 
     private fun goBack() {
@@ -122,13 +124,13 @@ class BookSessionViewModel(
             try {
                 bookingRepository.book(coach.id, time, mode, note, requestId)
                 requestIds.confirm(requestId)
-                _effect.emit(
+                _effect.send(
                     BookSessionContract.Effect.ShowSnackbar(
                         "Booked: ${time.startLabel(s.timeZone)} with ${coach.name}",
                         CoachSnackbarType.Success
                     )
                 )
-                _effect.emit(BookSessionContract.Effect.NavigateToSessions)
+                _effect.send(BookSessionContract.Effect.NavigateToSessions)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -151,7 +153,7 @@ class BookSessionViewModel(
             }
             return
         }
-        _effect.emit(
+        _effect.send(
             BookSessionContract.Effect.ShowSnackbar(
                 message = if (api?.isCoachNotAccepting == true) {
                     "$coachName isn't accepting new coachees right now"

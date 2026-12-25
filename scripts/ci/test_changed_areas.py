@@ -25,6 +25,8 @@ class AreasForTest(unittest.TestCase):
             "shared/src/commonTest/kotlin/com/example/coach/core/model/CoachProfileTest.kt",
             "shared/src/commonMain/composeResources/files/terms.md",
             "shared/build.gradle.kts",
+            "push/build.gradle.kts",
+            "push/src/commonMain/kotlin/kmp/push/Push.kt",
             "androidApp/build.gradle.kts",
             "gradle/libs.versions.toml",
             "gradle.properties",
@@ -38,7 +40,9 @@ class AreasForTest(unittest.TestCase):
         self.check(["android", "kotlin"], "shared/src/androidMain/kotlin/com/example/coach/Platform.android.kt")
         self.check(["android"], "androidApp/src/main/res/values/strings.xml")
         self.check(["ios", "kotlin"], "shared/src/iosMain/kotlin/com/example/coach/Platform.ios.kt")
-        self.check(["ios"], "iosApp/iosApp/ContentView.swift")
+        self.check(["android", "kotlin"], "push/src/androidMain/kotlin/kmp/push/PushService.kt")
+        self.check(["ios", "kotlin"], "push/src/iosMain/kotlin/kmp/push/PushIos.kt")
+        self.check(["ios"], "iosApp/iosApp/ContentView.swift", "push/ios/PushAppDelegate.swift")
 
     def test_style_settings_only_need_the_style_checks(self):
         self.check(["kotlin"], ".editorconfig", "config/detekt/baseline.xml")

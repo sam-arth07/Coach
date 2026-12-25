@@ -134,4 +134,19 @@ class BookSessionViewModelTest {
         assertNull(viewModel.state.value.selectedTime)
         assertEquals(listOf(FUTURE_MS + 48 * HOUR_MS), viewModel.state.value.timesOnSelectedDay)
     }
+
+    @Test
+    fun bookingMadeWhileTheFormWasCoveredIsReportedWhenItIsShownAgain() = runTest {
+        send(
+            BookSessionContract.Intent.Load("c1"),
+            BookSessionContract.Intent.OnTimeSelected(FUTURE_MS),
+            BookSessionContract.Intent.OnContinueClicked,
+            BookSessionContract.Intent.OnModeSelected(DeliveryMode.REMOTE),
+            BookSessionContract.Intent.OnBookClicked
+        )
+
+        backgroundScope.launch { viewModel.effect.collect { effects += it } }
+        runCurrent()
+        assertEquals(BookSessionContract.Effect.NavigateToSessions, effects.last())
+    }
 }

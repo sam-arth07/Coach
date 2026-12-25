@@ -37,6 +37,7 @@ import com.example.coach.core.network.NetworkConfig
 import com.example.coach.core.network.createMediaHttpClient
 import com.example.coach.core.network.createPlatformHttpClient
 import com.example.coach.core.network.createRepositoryScope
+import com.example.coach.core.push.CoachPush
 import com.example.coach.core.session.AppVisibility
 import com.example.coach.core.session.InMemorySessionStore
 import com.example.coach.core.session.SessionManager
@@ -134,6 +135,8 @@ val appModule = module {
     single<UserRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteUserRepository(get()) else MockUserRepository()
     }
+
+    single { CoachPush(get(), get(), get()) }
 
     viewModelOf(::NavViewModel)
     viewModelOf(::SplashViewModel)

@@ -1,3 +1,4 @@
+import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 import org.gradle.kotlin.dsl.debugImplementation
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -5,6 +6,12 @@ plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.googleServices)
+}
+
+googleServices {
+    // Without the file the app builds and runs with push notifications off.
+    missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN
 }
 
 kotlin {

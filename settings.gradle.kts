@@ -37,4 +37,5 @@ plugins {
 }
 
 include(":androidApp")
+include(":push")
 include(":shared")
