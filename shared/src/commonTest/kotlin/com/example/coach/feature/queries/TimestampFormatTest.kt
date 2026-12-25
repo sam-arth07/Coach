@@ -1,8 +1,8 @@
 package com.example.coach.feature.queries
 
-import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.datetime.TimeZone
 
 /**
  * Unit tests for [formatTimestamp].
@@ -53,7 +53,7 @@ class TimestampFormatTest {
     fun noonFormatsAsTwelvePm() {
         // "now" is end of same day so noon is still today
         val endOfDayMs = 1718323200000L + 23 * 3_600_000L // 2024-06-12 23:00:00 UTC
-        val noonMs = 1718323200000L + 12 * 3_600_000L     // 2024-06-12 12:00:00 UTC
+        val noonMs = 1718323200000L + 12 * 3_600_000L // 2024-06-12 12:00:00 UTC
         assertEquals("Today, 12:00 PM", formatTimestamp(noonMs, endOfDayMs, tz))
     }
 

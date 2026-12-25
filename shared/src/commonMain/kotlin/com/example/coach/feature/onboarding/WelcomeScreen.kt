@@ -13,7 +13,7 @@ import com.example.coach.designsystem.theme.CoachTheme
  * Pixel-perfect implementation of the "Welcome to COACH" Onboarding Screen.
  * Analysis based on image_1.png:
  * - Layout: Vertical centered Column.
- * - Components: 
+ * - Components:
  *   - Logo: Top-centered "COACH" brand mark.
  *   - Text: Bold Title ("Welcome to COACH"), Body Subtitle.
  *   - Actions: Two primary filled buttons (Coach/Coachee), one outlined button (Guest).

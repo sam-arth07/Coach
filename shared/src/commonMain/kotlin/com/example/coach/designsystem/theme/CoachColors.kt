@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * Step 0 & 1A: Color Token Rationale based on image_0.png
- * 
+ *
  * Background_Main: #F9FAFB (Very light gray, used as app background)
  * Surface_Primary: #FFFFFF (White, used for cards, inputs)
  * Surface_Secondary: #F2F4F7 (Light gray, used for secondary surfaces)

@@ -60,6 +60,7 @@ interface EditCoachProfileContract {
         data object Retry : Intent
         data class OnNameChanged(val name: String) : Intent
         data class OnBioChanged(val bio: String) : Intent
+
         /** Picker result from the UI layer — VM uploads and tracks the refs. */
         data class OnPhotosPicked(val images: List<ByteArray>) : Intent
         data class OnRemovePhotoClicked(val index: Int) : Intent
@@ -72,6 +73,7 @@ interface EditCoachProfileContract {
         data object OnAvailabilityToggled : Intent
         data object OnSaveClicked : Intent
         data object OnBackClicked : Intent
+
         // Package draft intents
         data class OnNewPackageNameChanged(val name: String) : Intent
         data class OnNewPackageHourlyChanged(val hourly: String) : Intent
@@ -79,10 +81,12 @@ interface EditCoachProfileContract {
         data class OnNewPackageNoteChanged(val note: String) : Intent
         data object OnAddPackageClicked : Intent
         data class OnRemovePackageClicked(val index: Int) : Intent
+
         // Toggle intents
         data class OnSessionDayToggled(val day: DayOfWeek) : Intent
         data class OnAudienceToggled(val audience: AudienceType) : Intent
         data class OnBatchTypeToggled(val batchType: BatchType) : Intent
+
         // Certification draft intents
         data class OnNewCertificationNameChanged(val name: String) : Intent
         data class OnNewCertificationIssuerChanged(val issuer: String) : Intent

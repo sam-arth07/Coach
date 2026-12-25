@@ -27,6 +27,7 @@ interface CoachListContract {
         data class OnCoachClicked(val coachId: String) : Intent
         data object OnBackClicked : Intent
         data object Refresh : Intent
+
         // Filter sheet
         data object OnFilterChipClicked : Intent
         data object OnFilterSheetDismissed : Intent

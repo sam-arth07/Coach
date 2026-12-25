@@ -40,9 +40,6 @@ import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.X
-import com.preat.peekaboo.image.picker.SelectionMode
-import com.preat.peekaboo.image.picker.rememberImagePickerLauncher
-import com.preat.peekaboo.image.picker.toImageBitmap
 import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.Certification
@@ -60,6 +57,9 @@ import com.example.coach.designsystem.components.CoachSlider
 import com.example.coach.designsystem.components.CoachSwitch
 import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.theme.CoachTheme
+import com.preat.peekaboo.image.picker.SelectionMode
+import com.preat.peekaboo.image.picker.rememberImagePickerLauncher
+import com.preat.peekaboo.image.picker.toImageBitmap
 import kotlinx.datetime.DayOfWeek
 
 @OptIn(ExperimentalLayoutApi::class)

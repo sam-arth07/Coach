@@ -2,11 +2,11 @@ package com.example.coach.core.data
 
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
+import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlin.time.Clock
 
 /**
  * In-memory threads/messages. There is no real auth, so perspective is
@@ -31,7 +31,7 @@ class MockQueriesRepository : QueriesRepository {
         )
     )
 
-    private val _threads = MutableStateFlow(
+    private val allThreads = MutableStateFlow(
         listOf(
             QueryThread("t1", coachId = "c1", coachName = "Aarav Mehta", coacheeName = SELF_COACHEE_NAME, lastMessagePreview = "Absolutely — most of my students start from zero. First session is a free trial.", lastMessageAtEpochMs = now - 86_400_000L * 2 + 3_600_000L, unread = true),
             QueryThread("t2", coachId = "c4", coachName = "Ananya Rao", coacheeName = SELF_COACHEE_NAME, lastMessagePreview = "Is your yoga batch suitable for someone with lower-back issues?", lastMessageAtEpochMs = now - 3_600_000L * 5),
@@ -53,7 +53,7 @@ class MockQueriesRepository : QueriesRepository {
     override suspend fun getMessages(threadId: String): List<QueryMessage> {
         delay(300)
         // Opening a thread clears its unread marker.
-        _threads.value = _threads.value.map {
+        allThreads.value = allThreads.value.map {
             if (it.id == threadId) it.copy(unread = false) else it
         }
         refreshViews()
@@ -75,10 +75,12 @@ class MockQueriesRepository : QueriesRepository {
             sentAtEpochMs = Clock.System.now().toEpochMilliseconds()
         )
         messagesByThread.getOrPut(threadId) { mutableListOf() }.add(message)
-        _threads.value = _threads.value.map {
+        allThreads.value = allThreads.value.map {
             if (it.id == threadId) {
                 it.copy(lastMessagePreview = text, lastMessageAtEpochMs = message.sentAtEpochMs)
-            } else it
+            } else {
+                it
+            }
         }
         refreshViews()
         return message
@@ -95,7 +97,7 @@ class MockQueriesRepository : QueriesRepository {
 
         // Idempotent per (coachId, coacheeName): re-sending interest to the same
         // coach appends to the existing conversation instead of forking a thread.
-        val existing = _threads.value.firstOrNull {
+        val existing = allThreads.value.firstOrNull {
             it.coachId == coachId && it.coacheeName == coacheeName
         }
         if (existing != null) {
@@ -103,7 +105,7 @@ class MockQueriesRepository : QueriesRepository {
                 QueryMessage("m${nextId++}", existing.id, senderIsCoach = false, text = firstMessage, sentAtEpochMs = createdAt)
             )
             val updated = existing.copy(lastMessagePreview = firstMessage, lastMessageAtEpochMs = createdAt)
-            _threads.value = _threads.value.map { if (it.id == existing.id) updated else it }
+            allThreads.value = allThreads.value.map { if (it.id == existing.id) updated else it }
             refreshViews()
             return updated
         }
@@ -119,13 +121,13 @@ class MockQueriesRepository : QueriesRepository {
         messagesByThread[thread.id] = mutableListOf(
             QueryMessage("m${nextId++}", thread.id, senderIsCoach = false, text = firstMessage, sentAtEpochMs = createdAt)
         )
-        _threads.value = listOf(thread) + _threads.value
+        allThreads.value = listOf(thread) + allThreads.value
         refreshViews()
         return thread
     }
 
     private fun refreshViews() {
-        val all = _threads.value.sortedByDescending { it.lastMessageAtEpochMs }
+        val all = allThreads.value.sortedByDescending { it.lastMessageAtEpochMs }
         coacheeThreads.value = all.filter { it.coacheeName == SELF_COACHEE_NAME }
         coachThreads.value = all.filter { it.coacheeName != SELF_COACHEE_NAME }
     }

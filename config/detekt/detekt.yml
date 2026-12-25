@@ -1,0 +1,49 @@
+# Only what differs from detekt's defaults (buildUponDefaultConfig = true).
+# Formatting belongs to ktlint, so the overlapping style rules are off here.
+
+complexity:
+  # Composables are long and take many parameters by design.
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    active: false
+
+naming:
+  MatchingDeclarationName:
+    # Component files (CoachButton.kt) and expect/actual files (Platform.ios.kt) name themselves after the feature.
+    active: false
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    # Compose convention: constants are PascalCase.
+    constantPattern: '[A-Z][_A-Za-z0-9]*'
+
+exceptions:
+  TooGenericExceptionCaught:
+    # Ktor and Clerk throw different types on Android and iOS, so screens catch
+    # Exception and show a message. SwallowedException still flags the ones that hide it.
+    active: false
+
+style:
+  MagicNumber:
+    # Mostly dp, sp and colour values.
+    active: false
+  MaxLineLength:
+    active: false
+  NewLineAtEndOfFile:
+    active: false
+  WildcardImport:
+    active: false
+  UnusedPrivateFunction:
+    ignoreAnnotated: ['Preview']
+  ForbiddenComment:
+    active: false
+
+Compose:
+  CompositionLocalAllowlist:
+    # The design system's own tokens; add to this list only for app-wide values.
+    allowedCompositionLocals: [LocalCoachColors, LocalCoachShapes, LocalCoachSpacing, LocalCoachTypography]

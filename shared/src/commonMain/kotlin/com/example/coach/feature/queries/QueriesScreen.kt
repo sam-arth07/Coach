@@ -54,8 +54,8 @@ import com.example.coach.designsystem.components.CoachEmptyState
 import com.example.coach.designsystem.components.CoachModalBottomSheet
 import com.example.coach.designsystem.components.CoachShimmerBox
 import com.example.coach.designsystem.components.CoachTextField
-import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.designsystem.components.InitialsAvatar
+import com.example.coach.designsystem.theme.CoachTheme
 import kotlin.time.Clock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant
@@ -92,10 +92,11 @@ fun QueriesScreen(
                         modifier = Modifier.fillMaxSize(),
                         icon = Lucide.MessageSquare,
                         title = "No queries yet",
-                        message = if (state.isCoachView)
+                        message = if (state.isCoachView) {
                             "Queries from coachees will appear here."
-                        else
+                        } else {
                             "Find a coach and send your first interest!"
+                        }
                     )
                     else -> {
                         LazyColumn(
@@ -220,8 +221,11 @@ fun QueriesScreen(
                             .size(48.dp)
                             .clip(CircleShape)
                             .background(
-                                if (sendEnabled) CoachTheme.colors.brandPrimary
-                                else CoachTheme.colors.surfaceSecondary
+                                if (sendEnabled) {
+                                    CoachTheme.colors.brandPrimary
+                                } else {
+                                    CoachTheme.colors.surfaceSecondary
+                                }
                             )
                             .clickable(enabled = sendEnabled) {
                                 onIntent(QueriesContract.Intent.OnSendClicked)
@@ -231,8 +235,11 @@ fun QueriesScreen(
                         Icon(
                             imageVector = Lucide.Send,
                             contentDescription = "Send message",
-                            tint = if (sendEnabled) CoachTheme.colors.textOnPrimary
-                            else CoachTheme.colors.textDisabled,
+                            tint = if (sendEnabled) {
+                                CoachTheme.colors.textOnPrimary
+                            } else {
+                                CoachTheme.colors.textDisabled
+                            },
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -298,9 +305,9 @@ internal fun formatTimestamp(
         date == nowDate.minus(1, DateTimeUnit.DAY) -> "Yesterday"
         else -> {
             val day = ldt.dayOfMonth
-            val monthName = ldt.month.name  // e.g. "JUNE"
+            val monthName = ldt.month.name // e.g. "JUNE"
             val month = monthName[0].uppercaseChar() +
-                    monthName.substring(1, 3).lowercase()  // "Jun"
+                monthName.substring(1, 3).lowercase() // "Jun"
             "$day $month"
         }
     }
@@ -363,10 +370,11 @@ private fun ThreadCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = counterpartName,
-                    style = if (thread.unread)
+                    style = if (thread.unread) {
                         CoachTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                    else
-                        CoachTheme.typography.labelMedium,
+                    } else {
+                        CoachTheme.typography.labelMedium
+                    },
                     color = CoachTheme.colors.textPrimary
                 )
                 Text(
@@ -525,8 +533,11 @@ private fun QueriesRatingStars(
             Icon(
                 imageVector = Lucide.Star,
                 contentDescription = "Star $position",
-                tint = if (filled) CoachTheme.colors.feedbackWarning
-                else CoachTheme.colors.inputBorder,
+                tint = if (filled) {
+                    CoachTheme.colors.feedbackWarning
+                } else {
+                    CoachTheme.colors.inputBorder
+                },
                 modifier = Modifier
                     .size(28.dp)
                     .let { m -> if (interactive) m.clickable { onRatingChanged(position) } else m }

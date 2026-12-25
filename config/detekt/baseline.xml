@@ -1,0 +1,75 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComposableParamOrder:CoachBaseScreen.kt:CoachBaseScreen$@Composable operator fun invoke</ID>
+    <ID>ComposableParamOrder:CoachDisplay.kt:@Composable fun CoachAvatar</ID>
+    <ID>ComposableParamOrder:CoachFeedback.kt:@Composable fun CoachBadge</ID>
+    <ID>ComposableParamOrder:CoachProgressIndicator.kt:@Composable fun CoachCircularProgress</ID>
+    <ID>ComposableParamOrder:CoachProgressIndicator.kt:@Composable fun CoachLinearProgress</ID>
+    <ID>ComposableParamOrder:CoachSelection.kt:@Composable fun CoachCheckbox</ID>
+    <ID>ComposableParamOrder:CoachSelection.kt:@Composable fun CoachRadioButton</ID>
+    <ID>CompositionLocalAllowlist:CoachColors.kt:val LocalCoachColors = staticCompositionLocalOf { LightCoachColors }</ID>
+    <ID>CompositionLocalAllowlist:CoachShapes.kt:val LocalCoachShapes = staticCompositionLocalOf { CoachShapes() }</ID>
+    <ID>CompositionLocalAllowlist:CoachSpacing.kt:val LocalCoachSpacing = staticCompositionLocalOf { CoachSpacing() }</ID>
+    <ID>CompositionLocalAllowlist:CoachTypography.kt:val LocalCoachTypography = staticCompositionLocalOf { DefaultCoachTypography }</ID>
+    <ID>ContentSlotReused:CoachDisplay.kt:content: @Composable () -&gt; Unit</ID>
+    <ID>CyclomaticComplexMethod:ClerkFactory.android.kt:ClerkPhoneAuthClient$override suspend fun verifyOtp: String</ID>
+    <ID>CyclomaticComplexMethod:CoachFilterModels.kt:fun List&lt;Coach&gt;.applyFilters: List&lt;Coach&gt;</ID>
+    <ID>CyclomaticComplexMethod:CoacheeHomeViewModel.kt:CoacheeHomeViewModel$fun handleIntent</ID>
+    <ID>CyclomaticComplexMethod:EditCoachProfileViewModel.kt:EditCoachProfileViewModel$fun handleIntent</ID>
+    <ID>FunctionNaming:MainViewController.kt:@OptIn(ExperimentalNativeApi::class) fun MainViewController</ID>
+    <ID>LambdaParameterInRestartableEffect:CoachDetailScreen.kt:onIntent: (CoachDetailContract.Intent) -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:CoachSwipeableButton.kt:onSwipeComplete: () -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:SelfieCaptureScreen.kt:onIntent: (SelfieCaptureContract.Intent) -&gt; Unit</ID>
+    <ID>LongMethod:EditCoachProfileViewModel.kt:EditCoachProfileViewModel$fun handleIntent</ID>
+    <ID>ModifierComposed:CoachShimmer.kt:fun Modifier.coachShimmer: Modifier</ID>
+    <ID>ModifierMissing:App.kt:@Composable fun App</ID>
+    <ID>ModifierMissing:CoachDetailScreen.kt:@Composable fun CoachDetailScreen</ID>
+    <ID>ModifierMissing:CoachHomeScreen.kt:@Composable fun CoachHomeScreen</ID>
+    <ID>ModifierMissing:CoachListScreen.kt:@Composable fun CoachListScreen</ID>
+    <ID>ModifierMissing:CoachProfileScreen.kt:@Composable fun CoachProfileScreen</ID>
+    <ID>ModifierMissing:CoacheeHomeScreen.kt:@Composable fun CoacheeHomeScreen</ID>
+    <ID>ModifierMissing:CoacheeProfileScreen.kt:@Composable fun CoacheeProfileScreen</ID>
+    <ID>ModifierMissing:ComponentGalleryScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ComponentGalleryScreen</ID>
+    <ID>ModifierMissing:CountryPickerSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun CountryPickerSheet</ID>
+    <ID>ModifierMissing:EditCoachProfileScreen.kt:@OptIn(ExperimentalLayoutApi::class) @Composable fun EditCoachProfileScreen</ID>
+    <ID>ModifierMissing:FilterSortSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun FilterSortSheet</ID>
+    <ID>ModifierMissing:LandingScreen.kt:@Composable fun LandingScreen</ID>
+    <ID>ModifierMissing:LocationPickerSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun LocationPickerSheet</ID>
+    <ID>ModifierMissing:MobileVerificationScreen.kt:@Composable fun MobileVerificationScreen</ID>
+    <ID>ModifierMissing:QueriesScreen.kt:@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun QueriesScreen</ID>
+    <ID>ModifierMissing:SelfieCaptureScreen.kt:@Composable fun SelfieCaptureScreen</ID>
+    <ID>ModifierMissing:SendInterestScreen.kt:@Composable fun SendInterestScreen</ID>
+    <ID>ModifierMissing:VerificationSuccessScreen.kt:@Composable fun VerificationSuccessScreen</ID>
+    <ID>ModifierMissing:VerifyOtpScreen.kt:@Composable fun VerifyOtpScreen</ID>
+    <ID>ModifierMissing:WelcomeScreen.kt:@Composable fun WelcomeScreen</ID>
+    <ID>MultipleEmitters:CoacheeHomeScreen.kt:@Composable private fun BrowseContent</ID>
+    <ID>MutableStateAutoboxing:CoachSwipeableButton.kt:mutableStateOf(0f)</ID>
+    <ID>MutableStateAutoboxing:ComponentGalleryScreen.kt:mutableStateOf(0)</ID>
+    <ID>MutableStateAutoboxing:ComponentGalleryScreen.kt:mutableStateOf(0.5f)</ID>
+    <ID>ParameterNaming:CoachRadioGroup.kt:onOptionSelected: (T) -&gt; Unit</ID>
+    <ID>ParameterNaming:CoachRatingStars.kt:onRatingChanged: ((Int) -&gt; Unit)? = null</ID>
+    <ID>ParameterNaming:CoachTabGroup.kt:onTabSelected: (Int) -&gt; Unit</ID>
+    <ID>ParameterNaming:EditCoachProfileScreen.kt:onPicked: (List&lt;ByteArray&gt;) -&gt; Unit</ID>
+    <ID>ParameterNaming:QueriesScreen.kt:onCommentChanged: (String) -&gt; Unit</ID>
+    <ID>ParameterNaming:QueriesScreen.kt:onRatingChanged: (Int) -&gt; Unit</ID>
+    <ID>ParameterNaming:QueriesScreen.kt:onRatingChanged: (Int) -&gt; Unit = {}</ID>
+    <ID>ReturnCount:EditCoachProfileViewModel.kt:EditCoachProfileViewModel$private fun addPackage</ID>
+    <ID>SwallowedException:SendInterestViewModel.kt:SendInterestViewModel$e: Exception</ID>
+    <ID>SwallowedException:VerifyOtpViewModel.kt:VerifyOtpViewModel$e: Exception</ID>
+    <ID>ThrowsCount:ClerkFactory.android.kt:ClerkPhoneAuthClient$override suspend fun verifyOtp: String</ID>
+    <ID>TooGenericExceptionCaught:CoachDetailViewModel.kt:CoachDetailViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:CoachHomeViewModel.kt:CoachHomeViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:CoachListViewModel.kt:CoachListViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:CoacheeHomeViewModel.kt:CoacheeHomeViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:CoacheeProfileViewModel.kt:CoacheeProfileViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:EditCoachProfileViewModel.kt:EditCoachProfileViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:QueriesViewModel.kt:QueriesViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SelfieCaptureViewModel.kt:SelfieCaptureViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SendInterestViewModel.kt:SendInterestViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:VerifyOtpViewModel.kt:VerifyOtpViewModel$e: Exception</ID>
+    <ID>UnusedParameter:CoachOverlays.kt:modifier: Modifier = Modifier</ID>
+    <ID>UnusedParameter:CoacheeHomeScreen.kt:badge: @Composable (() -&gt; Unit)?</ID>
+  </CurrentIssues>
+</SmellBaseline>

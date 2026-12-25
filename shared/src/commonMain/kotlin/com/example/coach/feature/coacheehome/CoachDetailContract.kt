@@ -28,8 +28,10 @@ interface CoachDetailContract {
         data class OnHeroPageChanged(val page: Int) : Intent
         data object OnShareClicked : Intent
         data object OnShareSheetDismissed : Intent
+
         /** Clipboard is set by the Screen; VM shows "Link copied" snackbar. */
         data object OnCopyLinkClicked : Intent
+
         /** Platform share is triggered by the Screen; VM closes sheet. */
         data object OnShareExternalClicked : Intent
         data object OnBackClicked : Intent

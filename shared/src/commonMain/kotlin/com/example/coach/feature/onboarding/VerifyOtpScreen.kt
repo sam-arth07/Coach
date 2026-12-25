@@ -142,7 +142,7 @@ private fun CoachOtpInput(
             ) {
                 repeat(6) { index ->
                     val char = otp.getOrNull(index)?.toString() ?: ""
-                    
+
                     Box(
                         modifier = Modifier
                             .size(width = 48.dp, height = 56.dp)

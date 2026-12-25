@@ -21,7 +21,6 @@ class AndroidPlatform : Platform {
 
 actual fun getPlatform(): Platform = AndroidPlatform()
 
-
 @Composable
 actual fun SystemAppearance(isDark: Boolean) {
     val view = LocalView.current

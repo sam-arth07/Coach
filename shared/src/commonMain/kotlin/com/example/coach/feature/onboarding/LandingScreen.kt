@@ -1,13 +1,13 @@
 package com.example.coach.feature.onboarding
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.example.coach.designsystem.components.*
 import com.example.coach.designsystem.theme.CoachTheme
-import androidx.compose.ui.unit.dp
-import androidx.compose.material3.Text
 
 /**
  * Pixel-perfect implementation of the Landing Screen.

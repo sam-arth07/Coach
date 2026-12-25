@@ -1,0 +1,17 @@
+name: Set up Gradle
+description: Installs the JDK and Gradle with caching. Also rejects a tampered Gradle wrapper.
+
+runs:
+  using: composite
+  steps:
+    - name: Use CI memory settings
+      shell: bash
+      run: mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+
+    # Same vendor and version as gradle/gradle-daemon-jvm.properties.
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: corretto
+        java-version: 21
+
+    - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
