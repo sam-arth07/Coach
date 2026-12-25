@@ -7,7 +7,9 @@ import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.session.AccountDataException
 import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.UserRole
 import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -54,9 +56,32 @@ class CoachProfileViewModel(
                     _effect.emit(CoachProfileContract.Effect.NavigateBack)
                 }
             }
+            CoachProfileContract.Intent.OnSwitchToLearningClicked -> switchToLearning()
             CoachProfileContract.Intent.OnSignOutClicked -> _state.update { it.copy(isSignOutDialogOpen = true) }
             CoachProfileContract.Intent.OnSignOutDismissed -> _state.update { it.copy(isSignOutDialogOpen = false) }
             CoachProfileContract.Intent.OnSignOutConfirmed -> signOut()
+        }
+    }
+
+    private fun switchToLearning() {
+        if (_state.value.isSwitchingRole) return
+        viewModelScope.launch {
+            _state.update { it.copy(isSwitchingRole = true) }
+            try {
+                session.selectRole(UserRole.COACHEE)
+                _effect.emit(CoachProfileContract.Effect.RoleSwitched(session.state.value))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("SwallowedException") e: Exception) {
+                _effect.emit(
+                    CoachProfileContract.Effect.ShowSnackbar(
+                        "Couldn't switch. Check your connection and try again",
+                        CoachSnackbarType.Error
+                    )
+                )
+            } finally {
+                _state.update { it.copy(isSwitchingRole = false) }
+            }
         }
     }
 

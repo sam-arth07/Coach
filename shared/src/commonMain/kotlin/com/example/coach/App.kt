@@ -457,6 +457,9 @@ fun App() {
                                     CoachProfileContract.Effect.NavigateToEdit -> {
                                         navViewModel.navigateTo(Routes.EditCoachProfile(null))
                                     }
+                                    is CoachProfileContract.Effect.RoleSwitched -> {
+                                        navViewModel.resetTo(effect.session.startStack())
+                                    }
                                     CoachProfileContract.Effect.NavigateBack -> {
                                         navViewModel.pop()
                                     }

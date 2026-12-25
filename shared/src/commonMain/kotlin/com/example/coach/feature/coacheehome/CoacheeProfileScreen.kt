@@ -18,12 +18,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Phone
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
-import com.example.coach.designsystem.components.CoachProfileAvatar
+import com.example.coach.designsystem.components.CoachConfirmDialog
+import com.example.coach.designsystem.components.CoachProfilePhotoPicker
 import com.example.coach.designsystem.components.CoachSignOutAction
 import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.theme.CoachTheme
@@ -33,6 +37,12 @@ fun CoacheeProfileScreen(
     state: CoacheeProfileContract.State,
     onIntent: (CoacheeProfileContract.Intent) -> Unit
 ) {
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = state.hasUnsavedChanges,
+        onBackCompleted = { onIntent(CoacheeProfileContract.Intent.OnBackClicked) }
+    )
+
     val signOutAction = @Composable {
         CoachSignOutAction(
             isConfirming = state.isSignOutDialogOpen,
@@ -77,10 +87,11 @@ fun CoacheeProfileScreen(
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                CoachProfileAvatar(
+                CoachProfilePhotoPicker(
                     photoRef = state.photoRef,
                     name = state.nameDraft.ifBlank { "You" },
-                    size = 96.dp
+                    isUploading = state.isUploadingPhoto,
+                    onPick = { onIntent(CoacheeProfileContract.Intent.OnPhotoPicked(it)) }
                 )
 
                 state.phone?.let { phone ->
@@ -145,6 +156,17 @@ fun CoacheeProfileScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = CoachTheme.spacing.small)
+            )
+        }
+
+        if (state.isConfirmingDiscard) {
+            CoachConfirmDialog(
+                title = "Discard changes?",
+                message = "What you changed here hasn't been saved.",
+                confirmText = "Discard",
+                dismissText = "Keep editing",
+                onConfirm = { onIntent(CoacheeProfileContract.Intent.OnDiscardConfirmed) },
+                onDismiss = { onIntent(CoacheeProfileContract.Intent.OnDiscardDismissed) }
             )
         }
     }
