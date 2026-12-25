@@ -1,10 +1,10 @@
 package com.example.coach.core.model
 
-import kotlinx.datetime.DayOfWeek
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.datetime.DayOfWeek
 
 class CoachProfileTest {
 

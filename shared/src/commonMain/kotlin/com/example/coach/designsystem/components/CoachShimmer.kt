@@ -16,7 +16,7 @@ import com.example.coach.designsystem.theme.CoachTheme
  * Step 1: Core Infrastructure
  * A component that wraps content and hides it behind a shimmer block when [isLoading] is true.
  * This ensures the user doesn't see the actual content while the skeleton is active.
- * 
+ *
  * @param isLoading Whether to show the shimmer or the content.
  * @param modifier Modifier for the shimmer box.
  * @param shape Shape of the shimmer block (e.g., CircleShape for avatars).
@@ -49,7 +49,7 @@ fun Modifier.coachShimmer(): Modifier = composed {
     val shimmerColors = listOf(
         CoachTheme.colors.surfaceSecondary,
         CoachTheme.colors.surfaceSecondary.copy(alpha = 0.5f),
-        CoachTheme.colors.surfaceSecondary,
+        CoachTheme.colors.surfaceSecondary
     )
 
     val transition = rememberInfiniteTransition()
@@ -72,5 +72,5 @@ fun Modifier.coachShimmer(): Modifier = composed {
 }
 
 // Helper to avoid material dependency in shimmer
-private fun buildTween(duration: Int, delay: Int, easing: Easing) = 
+private fun buildTween(duration: Int, delay: Int, easing: Easing) =
     tween<Float>(durationMillis = duration, delayMillis = delay, easing = easing)

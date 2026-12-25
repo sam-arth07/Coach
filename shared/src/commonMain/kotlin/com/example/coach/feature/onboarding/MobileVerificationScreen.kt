@@ -121,12 +121,12 @@ fun MobileVerificationScreen(
                     checked = state.isTermsAccepted,
                     onCheckedChange = { onIntent(MobileVerificationContract.Intent.OnTermsAcceptedChange(it)) }
                 )
-                
+
                 Spacer(modifier = Modifier.width(CoachTheme.spacing.small))
 
                 val annotatedString = buildAnnotatedString {
                     append("I agree to the ")
-                    
+
                     pushStringAnnotation(tag = "TERMS", annotation = "terms")
                     withStyle(style = SpanStyle(color = CoachTheme.colors.brandPrimary)) {
                         append("Terms & Privacy Policy")

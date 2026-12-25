@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Pixel-perfect implementation of the "Take a Quick Selfie" Screen with Peekaboo.
- * 
+ *
  * NOTE on "BufferQueue has been abandoned":
  * This error occurs when the SurfaceView is detached while the camera is still streaming.
  * We solve this by keeping the camera alive in the background until the captured result is fully processed.
@@ -69,7 +69,7 @@ fun SelfieCaptureScreen(
                 onIntent(SelfieCaptureContract.Intent.OnImageCaptured(bytes))
                 // Delay switching UI mode to allow native layer to settle
                 scope.launch {
-                    delay(200) 
+                    delay(200)
                     uiMode = UiMode.PREVIEW
                 }
             } else {
@@ -176,7 +176,7 @@ fun SelfieCaptureScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     // ROBUST SOLUTION: Always keep PeekabooCamera in composition but control visibility
-                    // This prevents "BufferQueue abandoned" error by not detaching the SurfaceView 
+                    // This prevents "BufferQueue abandoned" error by not detaching the SurfaceView
                     // until we are absolutely sure we don't need it.
                     PeekabooCamera(
                         state = cameraState,
@@ -245,13 +245,13 @@ fun SelfieCaptureScreen(
                     }
                 }
             }
-            
+
             // Camera Controls (Placement: Below the circular preview)
             if (uiMode == UiMode.CAMERA) {
                 Spacer(modifier = Modifier.height(CoachTheme.spacing.medium))
-                
+
                 IconButton(
-                    onClick = { 
+                    onClick = {
                         cameraState.toggleCamera()
                         currentCameraMode = if (currentCameraMode == CameraMode.Front) CameraMode.Back else CameraMode.Front
                     },
@@ -259,22 +259,31 @@ fun SelfieCaptureScreen(
                     modifier = Modifier
                         .size(48.dp)
                         .background(
-                            if (isLoading) CoachTheme.colors.surfaceSecondary.copy(alpha = 0.5f) 
-                            else CoachTheme.colors.surfaceSecondary, 
+                            if (isLoading) {
+                                CoachTheme.colors.surfaceSecondary.copy(alpha = 0.5f)
+                            } else {
+                                CoachTheme.colors.surfaceSecondary
+                            },
                             CircleShape
                         )
                         .border(
-                            1.dp, 
-                            if (isLoading) CoachTheme.colors.inputBorder.copy(alpha = 0.5f) 
-                            else CoachTheme.colors.inputBorder, 
+                            1.dp,
+                            if (isLoading) {
+                                CoachTheme.colors.inputBorder.copy(alpha = 0.5f)
+                            } else {
+                                CoachTheme.colors.inputBorder
+                            },
                             CircleShape
                         )
                 ) {
                     Icon(
                         painter = rememberVectorPainter(Lucide.SwitchCamera),
                         contentDescription = "Switch Camera",
-                        tint = if (isLoading) CoachTheme.colors.brandPrimary.copy(alpha = 0.5f) 
-                               else CoachTheme.colors.brandPrimary,
+                        tint = if (isLoading) {
+                            CoachTheme.colors.brandPrimary.copy(alpha = 0.5f)
+                        } else {
+                            CoachTheme.colors.brandPrimary
+                        },
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -291,8 +300,8 @@ fun SelfieCaptureScreen(
                 if (uiMode == UiMode.PREVIEW && state.capturedPhotoBytes != null) {
                     CoachButton(
                         text = "Confirm & Continue",
-                        onClick = { 
-                            onIntent(SelfieCaptureContract.Intent.OnConfirmCapturedImage) 
+                        onClick = {
+                            onIntent(SelfieCaptureContract.Intent.OnConfirmCapturedImage)
                         },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !isLoading,
@@ -302,7 +311,7 @@ fun SelfieCaptureScreen(
 
                     CoachButton(
                         text = "Retake Photo",
-                        onClick = { 
+                        onClick = {
                             onIntent(SelfieCaptureContract.Intent.OnRetakeClick)
                             uiMode = UiMode.CAMERA
                         },
@@ -367,8 +376,11 @@ fun SelfieCaptureScreen(
                         text = footerText,
                         style = CoachTheme.typography.bodyMedium.copy(
                             textAlign = TextAlign.Center,
-                            color = if (isLoading) CoachTheme.colors.textSecondary.copy(alpha = 0.5f) 
-                                    else CoachTheme.colors.textSecondary
+                            color = if (isLoading) {
+                                CoachTheme.colors.textSecondary.copy(alpha = 0.5f)
+                            } else {
+                                CoachTheme.colors.textSecondary
+                            }
                         ),
                         onClick = { offset ->
                             if (!isLoading) {

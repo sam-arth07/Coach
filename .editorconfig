@@ -1,0 +1,38 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{kt,kts}]
+indent_size = 4
+max_line_length = 140
+ktlint_code_style = android_studio
+ktlint_function_naming_ignore_when_annotated_with = Composable
+
+# Rules that would rewrap working code across the whole app for taste alone.
+ktlint_standard_annotation = disabled
+ktlint_standard_argument-list-wrapping = disabled
+ktlint_standard_binary-expression-wrapping = disabled
+ktlint_standard_blank-line-between-when-conditions = disabled
+ktlint_standard_class-signature = disabled
+ktlint_standard_function-signature = disabled
+ktlint_standard_no-wildcard-imports = disabled
+
+[**/core/data/Mock*.kt]
+# Sample sentences and image links.
+ktlint_standard_max-line-length = disabled
+
+[**/iosMain/**/MainViewController.kt]
+# Swift calls this by name, and the name follows the Compose for iOS convention.
+ktlint_standard_function-naming = disabled
+
+# Open PR #7 is changing these files, so they were left unformatted to avoid
+# conflicts. Once it merges: delete this section and run ./gradlew ktlintFormat.
+[{shared/build.gradle.kts,shared/src/commonMain/kotlin/com/example/coach/App.kt,shared/src/commonMain/kotlin/com/example/coach/core/data/RemoteCoachProfileRepository.kt,shared/src/commonMain/kotlin/com/example/coach/core/data/RemoteCoacheeProfileRepository.kt,shared/src/commonMain/kotlin/com/example/coach/core/network/HttpClientFactory.kt,shared/src/commonMain/kotlin/com/example/coach/di/AppModule.kt,shared/src/commonMain/kotlin/com/example/coach/feature/coacheehome/CoachDetailViewModel.kt,shared/src/commonMain/kotlin/com/example/coach/feature/coachhome/CoachProfileScreen.kt,shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/SelfieCaptureViewModel.kt,shared/src/commonMain/kotlin/com/example/coach/feature/onboarding/VerifyOtpViewModel.kt,shared/src/commonMain/kotlin/com/example/coach/navigation/NavViewModel.kt,shared/src/commonMain/kotlin/com/example/coach/navigation/Routes.kt}]
+ktlint = disabled

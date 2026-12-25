@@ -10,7 +10,7 @@ import platform.UIKit.UIStatusBarStyleDarkContent
 import platform.UIKit.UIStatusBarStyleLightContent
 import platform.UIKit.setStatusBarStyle
 
-class IOSPlatform: Platform {
+class IOSPlatform : Platform {
     override val name: String = UIDevice.currentDevice.systemName() + " " + UIDevice.currentDevice.systemVersion
 }
 
@@ -32,15 +32,13 @@ actual fun SystemAppearance(isDark: Boolean) {
  * iOS 15+ devices, switch to iterating connectedScenes.
  */
 @Composable
-actual fun rememberShareText(): (String) -> Unit {
-    return remember {
-        { text: String ->
-            val activityVC = UIActivityViewController(
-                activityItems = listOf(text),
-                applicationActivities = null
-            )
-            UIApplication.sharedApplication.keyWindow?.rootViewController
-                ?.presentViewController(activityVC, animated = true, completion = null)
-        }
+actual fun rememberShareText(): (String) -> Unit = remember {
+    { text: String ->
+        val activityVC = UIActivityViewController(
+            activityItems = listOf(text),
+            applicationActivities = null
+        )
+        UIApplication.sharedApplication.keyWindow?.rootViewController
+            ?.presentViewController(activityVC, animated = true, completion = null)
     }
 }

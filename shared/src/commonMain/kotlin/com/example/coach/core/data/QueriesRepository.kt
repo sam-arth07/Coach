@@ -17,6 +17,7 @@ interface QueriesRepository {
      */
     fun threads(asCoach: Boolean): StateFlow<List<QueryThread>>
     suspend fun getMessages(threadId: String): List<QueryMessage>
+
     /**
      * Read-only: unlike [getMessages] (which clears the thread's unread
      * marker as a side effect of "opening" it), this does not mutate state.
@@ -25,6 +26,7 @@ interface QueriesRepository {
      */
     suspend fun hasCoachReplied(threadId: String): Boolean
     suspend fun sendMessage(threadId: String, text: String, senderIsCoach: Boolean): QueryMessage
+
     /**
      * Idempotent per (coachId, coacheeName): if a thread between the pair
      * already exists, [firstMessage] is appended to it and the existing

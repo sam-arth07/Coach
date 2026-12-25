@@ -257,7 +257,9 @@ private fun CompletionCard(
                     item = item,
                     onClick = if (item.section != null && !item.done) {
                         { onIntent(CoachHomeContract.Intent.OnChecklistItemClicked(item.section)) }
-                    } else null
+                    } else {
+                        null
+                    }
                 )
             }
         }

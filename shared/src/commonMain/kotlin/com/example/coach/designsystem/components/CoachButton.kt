@@ -59,7 +59,7 @@ fun CoachButton(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
     val colors = CoachTheme.colors
-    
+
     val content = @Composable {
         Row(
             verticalAlignment = Alignment.CenterVertically

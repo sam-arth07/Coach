@@ -45,16 +45,20 @@ interface CoacheeHomeContract {
         data class OnCoachClicked(val coachId: String) : Intent
         data object OnGalleryClicked : Intent
         data object Refresh : Intent
+
         // Filter / sort
         data object OnFilterChipClicked : Intent
         data object OnFilterSheetDismissed : Intent
         data class OnFiltersApplied(val filters: CoachFilters) : Intent
+
         // Location
         data object OnLocationClicked : Intent
         data class OnLocationSelected(val location: String) : Intent
         data object OnLocationSheetDismissed : Intent
+
         // Promo banner
         data object OnPromoBannerDismissed : Intent
+
         // Quick actions
         data object OnQueriesClicked : Intent
         data object OnBecomeCoachClicked : Intent
