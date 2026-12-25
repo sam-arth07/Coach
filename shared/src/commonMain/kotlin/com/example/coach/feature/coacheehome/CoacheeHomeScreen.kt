@@ -85,7 +85,8 @@ fun CoacheeHomeScreen(
         ) {
             // Header: avatar + greeting + location
             DiscoveryHeader(
-                greetingName = state.greetingName,
+                greeting = state.greeting,
+                userName = state.userName,
                 photoRef = state.photoRef,
                 isGuest = state.isGuest,
                 selectedLocation = state.selectedLocation,
@@ -127,7 +128,8 @@ fun CoacheeHomeScreen(
 
 @Composable
 private fun DiscoveryHeader(
-    greetingName: String,
+    greeting: String,
+    userName: String,
     photoRef: String?,
     isGuest: Boolean,
     selectedLocation: String?,
@@ -142,7 +144,7 @@ private fun DiscoveryHeader(
         // Guests have no profile to open, so the avatar is inert for them.
         CoachProfileAvatar(
             photoRef = photoRef,
-            name = if (isGuest) "G" else greetingName,
+            name = if (isGuest) "G" else userName.ifBlank { "?" },
             size = 40.dp,
             modifier = if (isGuest) Modifier else Modifier.clickable(onClick = onProfileClick)
         )
@@ -151,7 +153,7 @@ private fun DiscoveryHeader(
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Hey, $greetingName!",
+                text = greeting,
                 style = CoachTheme.typography.titleLarge,
                 color = CoachTheme.colors.textPrimary
             )
@@ -259,9 +261,8 @@ private fun BrowseContent(
     }
 
     // Personalised section headline
-    val firstName = state.greetingName.split(" ").first()
     Text(
-        text = "$firstName, what’re you looking to level up on?",
+        text = state.headline,
         style = CoachTheme.typography.headlineMedium,
         color = CoachTheme.colors.textPrimary
     )
@@ -324,6 +325,8 @@ private fun BrowseContent(
             }
         }
     } else if (state.filteredCoaches.isEmpty()) {
+        // With no coaches at all, changing the filters can't help.
+        val noCoachesAtAll = state.allCoaches.isEmpty()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -331,13 +334,13 @@ private fun BrowseContent(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "No coaches match your filters",
+                text = if (noCoachesAtAll) "No coaches yet" else "No coaches match your filters",
                 style = CoachTheme.typography.titleMedium,
                 color = CoachTheme.colors.textPrimary
             )
             Spacer(Modifier.height(CoachTheme.spacing.small))
             Text(
-                text = "Try adjusting your location or filters",
+                text = if (noCoachesAtAll) "Check back soon!" else "Try adjusting your location or filters",
                 style = CoachTheme.typography.bodyMedium,
                 color = CoachTheme.colors.textSecondary
             )
