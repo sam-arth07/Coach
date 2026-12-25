@@ -88,25 +88,40 @@ jobs:
       - uses: ./.github/actions/setup-gradle
       - run: ./gradlew :detekt
 
-  android:
-    name: Android build, test and lint
+  # The builds below don't depend on each other, so each gets its own machine.
+
+  android-tests:
+    name: Android tests
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-gradle
-      - name: Unit tests
-        run: ./gradlew :shared:testAndroidHostTest
-      - name: Build the debug and release apps
-        run: ./gradlew :androidApp:assembleDebug :androidApp:assembleRelease
-      - name: Android lint
-        run: ./gradlew :androidApp:lintDebug
-      - name: App size
-        run: python3 scripts/ci/check_file_sizes.py --apk androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk --max-mb 40
+      - run: ./gradlew :shared:testAndroidHostTest
+      - name: Keep the reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-tests-reports
+          path: '**/build/reports/'
+          retention-days: 7
+
+  android-debug:
+    name: Android debug app and lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-gradle
+      - run: ./gradlew :androidApp:assembleDebug :androidApp:lintDebug
       - name: Keep the debug app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -117,33 +132,83 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android-reports
+          name: android-debug-reports
           path: '**/build/reports/'
           retention-days: 7
 
-  ios:
-    name: iOS build and test
+  android-release:
+    name: Android release app and size
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    # Xcode 26, which the Clerk iOS SDK needs.
-    runs-on: macos-26
-    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-gradle
-      - name: Cache the Kotlin/Native compiler
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - run: ./gradlew :androidApp:assembleRelease
+      - name: App size
+        run: python3 scripts/ci/check_file_sizes.py --apk androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk --max-mb 40
+
+  ios-tests:
+    name: iOS tests
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    # Xcode 26, which the Clerk iOS SDK needs.
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-gradle
+      # Holds the Kotlin/Native compiler and the libraries it has already compiled for iOS.
+      - name: Restore the Kotlin/Native compiler
+        id: konan
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'shared/build.gradle.kts') }}
           restore-keys: konan-${{ runner.os }}-
-      - name: Unit tests
-        run: ./gradlew :shared:iosSimulatorArm64Test
+      - run: ./gradlew :shared:iosSimulatorArm64Test
+      # Only master saves, because pull requests can read its caches but not each other's.
+      - name: Save the Kotlin/Native compiler
+        if: github.ref == 'refs/heads/master' && steps.konan.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'shared/build.gradle.kts') }}
+      - name: Keep the reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-tests-reports
+          path: '**/build/reports/'
+          retention-days: 7
+
+  ios-app:
+    name: iOS app
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    # Xcode 26, which the Clerk iOS SDK needs.
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-gradle
+      # Holds the Kotlin/Native compiler and the libraries it has already compiled for iOS.
+      - name: Restore the Kotlin/Native compiler
+        id: konan
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'shared/build.gradle.kts') }}
+          restore-keys: konan-${{ runner.os }}-
       - name: Build the app for the simulator
         run: |
-          set -o pipefail
           xcodebuild build \
             -project iosApp/iosApp.xcodeproj \
             -scheme iosApp \
@@ -151,20 +216,13 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO
-      - name: Keep the reports
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ios-reports
-          path: '**/build/reports/'
-          retention-days: 7
 
   # The one check to require before merging. Jobs can be added or renamed above
   # without touching the repository's settings.
   ready-to-merge:
     name: Ready to merge
     if: always()
-    needs: [changes, file-sizes, workflow-security, ktlint, detekt, android, ios]
+    needs: [changes, file-sizes, workflow-security, ktlint, detekt, android-tests, android-debug, android-release, ios-tests, ios-app]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
