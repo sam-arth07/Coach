@@ -74,7 +74,7 @@ fun DiscoveryCoachCard(
             ) {
                 CoachPhoto(
                     photoRef = coach.photoUrl,
-                    contentDescription = "Photo of ${coach.name}",
+                    contentDescription = null, // the name is right below
                     modifier = Modifier.fillMaxSize()
                 ) {
                     InitialsAvatar(name = coach.name, size = 52.dp)
