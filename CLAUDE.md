@@ -28,7 +28,7 @@ python3 scripts/ci/check_file_sizes.py  # images, fonts and other files that are
 
 iOS: open `iosApp/` in Xcode and run from there.
 
-`.github/workflows/checks.yml` runs all of these, plus Android lint and an iOS build, on every pull request. Its last job, "Ready to merge", passes only when the others do. Fix new detekt findings rather than adding them to the baseline, which should only shrink.
+`.github/workflows/checks.yml` runs all of these, plus Android lint and an iOS build, on pull requests. It skips the checks a change can't affect, by the rules in `scripts/ci/changed_areas.py`; a new top-level folder runs everything until it has a rule there. Its last job, "Ready to merge", passes only when the others do. Fix new detekt findings rather than adding them to the baseline, which should only shrink.
 
 ## Architecture
 
