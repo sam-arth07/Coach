@@ -140,10 +140,10 @@ private fun BookingSummary(booking: Booking, isCoachView: Boolean, otherName: St
                 color = CoachTheme.colors.textSecondary
             )
             Text(
-                text = if (isCoachView) {
-                    "₹${booking.price}, paid to you directly"
-                } else {
-                    "₹${booking.price}, paid to ${booking.coachName.substringBefore(' ')} directly"
+                text = when {
+                    isCoachView -> "₹${booking.price}, paid to you directly"
+                    booking.accountDeleted -> "₹${booking.price}, paid to the coach directly"
+                    else -> "₹${booking.price}, paid to ${booking.coachName.substringBefore(' ')} directly"
                 },
                 style = CoachTheme.typography.bodyMedium,
                 color = CoachTheme.colors.textSecondary

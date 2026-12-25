@@ -51,7 +51,8 @@ fun DeleteAccountScreen(
             CoachCard(modifier = Modifier.fillMaxWidth()) {
                 Explanation(
                     title = "This can't be undone",
-                    text = "You can sign up again with the same number, but you start from zero."
+                    text = "You can sign up again with the same number, but you start from zero.",
+                    modifier = Modifier.padding(CoachTheme.spacing.medium)
                 )
             }
             Explanation(
@@ -93,8 +94,8 @@ fun DeleteAccountScreen(
 }
 
 @Composable
-private fun Explanation(title: String, text: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall)) {
+private fun Explanation(title: String, text: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall)) {
         Text(text = title, style = CoachTheme.typography.titleMedium, color = CoachTheme.colors.textPrimary)
         Text(text = text, style = CoachTheme.typography.bodyMedium, color = CoachTheme.colors.textSecondary)
     }
