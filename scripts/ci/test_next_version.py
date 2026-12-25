@@ -45,7 +45,7 @@ class DecisionTest(unittest.TestCase):
         self.assertEqual((1, 1, 0), self.decide(["v1.0.0"], files, ["release:minor"]))
 
     def test_other_changes_are_released_only_by_hand(self):
-        files = ["README.md", "iosApp/iosApp/iOSApp.swift"]
+        files = ["README.md", "iosApp/iosApp/iOSApp.swift", ".github/workflows/checks.yml", "scripts/ci/changed_areas.py"]
         self.assertIsNone(self.decide(["v1.0.0"], files))
         self.assertEqual((1, 0, 1), self.decide(["v1.0.0"], files, forced="patch"))
 
