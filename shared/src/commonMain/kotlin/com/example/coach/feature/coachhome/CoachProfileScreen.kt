@@ -37,6 +37,7 @@ import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
+import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachDivider
@@ -267,6 +268,13 @@ fun CoachProfileScreen(
                 }
 
                 Spacer(Modifier.height(CoachTheme.spacing.large))
+                CoachButton(
+                    text = "Find a coach for yourself",
+                    onClick = { onIntent(CoachProfileContract.Intent.OnSwitchToLearningClicked) },
+                    variant = CoachButtonVariant.Outlined,
+                    loading = state.isSwitchingRole,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 // The error screen has its own, and two would open two dialogs.
                 if (state.error == null) signOutAction()
             }

@@ -3,6 +3,7 @@ package com.example.coach.feature.coachhome
 import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.SessionPackage
+import com.example.coach.core.session.SessionState
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.datetime.DayOfWeek
 
@@ -29,7 +30,8 @@ interface CoachProfileContract {
         val isLoading: Boolean = true,
         val error: String? = null,
         val isSignOutDialogOpen: Boolean = false,
-        val isSigningOut: Boolean = false
+        val isSigningOut: Boolean = false,
+        val isSwitchingRole: Boolean = false
     )
 
     sealed interface Intent {
@@ -37,6 +39,7 @@ interface CoachProfileContract {
         data object Retry : Intent
         data object OnEditClicked : Intent
         data object OnBackClicked : Intent
+        data object OnSwitchToLearningClicked : Intent
         data object OnSignOutClicked : Intent
         data object OnSignOutConfirmed : Intent
         data object OnSignOutDismissed : Intent
@@ -45,6 +48,9 @@ interface CoachProfileContract {
     sealed interface Effect {
         data object NavigateToEdit : Effect
         data object NavigateBack : Effect
+
+        /** The same person now uses the app as a learner. */
+        data class RoleSwitched(val session: SessionState) : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info

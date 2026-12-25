@@ -10,6 +10,7 @@ import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.model.SessionPackage
 import com.example.coach.core.session.AccountDataException
 import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -51,6 +52,7 @@ class EditCoachProfileViewModel(
             is EditCoachProfileContract.Intent.OnBioChanged -> {
                 _state.update { it.copy(bio = intent.bio) }
             }
+            is EditCoachProfileContract.Intent.OnProfilePhotoPicked -> uploadProfilePhoto(intent.image)
             is EditCoachProfileContract.Intent.OnPhotosPicked -> {
                 uploadPickedPhotos(intent.images)
             }
@@ -283,6 +285,28 @@ class EditCoachProfileViewModel(
         }
     }
 
+    private fun uploadProfilePhoto(image: ByteArray) {
+        if (_state.value.isUploadingProfilePhoto) return
+        viewModelScope.launch {
+            _state.update { it.copy(isUploadingProfilePhoto = true) }
+            try {
+                val ref = profileImageRepository.upload(image)
+                _state.update { it.copy(photoRef = ref) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _effect.emit(
+                    EditCoachProfileContract.Effect.ShowSnackbar(
+                        e.message ?: "Couldn't upload photo",
+                        CoachSnackbarType.Error
+                    )
+                )
+            } finally {
+                _state.update { it.copy(isUploadingProfilePhoto = false) }
+            }
+        }
+    }
+
     private fun uploadPickedPhotos(images: List<ByteArray>) {
         if (images.isEmpty()) return
         viewModelScope.launch {
@@ -321,6 +345,7 @@ class EditCoachProfileViewModel(
                 it.copy(
                     isLoading = false,
                     name = profile.name,
+                    photoRef = profile.photoRef,
                     bio = profile.bio,
                     galleryRefs = profile.galleryRefs,
                     selectedCategoryIds = profile.categoryIds.toSet(),
@@ -346,7 +371,7 @@ class EditCoachProfileViewModel(
     private fun save() {
         val current = _state.value
         // The form is only filled in once the profile has loaded.
-        if (current.isLoading || current.error != null) return
+        if (current.isLoading || current.error != null || !current.canSave) return
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true) }
             val existing = profileRepository.profile.value
@@ -355,6 +380,8 @@ class EditCoachProfileViewModel(
                     existing.copy(
                         // Blank name falls back to the model default rather than erasing it.
                         name = current.name.trim().ifBlank { existing.name },
+                        photoRef = current.photoRef,
+                        photoDone = existing.photoDone || current.photoRef != null,
                         bio = current.bio.trim(),
                         galleryRefs = current.galleryRefs,
                         categoryIds = current.selectedCategoryIds.toList(),

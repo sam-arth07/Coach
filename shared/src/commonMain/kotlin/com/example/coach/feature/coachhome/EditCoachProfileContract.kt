@@ -18,6 +18,8 @@ interface EditCoachProfileContract {
 
     data class State(
         val name: String = "",
+        val photoRef: String? = null,
+        val isUploadingProfilePhoto: Boolean = false,
         val bio: String = "",
         val galleryRefs: List<String> = emptyList(),
         val isUploadingPhotos: Boolean = false,
@@ -54,12 +56,16 @@ interface EditCoachProfileContract {
         /** Includes a package or certification that was typed but not added, and a running upload. */
         val hasUnsavedChanges: Boolean
             get() = saved != null && saved != copy(saved = null, isSaving = false, isConfirmingDiscard = false)
+
+        /** Saving during an upload would leave the photo out. */
+        val canSave: Boolean get() = !isUploadingPhotos && !isUploadingProfilePhoto && !isSaving
     }
 
     sealed interface Intent {
         data class Load(val section: ProfileSection?) : Intent
         data object Retry : Intent
         data class OnNameChanged(val name: String) : Intent
+        class OnProfilePhotoPicked(val image: ByteArray) : Intent
         data class OnBioChanged(val bio: String) : Intent
 
         /** Picker result from the UI layer — VM uploads and tracks the refs. */

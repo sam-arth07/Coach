@@ -16,6 +16,7 @@ class CountryTest {
         assertEquals("+447911123456", country("GB").toE164("07911 123456"))
         assertEquals("+447911123456", country("GB").toE164("+44 7911 123456"))
         assertEquals("+447911123456", country("GB").toE164("0044 7911 123456"))
+        assertEquals("+447911123456", country("GB").toE164(" (+44) 7911 123456"))
     }
 
     @Test
@@ -29,5 +30,11 @@ class CountryTest {
             assertNull(country("IN").toE164(it), it)
         }
         assertNull(country("GB").toE164("07911"))
+    }
+
+    @Test
+    fun aNumberFromAnotherCountryIsRefused() {
+        assertNull(country("GB").toE164("+91 98765 43210"))
+        assertNull(country("GB").toE164("0091 98765 43210"))
     }
 }

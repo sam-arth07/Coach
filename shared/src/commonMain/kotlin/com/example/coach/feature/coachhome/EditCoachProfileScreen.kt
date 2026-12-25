@@ -55,6 +55,7 @@ import com.example.coach.designsystem.components.CoachConfirmDialog
 import com.example.coach.designsystem.components.CoachDivider
 import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.components.CoachPhoto
+import com.example.coach.designsystem.components.CoachProfilePhotoPicker
 import com.example.coach.designsystem.components.CoachSlider
 import com.example.coach.designsystem.components.CoachSwitch
 import com.example.coach.designsystem.components.CoachTextField
@@ -109,6 +110,14 @@ fun EditCoachProfileScreen(
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
             ) {
+                CoachProfilePhotoPicker(
+                    photoRef = state.photoRef,
+                    name = state.name,
+                    isUploading = state.isUploadingProfilePhoto,
+                    onPick = { onIntent(EditCoachProfileContract.Intent.OnProfilePhotoPicked(it)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
                 SectionTitle("Full name")
                 CoachTextField(
                     value = state.name,
@@ -413,6 +422,7 @@ fun EditCoachProfileScreen(
             CoachButton(
                 text = "Save profile",
                 onClick = { onIntent(EditCoachProfileContract.Intent.OnSaveClicked) },
+                enabled = state.canSave,
                 loading = state.isSaving,
                 modifier = Modifier.fillMaxWidth()
             )

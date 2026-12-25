@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.auth.AuthException
 import com.example.coach.core.data.CoacheeProfileRepository
+import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.session.AccountDataException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -19,6 +21,7 @@ import kotlinx.coroutines.launch
  */
 class CoacheeProfileViewModel(
     private val profileRepository: CoacheeProfileRepository,
+    private val profileImageRepository: ProfileImageRepository,
     private val session: SessionManager
 ) : ViewModel() {
 
@@ -46,14 +49,51 @@ class CoacheeProfileViewModel(
                 _state.update { it.copy(locationDraft = intent.location.take(80)) }
             }
             CoacheeProfileContract.Intent.OnSaveClicked -> save()
-            CoacheeProfileContract.Intent.OnBackClicked -> {
-                viewModelScope.launch {
-                    _effect.emit(CoacheeProfileContract.Effect.NavigateBack)
-                }
+            is CoacheeProfileContract.Intent.OnPhotoPicked -> uploadPhoto(intent.image)
+            CoacheeProfileContract.Intent.OnBackClicked -> leaveOrAsk()
+            CoacheeProfileContract.Intent.OnDiscardConfirmed -> {
+                _state.update { it.copy(isConfirmingDiscard = false) }
+                navigateBack()
             }
+            CoacheeProfileContract.Intent.OnDiscardDismissed -> _state.update { it.copy(isConfirmingDiscard = false) }
             CoacheeProfileContract.Intent.OnSignOutClicked -> _state.update { it.copy(isSignOutDialogOpen = true) }
             CoacheeProfileContract.Intent.OnSignOutDismissed -> _state.update { it.copy(isSignOutDialogOpen = false) }
             CoacheeProfileContract.Intent.OnSignOutConfirmed -> signOut()
+        }
+    }
+
+    private fun leaveOrAsk() {
+        if (_state.value.hasUnsavedChanges) {
+            _state.update { it.copy(isConfirmingDiscard = true) }
+        } else {
+            navigateBack()
+        }
+    }
+
+    private fun navigateBack() {
+        viewModelScope.launch { _effect.emit(CoacheeProfileContract.Effect.NavigateBack) }
+    }
+
+    // Only becomes the profile photo on "Save", like every other field here.
+    private fun uploadPhoto(image: ByteArray) {
+        if (_state.value.isUploadingPhoto) return
+        viewModelScope.launch {
+            _state.update { it.copy(isUploadingPhoto = true) }
+            try {
+                val ref = profileImageRepository.upload(image)
+                _state.update { it.copy(photoRef = ref) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _effect.emit(
+                    CoacheeProfileContract.Effect.ShowSnackbar(
+                        e.message ?: "Couldn't upload photo",
+                        CoachSnackbarType.Error
+                    )
+                )
+            } finally {
+                _state.update { it.copy(isUploadingPhoto = false) }
+            }
         }
     }
 
@@ -92,6 +132,7 @@ class CoacheeProfileViewModel(
                     locationDraft = profile.location
                 )
             }
+            _state.update { it.copy(saved = it.draft) }
         }
     }
 
@@ -101,12 +142,7 @@ class CoacheeProfileViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true) }
             try {
-                profileRepository.update(
-                    profileRepository.profile.value.copy(
-                        name = s.nameDraft.trim(),
-                        location = s.locationDraft.trim()
-                    )
-                )
+                profileRepository.update(s.draft)
                 _state.update { it.copy(isSaving = false) }
                 _effect.emit(
                     CoacheeProfileContract.Effect.ShowSnackbar("Profile saved", CoachSnackbarType.Success)
