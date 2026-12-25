@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A C for Coach and the learner it guides. Also the themed icon, for which Android uses only the shapes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M64.94,40.21A18,18 0,1 0,64.94,67.79"
+        android:strokeWidth="10.35"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FF7A1A"
+        android:pathData="M65.52,54a6.3,6.3 0,1 1,12.6 0a6.3,6.3 0,1 1,-12.6 0z" />
+</vector>
