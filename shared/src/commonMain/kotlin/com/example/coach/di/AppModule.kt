@@ -62,6 +62,13 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 /**
+ * One per process, whatever Koin does when Android recreates the activity.
+ * Kept ViewModels go on polling through the instance they started with, so
+ * `App.kt` has to report to that same one.
+ */
+private val appVisibility = AppVisibility()
+
+/**
  * [NetworkConfig.useRemoteBackend] is the single switch between this backend
  * and the original in-memory Mock*Repository set — see handoff doc §12
  * ("repository-by-repository, no big-bang cutover") and
@@ -74,7 +81,7 @@ val appModule = module {
         if (NetworkConfig.useRemoteBackend) SettingsSessionStore(Settings()) else InMemorySessionStore()
     }
     single { SessionManager(get(), get(), get(), get()) }
-    single { AppVisibility() }
+    single { appVisibility }
 
     // Networking — only touched when useRemoteBackend is on, but always
     // registered so DI graph resolution doesn't depend on the flag's value.
