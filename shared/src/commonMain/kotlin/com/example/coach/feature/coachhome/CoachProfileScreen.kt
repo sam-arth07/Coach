@@ -66,7 +66,7 @@ fun CoachProfileScreen(
     state: CoachProfileContract.State,
     onIntent: (CoachProfileContract.Intent) -> Unit
 ) {
-    val signOutAction = @Composable {
+    val accountActions = @Composable {
         CoachSignOutAction(
             isConfirming = state.isSignOutDialogOpen,
             isSigningOut = state.isSigningOut,
@@ -74,13 +74,20 @@ fun CoachProfileScreen(
             onConfirm = { onIntent(CoachProfileContract.Intent.OnSignOutConfirmed) },
             onDismiss = { onIntent(CoachProfileContract.Intent.OnSignOutDismissed) }
         )
+        CoachButton(
+            text = "Delete account",
+            onClick = { onIntent(CoachProfileContract.Intent.OnDeleteAccountClicked) },
+            enabled = !state.isSigningOut,
+            variant = CoachButtonVariant.Text,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 
     CoachBaseScreen(
         isLoading = state.isLoading,
         error = state.error,
         onRetry = { onIntent(CoachProfileContract.Intent.Retry) },
-        errorActions = { signOutAction() },
+        errorActions = { accountActions() },
         topBar = {
             Row(
                 modifier = Modifier
@@ -276,7 +283,7 @@ fun CoachProfileScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
                 // The error screen has its own, and two would open two dialogs.
-                if (state.error == null) signOutAction()
+                if (state.error == null) accountActions()
             }
 
             CoachButton(

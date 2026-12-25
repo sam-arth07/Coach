@@ -46,10 +46,12 @@ interface CoacheeProfileContract {
         data object OnSignOutClicked : Intent
         data object OnSignOutConfirmed : Intent
         data object OnSignOutDismissed : Intent
+        data object OnDeleteAccountClicked : Intent
     }
 
     sealed interface Effect {
         data object NavigateBack : Effect
+        data object NavigateToDeleteAccount : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info

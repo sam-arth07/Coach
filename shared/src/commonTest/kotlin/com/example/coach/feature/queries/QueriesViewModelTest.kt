@@ -5,8 +5,10 @@ import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.MockReviewRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.ReviewRepository
+import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
+import com.example.coach.core.network.ApiException
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.InMemorySessionStore
@@ -49,6 +51,14 @@ class QueriesViewModelTest {
         var isOffline = false
         var sending = CompletableDeferred<QueryMessage>()
         val requestIds = mutableListOf<String>()
+        val inbox = MutableStateFlow(MockQueriesRepository().inbox(asCoach = false).value)
+        var refreshCount = 0
+
+        override fun inbox(asCoach: Boolean) = inbox
+
+        override fun refreshInbox() {
+            refreshCount++
+        }
 
         fun chat(threadId: String) = chats.getOrPut(threadId) { MutableStateFlow(emptyList()) }
 
@@ -119,6 +129,23 @@ class QueriesViewModelTest {
         queries.chat("t1").value = listOf(message("m1"), message("m2"), message("m3"))
         runCurrent()
         assertEquals(listOf("m1", "m2", "m3"), viewModel.shownIds())
+    }
+
+    @Test
+    fun openChatClosesForWritingOnceTheOtherAccountIsDeleted() = runTest {
+        val viewModel = viewModel()
+        queries.inbox.value = Inbox.Loaded(listOf(thread("t1")))
+        viewModel.handleIntent(QueriesContract.Intent.Load())
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged("hello"))
+        viewModel.handleIntent(QueriesContract.Intent.OnSendClicked)
+        queries.sending.completeExceptionally(ApiException("gone", "ACCOUNT_DELETED", 409))
+        runCurrent()
+        assertEquals(1, queries.refreshCount)
+
+        queries.inbox.value = Inbox.Loaded(listOf(thread("t1").copy(accountDeleted = true)))
+        runCurrent()
+        assertEquals(true, viewModel.state.value.selectedThread?.accountDeleted)
     }
 
     @Test

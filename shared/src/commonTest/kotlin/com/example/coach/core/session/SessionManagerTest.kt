@@ -2,6 +2,7 @@ package com.example.coach.core.session
 
 import com.example.coach.core.auth.AuthException
 import com.example.coach.core.auth.AuthState
+import com.example.coach.core.network.ApiException
 import com.example.coach.navigation.Routes
 import com.example.coach.navigation.startStack
 import kotlin.test.Test
@@ -158,6 +159,52 @@ class SessionManagerTest {
         assertNull(session.activeRole)
         assertNull(store.load())
         assertEquals(listOf(SignOutReason.Requested), signOuts)
+    }
+
+    private fun TestScope.signedInManager(): SessionManager {
+        store.save(SessionRecord("user-1", UserRole.COACH, isOnboarded = true))
+        auth.state.value = signedIn
+        return manager()
+    }
+
+    @Test
+    fun deletingTheAccountEndsTheSessionAndSaysWhy() = runTest {
+        val session = signedInManager()
+
+        session.deleteAccount()
+        runCurrent()
+
+        assertEquals(SessionState.SignedOut, session.state.value)
+        assertEquals(listOf(SignOutReason.AccountDeleted), signOuts)
+        assertNull(store.load())
+    }
+
+    @Test
+    fun failedDeletionKeepsTheSession() = runTest {
+        val session = signedInManager()
+        val expired = ApiException("session is missing or expired", "UNAUTHORIZED", 401)
+
+        for (failure in listOf(Exception("offline"), expired)) {
+            users.deletionFailure = failure
+            assertFailsWith<Exception> { session.deleteAccount() }
+            runCurrent()
+            assertEquals(UserRole.COACH, session.account?.role)
+        }
+
+        auth.state.value = AuthState.SignedOut
+        runCurrent()
+        assertEquals(listOf(SignOutReason.Expired), signOuts)
+    }
+
+    @Test
+    fun deletionWhoseAnswerGotLostIsFinishedByTryingAgain() = runTest {
+        val session = signedInManager()
+
+        users.deletionFailure = ApiException("this account was deleted", "ACCOUNT_DELETED", 401)
+        session.deleteAccount()
+        runCurrent()
+
+        assertEquals(listOf(SignOutReason.AccountDeleted), signOuts)
     }
 
     @Test

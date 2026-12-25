@@ -3,8 +3,6 @@ package com.example.coach
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -24,10 +22,12 @@ import com.example.coach.core.session.AppVisibility
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.SessionState
 import com.example.coach.core.session.SignOutReason
-import com.example.coach.designsystem.components.CoachSnackbar
 import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachSnackbarType
 import com.example.coach.di.appModule
+import com.example.coach.feature.account.DeleteAccountContract
+import com.example.coach.feature.account.DeleteAccountScreen
+import com.example.coach.feature.account.DeleteAccountViewModel
 import com.example.coach.feature.booking.BookSessionContract
 import com.example.coach.feature.booking.BookSessionScreen
 import com.example.coach.feature.booking.BookSessionViewModel
@@ -136,11 +136,14 @@ fun App() {
             LaunchedEffect(session) {
                 session.signOuts.collect { reason ->
                     navViewModel.resetTo(Routes.Landing)
-                    if (reason == SignOutReason.Expired) {
-                        CoachSnackbarManager.show(
+                    when (reason) {
+                        SignOutReason.Requested -> Unit
+                        SignOutReason.Expired -> CoachSnackbarManager.show(
                             "Your session has ended. Please sign in again",
                             CoachSnackbarType.Warning
                         )
+                        SignOutReason.AccountDeleted ->
+                            CoachSnackbarManager.show("Your account was deleted", CoachSnackbarType.Success)
                     }
                 }
             }
@@ -505,6 +508,9 @@ fun App() {
                                     CoachProfileContract.Effect.NavigateToEdit -> {
                                         navViewModel.navigateTo(Routes.EditCoachProfile(null))
                                     }
+                                    CoachProfileContract.Effect.NavigateToDeleteAccount -> {
+                                        navViewModel.navigateTo(Routes.DeleteAccount)
+                                    }
                                     CoachProfileContract.Effect.NavigateBack -> {
                                         navViewModel.pop()
                                     }
@@ -536,6 +542,9 @@ fun App() {
                                     is CoacheeProfileContract.Effect.ShowSnackbar -> {
                                         CoachSnackbarManager.show(effect.message, effect.type)
                                     }
+                                    CoacheeProfileContract.Effect.NavigateToDeleteAccount -> {
+                                        navViewModel.navigateTo(Routes.DeleteAccount)
+                                    }
                                     CoacheeProfileContract.Effect.NavigateBack -> {
                                         navViewModel.pop()
                                     }
@@ -549,6 +558,23 @@ fun App() {
                                 coacheeProfileViewModel.handleIntent(intent)
                             }
                         )
+                    }
+                    entry<Routes.DeleteAccount> {
+                        val deleteAccountViewModel: DeleteAccountViewModel = koinViewModel()
+                        val state by deleteAccountViewModel.state.collectAsState()
+
+                        LaunchedEffect(deleteAccountViewModel) {
+                            deleteAccountViewModel.effect.collect { effect ->
+                                when (effect) {
+                                    DeleteAccountContract.Effect.NavigateBack -> navViewModel.pop()
+                                    is DeleteAccountContract.Effect.ShowSnackbar -> {
+                                        CoachSnackbarManager.show(effect.message, effect.type)
+                                    }
+                                }
+                            }
+                        }
+
+                        DeleteAccountScreen(state = state, onIntent = deleteAccountViewModel::handleIntent)
                     }
                     entry<Routes.EditCoachProfile> { key ->
                         val editProfileViewModel: EditCoachProfileViewModel = koinViewModel()

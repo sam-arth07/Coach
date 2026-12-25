@@ -154,7 +154,7 @@ fun QueriesScreen(
                         color = CoachTheme.colors.textPrimary,
                         modifier = Modifier.weight(1f)
                     )
-                    if (!state.isCoachView) {
+                    if (!state.isCoachView && !thread.accountDeleted) {
                         CoachButton(
                             text = "RATE NOW",
                             onClick = { onIntent(QueriesContract.Intent.OnRateNowClicked) },
@@ -185,51 +185,15 @@ fun QueriesScreen(
 
                 CoachDivider()
 
-                // Input row: text field + circular send button.
-                // imePadding keeps the field above the keyboard when typing.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .imePadding()
-                        .padding(CoachTheme.spacing.small),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CoachTextField(
-                        value = state.draftMessage,
-                        onValueChange = { onIntent(QueriesContract.Intent.OnDraftChanged(it)) },
-                        placeholder = "Type a message",
-                        modifier = Modifier.weight(1f),
-                        singleLine = false
+                if (thread.accountDeleted) {
+                    Text(
+                        text = "This account was deleted, so you can't send messages here.",
+                        style = CoachTheme.typography.bodyMedium,
+                        color = CoachTheme.colors.textSecondary,
+                        modifier = Modifier.padding(CoachTheme.spacing.medium)
                     )
-                    Spacer(Modifier.width(CoachTheme.spacing.small))
-                    val sendEnabled = state.draftMessage.isNotBlank() && !state.isSending
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (sendEnabled) {
-                                    CoachTheme.colors.brandPrimary
-                                } else {
-                                    CoachTheme.colors.surfaceSecondary
-                                }
-                            )
-                            .clickable(enabled = sendEnabled) {
-                                onIntent(QueriesContract.Intent.OnSendClicked)
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Lucide.Send,
-                            contentDescription = "Send message",
-                            tint = if (sendEnabled) {
-                                CoachTheme.colors.textOnPrimary
-                            } else {
-                                CoachTheme.colors.textDisabled
-                            },
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                } else {
+                    MessageInput(state.draftMessage, state.isSending, onIntent)
                 }
 
                 Spacer(Modifier.navigationBarsPadding())
@@ -588,6 +552,56 @@ private fun QueriesRatingStars(
                 text = "($ratingCount)",
                 style = CoachTheme.typography.labelSmall,
                 color = CoachTheme.colors.textSecondary
+            )
+        }
+    }
+}
+
+/** Text field with a circular send button. */
+@Composable
+private fun MessageInput(draft: String, isSending: Boolean, onIntent: (QueriesContract.Intent) -> Unit) {
+    // imePadding keeps the field above the keyboard when typing.
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .imePadding()
+            .padding(CoachTheme.spacing.small),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CoachTextField(
+            value = draft,
+            onValueChange = { onIntent(QueriesContract.Intent.OnDraftChanged(it)) },
+            placeholder = "Type a message",
+            modifier = Modifier.weight(1f),
+            singleLine = false
+        )
+        Spacer(Modifier.width(CoachTheme.spacing.small))
+        val sendEnabled = draft.isNotBlank() && !isSending
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(
+                    if (sendEnabled) {
+                        CoachTheme.colors.brandPrimary
+                    } else {
+                        CoachTheme.colors.surfaceSecondary
+                    }
+                )
+                .clickable(enabled = sendEnabled) {
+                    onIntent(QueriesContract.Intent.OnSendClicked)
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Lucide.Send,
+                contentDescription = "Send message",
+                tint = if (sendEnabled) {
+                    CoachTheme.colors.textOnPrimary
+                } else {
+                    CoachTheme.colors.textDisabled
+                },
+                modifier = Modifier.size(20.dp)
             )
         }
     }

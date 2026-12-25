@@ -35,12 +35,7 @@ class CoacheeProfileViewModel(
 
     fun handleIntent(intent: CoacheeProfileContract.Intent) {
         when (intent) {
-            CoacheeProfileContract.Intent.Load -> {
-                if (!loaded) {
-                    loaded = true
-                    load()
-                }
-            }
+            CoacheeProfileContract.Intent.Load -> loadOnce()
             CoacheeProfileContract.Intent.Retry -> load()
             is CoacheeProfileContract.Intent.OnNameChanged -> {
                 _state.update { it.copy(nameDraft = intent.name.take(50)) }
@@ -59,7 +54,16 @@ class CoacheeProfileViewModel(
             CoacheeProfileContract.Intent.OnSignOutClicked -> _state.update { it.copy(isSignOutDialogOpen = true) }
             CoacheeProfileContract.Intent.OnSignOutDismissed -> _state.update { it.copy(isSignOutDialogOpen = false) }
             CoacheeProfileContract.Intent.OnSignOutConfirmed -> signOut()
+            CoacheeProfileContract.Intent.OnDeleteAccountClicked -> {
+                viewModelScope.launch { _effect.emit(CoacheeProfileContract.Effect.NavigateToDeleteAccount) }
+            }
         }
+    }
+
+    private fun loadOnce() {
+        if (loaded) return
+        loaded = true
+        load()
     }
 
     private fun leaveOrAsk() {

@@ -36,7 +36,9 @@ data class Booking(
     val status: BookingStatus,
     val cancelledByCoach: Boolean? = null,
     /** False once it is over or was cancelled. */
-    val upcoming: Boolean
+    val upcoming: Boolean,
+    /** The other person deleted their account. */
+    val accountDeleted: Boolean = false
 ) {
     val minutes: Int get() = ((endsAtEpochMs - startsAtEpochMs) / 60_000).toInt()
 
