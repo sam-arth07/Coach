@@ -133,10 +133,15 @@ class RemoteQueriesRepositoryTest {
     fun backendThatIgnoresTheCursorDoesNotCauseDuplicates() = runTest {
         backend.supportsAfter = false
         backend.add("one")
-        val shown = openChat(repository())
+        val repository = repository()
+        backgroundScope.launch { repository.threads(asCoach = false).collect {} }
+        runCurrent()
+        val shown = openChat(repository)
         backend.add("two")
-        wait(6_000)
+        wait(9_000)
         assertEquals(listOf("one", "two"), shown)
+        // On start, when the chat opened and when "two" came, but not on every chat poll.
+        assertEquals(3, backend.inboxRequests)
     }
 
     @Test

@@ -82,6 +82,8 @@ import org.koin.dsl.koinConfiguration
 
 @Composable
 fun App() {
+    // Starts Koin once per process. When Android recreates the activity, this
+    // attaches to the running instance, so singletons and kept ViewModels still match.
     KoinApplication(
         configuration = koinConfiguration(declaration = { modules(appModule) }),
         content = {

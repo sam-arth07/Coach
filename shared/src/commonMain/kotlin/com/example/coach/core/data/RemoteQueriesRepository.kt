@@ -97,16 +97,17 @@ class RemoteQueriesRepository(
             while (isVisible) {
                 try {
                     val added = fetchMessages(threadId, after = known?.lastOrNull()?.id)
-                    // The fetch also marked them as read, which the inbox shows.
-                    if (known == null || added.isNotEmpty()) inboxChanges.update { it + 1 }
                     // A backend without "after" sends the whole conversation again.
-                    known = (known.orEmpty() + added).distinctBy { it.id }
+                    val merged = (known.orEmpty() + added).distinctBy { it.id }
+                    // The fetch also marked them as read, which the inbox shows.
+                    if (merged.size != known?.size) inboxChanges.update { it + 1 }
+                    known = merged
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     if (known == null) throw e
                 }
-                known?.let { send(it) }
+                send(known)
                 delay(CHAT_POLL_MS)
             }
         }

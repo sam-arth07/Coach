@@ -151,8 +151,10 @@ class QueriesViewModel(
                 // Another chat may be open by now.
                 if (_state.value.selectedThread?.id == thread.id) {
                     sent = sent + message
-                    // Keep what was typed while this one was on its way.
-                    _state.update { if (it.draftMessage.trim() == draft) it.copy(draftMessage = "") else it }
+                    // Keep what was typed after it while it was on its way.
+                    _state.update {
+                        it.copy(draftMessage = it.draftMessage.trimStart().removePrefix(draft).trimStart())
+                    }
                     showMessages()
                 }
             } catch (e: Exception) {

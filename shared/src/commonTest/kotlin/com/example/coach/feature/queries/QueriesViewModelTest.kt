@@ -85,10 +85,11 @@ class QueriesViewModelTest {
 
         viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged("hello"))
         viewModel.handleIntent(QueriesContract.Intent.OnSendClicked)
+        viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged("hello and more"))
         queries.sending.complete(message("m3"))
         runCurrent()
         assertEquals(listOf("m1", "m3"), viewModel.shownIds())
-        assertEquals("", viewModel.state.value.draftMessage)
+        assertEquals("and more", viewModel.state.value.draftMessage)
 
         queries.chat("t1").value = listOf(message("m1"), message("m2"), message("m3"))
         runCurrent()

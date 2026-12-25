@@ -392,27 +392,27 @@ private fun ChatMessages(
     // older messages back down when a reply comes in.
     LaunchedEffect(messages.size) {
         val lastMessage = messages.lastOrNull() ?: return@LaunchedEffect
-        val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-        val wasAtEnd = lastVisible >= shownCount - 1
+        // The list keeps its place when messages are added, which moves the
+        // previous end up by as many items.
+        val wasAtEnd = listState.firstVisibleItemIndex <= messages.size - shownCount
         val isOwnMessage = lastMessage.senderIsCoach == isCoachView
-        if (shownCount == 0) {
-            listState.scrollToItem(messages.lastIndex)
-        } else if (wasAtEnd || isOwnMessage) {
-            listState.animateScrollToItem(messages.lastIndex)
-        }
+        if (wasAtEnd || isOwnMessage) listState.animateScrollToItem(0)
         shownCount = messages.size
     }
 
+    // Laid out from the bottom, so the newest message (item 0) stays in view
+    // when the keyboard makes the list shorter.
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
+        reverseLayout = true,
         contentPadding = PaddingValues(
             horizontal = CoachTheme.spacing.medium,
             vertical = CoachTheme.spacing.small
         ),
         verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
     ) {
-        items(messages, key = { it.id }) { message ->
+        items(messages.asReversed(), key = { it.id }) { message ->
             MessageBubble(
                 message = message,
                 isOwnMessage = message.senderIsCoach == isCoachView
