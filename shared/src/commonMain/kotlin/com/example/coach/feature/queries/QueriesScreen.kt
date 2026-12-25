@@ -540,6 +540,7 @@ private fun RatingDialog(
             CoachButton(
                 text = "Cancel",
                 onClick = onDismiss,
+                enabled = !isSubmitting,
                 variant = CoachButtonVariant.Text
             )
         }
