@@ -8,7 +8,7 @@
 #
 # Back up the folder it creates and keep it private. Android only installs an update that has
 # the same signature, so without this key everyone has to uninstall the app first.
-# Running it again uploads the same key again; it never replaces it.
+# Running it again uploads the same key again. It never replaces a key with a new one.
 set -euo pipefail
 
 repo="${COACH_REPO:-sam-arth07/Coach}"
@@ -18,7 +18,22 @@ password_file="$folder/password.txt"
 
 gh auth status >/dev/null || { echo "Sign in first with: gh auth login" >&2; exit 1; }
 
+# Only workflows running on master may read the secrets.
+gh api --silent -X PUT "repos/$repo/environments/release" \
+  -F "deployment_branch_policy[protected_branches]=false" \
+  -F "deployment_branch_policy[custom_branch_policies]=true"
+policies="repos/$repo/environments/release/deployment-branch-policies"
+if ! gh api "$policies" --jq '.branch_policies[].name' | grep -qx master; then
+  gh api --silent -X POST "$policies" -f name=master
+fi
+
+stored=$(gh secret list --repo "$repo" --env release)
 if [ ! -f "$keystore" ]; then
+  if grep -q '^RELEASE_KEYSTORE_BASE64' <<< "$stored"; then
+    echo "GitHub already has a signing key, and it isn't in $folder." >&2
+    echo "Copy your backup of the key there. A new key would stop installed apps from updating." >&2
+    exit 1
+  fi
   umask 077
   mkdir -p "$folder"
   work=$(mktemp -d)
@@ -29,15 +44,6 @@ if [ ! -f "$keystore" ]; then
   openssl pkcs12 -export -name coach -inkey "$work/key.pem" -in "$work/cert.pem" \
     -passout "file:$password_file" -out "$work/release.p12"
   mv "$work/release.p12" "$keystore"
-fi
-
-# Only workflows running on master may read the secrets.
-gh api --silent -X PUT "repos/$repo/environments/release" \
-  -F "deployment_branch_policy[protected_branches]=false" \
-  -F "deployment_branch_policy[custom_branch_policies]=true"
-policies="repos/$repo/environments/release/deployment-branch-policies"
-if ! gh api "$policies" --jq '.branch_policies[].name' | grep -qx master; then
-  gh api --silent -X POST "$policies" -f name=master
 fi
 
 base64 < "$keystore" | tr -d '\n' | gh secret set RELEASE_KEYSTORE_BASE64 --repo "$repo" --env release

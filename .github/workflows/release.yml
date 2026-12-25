@@ -108,5 +108,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
+          set -o pipefail
+          # Re-running an old job must not put its older app back in front of a newer one.
+          released=$(git ls-remote --tags --refs "https://github.com/$GITHUB_REPOSITORY" 'v*' |
+            sed -nE 's|.*refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$|\1|p')
+          newest=$(sort -V <<< "$released" | tail -n 1)
+          if [ -n "$newest" ] && [ "$(printf '%s\n' "$newest" "$VERSION" | sort -V | tail -n 1)" = "$newest" ]; then
+            echo "::error::$newest is already released, so $VERSION would be a step back. Start a new run instead."
+            exit 1
+          fi
           gh release create "v$VERSION" coach.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Coach $VERSION" --generate-notes --latest
