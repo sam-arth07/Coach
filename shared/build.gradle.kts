@@ -77,8 +77,8 @@ kotlin {
 
             // Only the icon packs in use: each one is compiled into both apps and slows every
             // build. To use another, add com.composables:icons-<pack>-cmp here.
-            api("com.composables:icons-feather-cmp:2.2.1")
-            api("com.composables:icons-lucide-cmp:2.2.1")
+            implementation("com.composables:icons-feather-cmp:2.2.1")
+            implementation("com.composables:icons-lucide-cmp:2.2.1")
 
             // adds theming APIs
             implementation(libs.composeunstyled.theming)
