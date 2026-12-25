@@ -70,6 +70,8 @@ fun EditCoachProfileScreen(
 ) {
     CoachBaseScreen(
         isLoading = state.isLoading,
+        error = state.error,
+        onRetry = { onIntent(EditCoachProfileContract.Intent.Retry) },
         topBar = {
             Row(
                 modifier = Modifier

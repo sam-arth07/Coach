@@ -6,6 +6,7 @@ import com.example.coach.core.auth.AuthException
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.ProfileImageRepository
+import com.example.coach.core.session.AccountDataException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -46,6 +47,7 @@ class CoachProfileViewModel(
                     load()
                 }
             }
+            CoachProfileContract.Intent.Retry -> load()
             CoachProfileContract.Intent.OnEditClicked -> {
                 viewModelScope.launch {
                     _effect.emit(CoachProfileContract.Effect.NavigateToEdit)
@@ -80,6 +82,13 @@ class CoachProfileViewModel(
 
     private fun load() {
         viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null) }
+            try {
+                profileRepository.ensureLoaded()
+            } catch (e: AccountDataException) {
+                _state.update { it.copy(isLoading = false, error = e.message) }
+                return@launch
+            }
             val categories = runCatching { coachRepository.getCategories() }.getOrDefault(emptyList())
             profileRepository.profile.collect { profile ->
                 _state.update {

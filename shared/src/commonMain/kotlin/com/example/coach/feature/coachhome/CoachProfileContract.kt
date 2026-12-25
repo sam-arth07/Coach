@@ -27,12 +27,14 @@ interface CoachProfileContract {
         val batchTypes: List<BatchType> = emptyList(),
         val completionPercent: Int = 0,
         val isLoading: Boolean = true,
+        val error: String? = null,
         val isSignOutDialogOpen: Boolean = false,
         val isSigningOut: Boolean = false
     )
 
     sealed interface Intent {
         data object Load : Intent
+        data object Retry : Intent
         data object OnEditClicked : Intent
         data object OnBackClicked : Intent
         data object OnSignOutClicked : Intent

@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.StateFlow
  */
 interface CoacheeProfileRepository {
     val profile: StateFlow<CoacheeProfile>
+
+    /** See [CoachProfileRepository.update]: throws rather than save over a profile that was never loaded. */
     suspend fun update(profile: CoacheeProfile)
 
     /** See [CoachProfileRepository.ensureLoaded] — same seam, coachee side. */

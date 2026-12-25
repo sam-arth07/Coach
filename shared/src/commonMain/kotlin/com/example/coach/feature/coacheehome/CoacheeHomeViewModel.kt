@@ -7,6 +7,7 @@ import com.example.coach.core.data.CoacheeProfileRepository
 import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.session.AccountDataException
 import com.example.coach.core.session.UserRole
 import com.example.coach.core.session.SessionManager
 import kotlinx.coroutines.Job
@@ -23,7 +24,7 @@ import kotlinx.coroutines.launch
 class CoacheeHomeViewModel(
     private val coachRepository: CoachRepository,
     session: SessionManager,
-    coacheeProfileRepository: CoacheeProfileRepository,
+    private val profileRepository: CoacheeProfileRepository,
     private val profileImageRepository: ProfileImageRepository
 ) : ViewModel() {
 
@@ -44,7 +45,7 @@ class CoacheeHomeViewModel(
         loadHome()
         // Live identity for the header: real name + onboarding selfie.
         viewModelScope.launch {
-            coacheeProfileRepository.profile.collect { profile ->
+            profileRepository.profile.collect { profile ->
                 _state.update {
                     it.copy(greetingName = profile.name.ifBlank { "there" })
                 }
@@ -134,6 +135,14 @@ class CoacheeHomeViewModel(
     }
 
     private fun loadHome() {
+        // Only the greeting and photo depend on it, so a failure isn't shown here.
+        viewModelScope.launch {
+            try {
+                profileRepository.ensureLoaded()
+            } catch (e: AccountDataException) {
+                // Tried again on the next refresh or when the profile is opened.
+            }
+        }
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             try {

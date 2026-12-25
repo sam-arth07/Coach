@@ -2,6 +2,7 @@ package com.example.coach.feature.onboarding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.auth.AuthException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.SessionState
 import com.example.coach.core.session.UserRole
@@ -27,6 +28,15 @@ class WelcomeViewModel(
     private val _effect = MutableSharedFlow<WelcomeContract.Effect>()
     val effect = _effect.asSharedFlow()
 
+    init {
+        viewModelScope.launch {
+            session.state.collect { sessionState ->
+                val isSignedIn = sessionState is SessionState.Active || sessionState == SessionState.NeedsRole
+                _state.update { it.copy(isSignedIn = isSignedIn) }
+            }
+        }
+    }
+
     fun handleIntent(intent: WelcomeContract.Intent) {
         when (intent) {
             WelcomeContract.Intent.OnCoachClicked ->
@@ -35,7 +45,25 @@ class WelcomeViewModel(
                 selectRole(UserRole.COACHEE, WelcomeContract.Effect.NavigateToCoacheeRegistration)
             WelcomeContract.Intent.OnGuestClicked ->
                 selectRole(UserRole.GUEST, WelcomeContract.Effect.NavigateToGuestHome)
+            WelcomeContract.Intent.OnSignOutClicked -> _state.update { it.copy(isSignOutDialogOpen = true) }
+            WelcomeContract.Intent.OnSignOutDismissed -> _state.update { it.copy(isSignOutDialogOpen = false) }
+            WelcomeContract.Intent.OnSignOutConfirmed -> signOut()
             WelcomeContract.Intent.Refresh -> _state.update { it.copy(isLoading = false, error = null) }
+        }
+    }
+
+    // No navigation effect on success: App follows SessionManager.signOuts.
+    private fun signOut() {
+        if (_state.value.isSigningOut) return
+        viewModelScope.launch {
+            _state.update { it.copy(isSignOutDialogOpen = false, isSigningOut = true) }
+            try {
+                session.signOut()
+            } catch (e: AuthException) {
+                _effect.emit(WelcomeContract.Effect.ShowSnackbar(e.message, CoachSnackbarType.Error))
+            } finally {
+                _state.update { it.copy(isSigningOut = false) }
+            }
         }
     }
 

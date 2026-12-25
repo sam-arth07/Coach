@@ -10,6 +10,10 @@ interface WelcomeContract {
     data class State(
         val isLoading: Boolean = false,
         val error: String? = null,
+        /** Swaps "Continue as Guest" for "Sign out": someone signed in can't browse as a guest. */
+        val isSignedIn: Boolean = false,
+        val isSignOutDialogOpen: Boolean = false,
+        val isSigningOut: Boolean = false,
         val title: String = "Welcome to COACH",
         val subtitle: String = "Chose how you want to get started"
     )
@@ -18,6 +22,9 @@ interface WelcomeContract {
         data object OnCoachClicked : Intent
         data object OnCoacheeClicked : Intent
         data object OnGuestClicked : Intent
+        data object OnSignOutClicked : Intent
+        data object OnSignOutConfirmed : Intent
+        data object OnSignOutDismissed : Intent
         data object Refresh : Intent
     }
 

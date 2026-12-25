@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.auth.AuthException
 import com.example.coach.core.data.CoacheeProfileRepository
 import com.example.coach.core.data.ProfileImageRepository
+import com.example.coach.core.session.AccountDataException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -39,6 +40,7 @@ class CoacheeProfileViewModel(
                     load()
                 }
             }
+            CoacheeProfileContract.Intent.Retry -> load()
             is CoacheeProfileContract.Intent.OnNameChanged -> {
                 _state.update { it.copy(nameDraft = intent.name.take(50)) }
             }
@@ -75,7 +77,13 @@ class CoacheeProfileViewModel(
 
     private fun load() {
         viewModelScope.launch {
-            profileRepository.ensureLoaded()
+            _state.update { it.copy(isLoading = true, error = null) }
+            try {
+                profileRepository.ensureLoaded()
+            } catch (e: AccountDataException) {
+                _state.update { it.copy(isLoading = false, error = e.message) }
+                return@launch
+            }
             val profile = profileRepository.profile.value
             _state.update {
                 it.copy(

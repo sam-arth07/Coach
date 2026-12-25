@@ -33,6 +33,8 @@ import com.example.coach.core.model.ChecklistItem
 import com.example.coach.core.model.CoachProfile
 import com.example.coach.core.model.VerificationStatus
 import com.example.coach.designsystem.components.CoachBaseScreen
+import com.example.coach.designsystem.components.CoachButton
+import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachCircularProgress
@@ -47,7 +49,17 @@ fun CoachHomeScreen(
     onIntent: (CoachHomeContract.Intent) -> Unit
 ) {
     CoachBaseScreen(
-        isLoading = state.isLoading
+        isLoading = state.isLoading,
+        error = state.error,
+        onRetry = { onIntent(CoachHomeContract.Intent.Refresh) },
+        errorActions = {
+            // Keeps sign-out within reach when the profile won't load.
+            CoachButton(
+                text = "My profile",
+                onClick = { onIntent(CoachHomeContract.Intent.OnProfileClicked) },
+                variant = CoachButtonVariant.Text
+            )
+        }
     ) { padding ->
         val profile = state.profile ?: return@CoachBaseScreen
         Column(

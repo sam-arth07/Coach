@@ -97,13 +97,23 @@ fun WelcomeScreen(
                     variant = CoachButtonVariant.Filled
                 )
 
-                CoachButton(
-                    text = "Continue as Guest",
-                    onClick = { onIntent(WelcomeContract.Intent.OnGuestClicked) },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !state.isLoading,
-                    variant = CoachButtonVariant.Outlined
-                )
+                if (state.isSignedIn) {
+                    CoachSignOutAction(
+                        isConfirming = state.isSignOutDialogOpen,
+                        isSigningOut = state.isSigningOut,
+                        onClick = { onIntent(WelcomeContract.Intent.OnSignOutClicked) },
+                        onConfirm = { onIntent(WelcomeContract.Intent.OnSignOutConfirmed) },
+                        onDismiss = { onIntent(WelcomeContract.Intent.OnSignOutDismissed) }
+                    )
+                } else {
+                    CoachButton(
+                        text = "Continue as Guest",
+                        onClick = { onIntent(WelcomeContract.Intent.OnGuestClicked) },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.isLoading,
+                        variant = CoachButtonVariant.Outlined
+                    )
+                }
             }
         }
     }

@@ -33,8 +33,21 @@ fun CoacheeProfileScreen(
     state: CoacheeProfileContract.State,
     onIntent: (CoacheeProfileContract.Intent) -> Unit
 ) {
+    val signOutAction = @Composable {
+        CoachSignOutAction(
+            isConfirming = state.isSignOutDialogOpen,
+            isSigningOut = state.isSigningOut,
+            onClick = { onIntent(CoacheeProfileContract.Intent.OnSignOutClicked) },
+            onConfirm = { onIntent(CoacheeProfileContract.Intent.OnSignOutConfirmed) },
+            onDismiss = { onIntent(CoacheeProfileContract.Intent.OnSignOutDismissed) }
+        )
+    }
+
     CoachBaseScreen(
         isLoading = state.isLoading,
+        error = state.error,
+        onRetry = { onIntent(CoacheeProfileContract.Intent.Retry) },
+        errorActions = { signOutAction() },
         topBar = {
             Row(
                 modifier = Modifier
@@ -120,13 +133,8 @@ fun CoacheeProfileScreen(
                 )
 
                 Spacer(Modifier.height(CoachTheme.spacing.large))
-                CoachSignOutAction(
-                    isConfirming = state.isSignOutDialogOpen,
-                    isSigningOut = state.isSigningOut,
-                    onClick = { onIntent(CoacheeProfileContract.Intent.OnSignOutClicked) },
-                    onConfirm = { onIntent(CoacheeProfileContract.Intent.OnSignOutConfirmed) },
-                    onDismiss = { onIntent(CoacheeProfileContract.Intent.OnSignOutDismissed) }
-                )
+                // The error screen has its own, and two would open two dialogs.
+                if (state.error == null) signOutAction()
             }
 
             CoachButton(

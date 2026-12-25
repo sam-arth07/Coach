@@ -97,17 +97,19 @@ class SelfieCaptureViewModel(
             _state.update { it.copy(isLoading = true) }
 
             try {
+                // Loaded first: the photo is added to the existing profile, and
+                // there is no point uploading it if that can't be saved.
+                val isCoach = session.activeRole == UserRole.COACH
+                if (isCoach) coachProfileRepository.ensureLoaded() else coacheeProfileRepository.ensureLoaded()
+
                 // Upload to the image store and hang the returned ref on the
                 // role-appropriate profile — UI only ever consumes the ref.
                 val ref = profileImageRepository.upload(bytes)
-                val role = session.activeRole ?: UserRole.COACHEE
-                if (role == UserRole.COACH) {
-                    coachProfileRepository.ensureLoaded()
+                if (isCoach) {
                     coachProfileRepository.update(
                         coachProfileRepository.profile.value.copy(photoRef = ref, photoDone = true)
                     )
                 } else {
-                    coacheeProfileRepository.ensureLoaded()
                     coacheeProfileRepository.update(
                         coacheeProfileRepository.profile.value.copy(photoRef = ref)
                     )
