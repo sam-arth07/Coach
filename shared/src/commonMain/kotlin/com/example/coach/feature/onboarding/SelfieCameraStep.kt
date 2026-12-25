@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -49,6 +50,7 @@ import com.example.coach.core.camera.CameraStatus
 import com.example.coach.core.camera.CoachCamera
 import com.example.coach.core.camera.CoachCameraState
 import com.example.coach.core.camera.FaceHint
+import com.example.coach.core.camera.FaceSighting
 import com.example.coach.core.camera.rememberCoachCameraState
 import com.example.coach.core.camera.rememberOpenAppSettings
 import com.example.coach.designsystem.components.CoachButton
@@ -68,60 +70,100 @@ private val RING_GAP = 6.dp
  * phones that can't find faces.
  *
  * @param isPaused Takes no photo by itself, for while something covers the picture.
+ * @param onResume Ends the pause when the person asks for it, in case whatever covered the picture
+ * never said that it is gone.
  */
 @Composable
-internal fun SelfieCamera(
-    onPhoto: (ByteArray) -> Unit,
-    onError: () -> Unit,
-    onGalleryClick: () -> Unit,
+internal fun SelfieCameraStep(
     isPaused: Boolean,
+    onIntent: (SelfieCaptureContract.Intent) -> Unit,
+    onGalleryClick: () -> Unit,
+    onResume: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val camera = rememberCoachCameraState()
     val autoCapture = remember { AutoCapture() }
-    val openedAt = remember { TimeSource.Monotonic.markNow() }
-    val haptics = LocalHapticFeedback.current
     var aim by remember { mutableStateOf<AutoCapture.Aim?>(null) }
+    val startOver = {
+        autoCapture.reset()
+        aim = null
+    }
 
-    Column(
+    OnboardingStepScreen(
+        step = OnboardingStep.Photo,
+        title = "Smile, last step!",
+        subtitle = "Look at the camera, we take the photo for you.",
+        onBack = { onIntent(SelfieCaptureContract.Intent.OnBackClick) },
         modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
+        // Not in the content: these must be in sight on a small phone too.
+        actions = {
+            CameraControls(
+                camera = camera,
+                onGalleryClick = {
+                    startOver()
+                    onGalleryClick()
+                },
+                onSwitchLens = {
+                    startOver()
+                    camera.switchLens()
+                },
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+        }
     ) {
-        SelfieFrame(progress = aim?.progress ?: 0f) {
-            CoachCamera(
-                state = camera,
-                onFaces = { faces ->
-                    if (!camera.isTakingPhoto && !isPaused) {
-                        val newAim = autoCapture.onFaces(faces, openedAt.elapsedNow().inWholeMilliseconds)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
+        ) {
+            SelfiePicture(
+                camera = camera,
+                progress = aim?.progress ?: 0f,
+                onFaces = { faces, atMillis ->
+                    if (!isPaused) {
+                        val newAim = autoCapture.onFaces(faces, atMillis)
                         aim = newAim
                         if (newAim.isComplete) camera.takePhoto()
                     }
                 },
                 onPhoto = { photo ->
-                    autoCapture.reset()
-                    aim = null
-                    if (photo == null) {
-                        onError()
-                    } else {
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onPhoto(photo)
-                    }
-                },
-                modifier = Modifier.fillMaxSize()
+                    startOver()
+                    onIntent(
+                        photo?.let { SelfieCaptureContract.Intent.OnImageCaptured(it) }
+                            ?: SelfieCaptureContract.Intent.OnCaptureError
+                    )
+                }
             )
-            CameraProblem(camera.status)
-        }
-        HintPill(hint = aim?.hint)
-        CameraControls(
-            camera = camera,
-            onGalleryClick = onGalleryClick,
-            onSwitchLens = {
-                autoCapture.reset()
-                aim = null
-                camera.switchLens()
+            if (isPaused) {
+                CoachButton(text = "Tap to go on", onClick = onResume, variant = CoachButtonVariant.Text)
+            } else {
+                HintPill(hint = aim?.hint)
             }
+        }
+    }
+}
+
+@Composable
+private fun SelfiePicture(
+    camera: CoachCameraState,
+    progress: Float,
+    onFaces: (List<FaceSighting>, atMillis: Long) -> Unit,
+    onPhoto: (ByteArray?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val openedAt = remember { TimeSource.Monotonic.markNow() }
+    val haptics = LocalHapticFeedback.current
+    SelfieFrame(progress = progress, modifier = modifier) {
+        CoachCamera(
+            state = camera,
+            onFaces = { if (!camera.isTakingPhoto) onFaces(it, openedAt.elapsedNow().inWholeMilliseconds) },
+            onPhoto = {
+                if (it != null) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                onPhoto(it)
+            },
+            modifier = Modifier.fillMaxSize()
         )
+        CameraProblem(camera.status)
     }
 }
 

@@ -63,6 +63,12 @@ class AutoCaptureTest {
     }
 
     @Test
+    fun timeWithoutAnyPictureDoesNotCount() {
+        show(good, 0, 600)
+        assertEquals(0f, capture.onFaces(listOf(good), 5_000).progress)
+    }
+
+    @Test
     fun movingStartsOverWithoutChangingTheHint() {
         show(good, 0, 1_000)
         val moved = capture.onFaces(listOf(good.copy(centerX = 0.62f)), 1_100)

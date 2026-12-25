@@ -57,7 +57,10 @@ class MobileVerificationViewModel(
                 }
             }
             MobileVerificationContract.Intent.OnBackClick -> {
-                viewModelScope.launch { _effect.emit(MobileVerificationContract.Effect.NavigateBack) }
+                // Leaving now would cancel asking for the code halfway.
+                if (!_state.value.isLoading) {
+                    viewModelScope.launch { _effect.emit(MobileVerificationContract.Effect.NavigateBack) }
+                }
             }
         }
     }

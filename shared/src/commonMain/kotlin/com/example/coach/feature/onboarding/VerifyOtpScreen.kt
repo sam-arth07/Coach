@@ -32,9 +32,6 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import com.example.coach.core.auth.OTP_LENGTH
 import com.example.coach.core.auth.SmsCodeEffect
 import com.example.coach.core.auth.oneTimeCodeImeOptions
@@ -65,12 +62,6 @@ fun VerifyOtpScreen(
     } else {
         SmsCodeEffect(state.codeRequest) { onIntent(VerifyOtpContract.Intent.OnOtpChange(it)) }
     }
-    // Signed in, or about to be, so back has nothing left to undo.
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = state.isLoading || state.isVerified,
-        onBackCompleted = { onIntent(VerifyOtpContract.Intent.OnBackClick) }
-    )
 
     OnboardingStepScreen(
         step = OnboardingStep.Code,

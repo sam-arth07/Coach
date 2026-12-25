@@ -5,12 +5,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -24,7 +28,7 @@ import com.preat.peekaboo.image.picker.toImageBitmap
 
 /**
  * The last step: a photo for the profile. The camera takes it by itself once the face is well
- * placed, see [SelfieCamera]; then the person decides whether to use it.
+ * placed, see [SelfieCameraStep]; then the person decides whether to use it.
  */
 @Composable
 fun SelfieCaptureScreen(
@@ -39,6 +43,22 @@ fun SelfieCaptureScreen(
     )
     val photo = rememberPhoto(state.capturedPhotoBytes)
 
+    // Kept here so the picked photo still arrives when the camera has given way to the review.
+    var isChoosingPhoto by remember { mutableStateOf(false) }
+    val gallery = rememberImagePickerLauncher(
+        selectionMode = SelectionMode.Single,
+        scope = rememberCoroutineScope(),
+        onResult = { photos ->
+            isChoosingPhoto = false
+            photos.firstOrNull()?.let { onIntent(SelfieCaptureContract.Intent.OnImageCaptured(it)) }
+        }
+    )
+    // Android's gallery is a screen of its own, which doesn't always say that it was closed.
+    LifecycleResumeEffect(Unit) {
+        isChoosingPhoto = false
+        onPauseOrDispose { }
+    }
+
     when {
         state.isDone -> OnboardingDoneScreen(
             photo = photo,
@@ -47,7 +67,16 @@ fun SelfieCaptureScreen(
             modifier = modifier
         )
         state.capturedPhotoBytes != null -> SelfieReview(state, photo, onIntent, modifier)
-        else -> SelfieCameraStep(isPaused = state.isConfirmingCancel, onIntent, modifier)
+        else -> SelfieCameraStep(
+            isPaused = state.isConfirmingCancel || isChoosingPhoto,
+            onIntent = onIntent,
+            onGalleryClick = {
+                isChoosingPhoto = true
+                gallery.launch()
+            },
+            onResume = { isChoosingPhoto = false },
+            modifier = modifier
+        )
     }
 
     if (state.isConfirmingCancel) {
@@ -66,36 +95,6 @@ private fun LeaveDialog(onIntent: (SelfieCaptureContract.Intent) -> Unit) {
             dismissText = "Keep going",
             onConfirm = { onIntent(SelfieCaptureContract.Intent.OnCancelConfirmed) },
             onDismiss = { onIntent(SelfieCaptureContract.Intent.OnCancelDismissed) }
-        )
-    }
-}
-
-@Composable
-private fun SelfieCameraStep(
-    isPaused: Boolean,
-    onIntent: (SelfieCaptureContract.Intent) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val gallery = rememberImagePickerLauncher(
-        selectionMode = SelectionMode.Single,
-        scope = rememberCoroutineScope(),
-        onResult = { photos ->
-            photos.firstOrNull()?.let { onIntent(SelfieCaptureContract.Intent.OnImageCaptured(it)) }
-        }
-    )
-    OnboardingStepScreen(
-        step = OnboardingStep.Photo,
-        title = "Smile, last step!",
-        subtitle = "Look at the camera, we take the photo for you.",
-        onBack = { onIntent(SelfieCaptureContract.Intent.OnBackClick) },
-        modifier = modifier
-    ) {
-        SelfieCamera(
-            onPhoto = { onIntent(SelfieCaptureContract.Intent.OnImageCaptured(it)) },
-            onError = { onIntent(SelfieCaptureContract.Intent.OnCaptureError) },
-            onGalleryClick = { gallery.launch() },
-            isPaused = isPaused,
-            modifier = Modifier.fillMaxWidth()
         )
     }
 }

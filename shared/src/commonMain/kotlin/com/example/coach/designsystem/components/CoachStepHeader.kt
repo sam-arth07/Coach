@@ -42,7 +42,7 @@ private const val FILL_DELAY_MILLIS = 200
  * @param step The step this screen is, counted from 1.
  * @param isDone This step is finished too, while its screen is still showing.
  * @param isPreviousStepSeen The screen before already showed its own bar fill up.
- * @param onBack Leaves out the back arrow when null.
+ * @param onBack Leaves out the back arrow when null. [isBackEnabled] greys it out.
  */
 @Composable
 fun CoachStepHeader(
@@ -52,7 +52,8 @@ fun CoachStepHeader(
     modifier: Modifier = Modifier,
     isDone: Boolean = false,
     isPreviousStepSeen: Boolean = false,
-    onBack: (() -> Unit)? = null
+    onBack: (() -> Unit)? = null,
+    isBackEnabled: Boolean = true
 ) {
     val doneCount = if (isDone) step else step - 1
     var shownCount by rememberSaveable {
@@ -72,11 +73,11 @@ fun CoachStepHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (onBack != null) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = onBack, enabled = isBackEnabled) {
                     Icon(
                         imageVector = Lucide.ArrowLeft,
                         contentDescription = "Back",
-                        tint = CoachTheme.colors.textPrimary
+                        tint = if (isBackEnabled) CoachTheme.colors.textPrimary else CoachTheme.colors.textDisabled
                     )
                 }
             }

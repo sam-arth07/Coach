@@ -63,7 +63,9 @@ class AutoCapture {
 
     private fun hold(face: FaceSighting, atMillis: Long): Aim {
         val isMoving = anchor?.let { it.distanceTo(face) > MAX_MOVEMENT } ?: true
-        if (isMoving) {
+        // Nothing is seen while the app is hidden or a dialog is open, and that isn't holding still.
+        val isStale = atMillis - lastGoodAt > GRACE_MILLIS
+        if (isMoving || isStale) {
             anchor = face
             heldSince = atMillis
         }

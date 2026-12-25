@@ -19,6 +19,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachConfetti
 import com.example.coach.designsystem.components.CoachStepHeader
@@ -37,7 +40,8 @@ enum class OnboardingStep(val title: String) {
  * buttons at the bottom.
  *
  * @param isDone Marks the step as finished and celebrates it.
- * @param onBack Leaves out the back arrow when null.
+ * @param onBack Leaves out the back arrow when null. Neither the arrow nor the system's back works
+ * while [isLoading] or once [isDone].
  * @param actions The buttons, which stay in place while [content] scrolls.
  */
 @Composable
@@ -52,6 +56,13 @@ internal fun OnboardingStepScreen(
     actions: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // Leaving halfway would cancel what is running, and a finished step can't be undone.
+    val canGoBack = !isLoading && !isDone
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = !canGoBack,
+        onBackCompleted = {}
+    )
     CoachBaseScreen(
         isLoading = isLoading,
         modifier = modifier,
@@ -63,7 +74,8 @@ internal fun OnboardingStepScreen(
                 isDone = isDone,
                 // The code screen shows its own bar fill up before the photo comes.
                 isPreviousStepSeen = step == OnboardingStep.Photo,
-                onBack = onBack
+                onBack = onBack,
+                isBackEnabled = canGoBack
             )
         }
     ) { padding ->
