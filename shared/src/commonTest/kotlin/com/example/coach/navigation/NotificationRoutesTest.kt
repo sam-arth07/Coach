@@ -7,19 +7,31 @@ import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.InMemorySessionStore
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NotificationRoutesTest {
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
     private val auth = FakeAuthClient(AuthState.SignedIn("user-1", null))
     private val users = FakeUserRepository(listOf(UserRole.COACHEE), setOf(UserRole.COACHEE, UserRole.COACH))
     private val navigation = NavViewModel()
