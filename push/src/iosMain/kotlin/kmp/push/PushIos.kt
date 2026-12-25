@@ -48,7 +48,11 @@ private class IosPushPlatform(private val bridge: PushBridge) : PushPlatform {
 
     override suspend fun register() = awaitCallback(bridge::register)
 
-    override suspend fun unregister() = awaitCallback(bridge::unregister)
+    override suspend fun unregister() {
+        // They can hold private text, and the next person could tap them.
+        UNUserNotificationCenter.currentNotificationCenter().removeAllDeliveredNotifications()
+        awaitCallback(bridge::unregister)
+    }
 
     override fun requestPermission() {
         // The system asks only the first time.

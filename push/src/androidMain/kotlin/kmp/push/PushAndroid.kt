@@ -57,7 +57,7 @@ object PushAndroid {
 
 private const val PERMISSION_REQUEST = 7867
 
-internal class AndroidPushPlatform(application: Application) : PushPlatform, Application.ActivityLifecycleCallbacks {
+internal class AndroidPushPlatform(private val application: Application) : PushPlatform, Application.ActivityLifecycleCallbacks {
     private val settings = application.getSharedPreferences("kmp.push", Context.MODE_PRIVATE)
     private var activity = WeakReference<Activity>(null)
 
@@ -83,6 +83,8 @@ internal class AndroidPushPlatform(application: Application) : PushPlatform, App
 
     override suspend fun unregister() {
         isMuted = true
+        // They can hold private text, and the next person could tap them.
+        application.getSystemService(NotificationManager::class.java).cancelAll()
         FirebaseMessaging.getInstance().unregister().await()
     }
 
@@ -92,8 +94,11 @@ internal class AndroidPushPlatform(application: Application) : PushPlatform, App
         val activity = activity.get() ?: return
         val permission = Manifest.permission.POST_NOTIFICATIONS
         val isAllowed = activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
-        if (!isAllowed && !settings.getBoolean("asked", false)) {
-            settings.edit().putBoolean("asked", true).apply()
+        // Android can restore the settings from a backup, but not the permission,
+        // so what counts is having asked since this installation.
+        val installedAt = activity.packageManager.getPackageInfo(activity.packageName, 0).firstInstallTime
+        if (!isAllowed && settings.getLong("askedInInstall", 0) != installedAt) {
+            settings.edit().putLong("askedInInstall", installedAt).apply()
             activity.requestPermissions(arrayOf(permission), PERMISSION_REQUEST)
         }
     }

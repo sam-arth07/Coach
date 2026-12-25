@@ -186,6 +186,11 @@ class SessionManager(
         }
     }
 
+    /** Like [selectRole] for someone signed in, but never adds a role: without it on the account, nothing changes. */
+    suspend fun switchToExistingRole(role: UserRole) {
+        if (role in userRepository.getRoles()) selectRole(role)
+    }
+
     /** Suspends until a sign-in that has just succeeded is turned into an account, or fails to be. */
     suspend fun awaitSignedIn(): SessionState = state.first {
         it is SessionState.Active || it == SessionState.NeedsRole || it == SessionState.Unavailable

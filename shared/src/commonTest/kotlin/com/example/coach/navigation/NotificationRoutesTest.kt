@@ -77,6 +77,17 @@ class NotificationRoutesTest {
     }
 
     @Test
+    fun tapNeverAddsARoleToTheAccount() = runTest {
+        val session = session()
+        show(Routes.CoacheeHome)
+        navigation.openNotification(message("COACH"), session)
+
+        assertEquals(listOf(UserRole.COACHEE), users.roles)
+        assertEquals(UserRole.COACHEE, session.activeRole)
+        assertEquals(listOf<Routes>(Routes.CoacheeHome), navigation.backStack)
+    }
+
+    @Test
     fun nothingOpensForSomeoneSignedOutOrForUnknownData() = runTest {
         auth.state.value = AuthState.SignedOut
         val session = session()

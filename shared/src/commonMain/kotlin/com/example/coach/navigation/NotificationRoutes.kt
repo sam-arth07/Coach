@@ -41,15 +41,16 @@ suspend fun NavViewModel.openNotification(data: Map<String, String>, session: Se
 
 /**
  * The signed-in account in [role], switching to it if needed: one person can be a
- * coach in one conversation and a learner in another. Null if nobody is signed in
- * or the switch failed.
+ * coach in one conversation and a learner in another. Null if nobody is signed in,
+ * the account doesn't have the role, or the switch failed.
  */
 private suspend fun SessionManager.useAs(role: UserRole): Account? {
     // The tap may have started the app, which first restores the session.
     state.first { it != SessionState.Restoring && it != SessionState.Unavailable }
     if (account != null && account?.role != role) {
         try {
-            selectRole(role)
+            // The data of a tap can't be trusted: other Android apps can make one up.
+            switchToExistingRole(role)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
