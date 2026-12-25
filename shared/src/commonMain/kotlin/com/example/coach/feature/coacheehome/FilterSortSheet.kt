@@ -171,8 +171,11 @@ private fun RailItem(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                if (selected) CoachTheme.colors.surfacePrimary
-                else CoachTheme.colors.surfaceSecondary
+                if (selected) {
+                    CoachTheme.colors.surfacePrimary
+                } else {
+                    CoachTheme.colors.surfaceSecondary
+                }
             )
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically

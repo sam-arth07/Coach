@@ -65,13 +65,13 @@ import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachDivider
 import com.example.coach.designsystem.components.CoachErrorScreen
-import com.example.coach.designsystem.components.InitialsAvatar
 import com.example.coach.designsystem.components.CoachModalBottomSheet
 import com.example.coach.designsystem.components.CoachPagerDots
 import com.example.coach.designsystem.components.CoachRatingStars
 import com.example.coach.designsystem.components.CoachSnackbar
 import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachStickyBottomBar
+import com.example.coach.designsystem.components.InitialsAvatar
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.rememberShareText
 import com.preat.peekaboo.image.picker.toImageBitmap
@@ -100,7 +100,7 @@ private val heroGradients: List<Pair<Color, Color>> = listOf(
     Pair(Color(0xFFF093FB), Color(0xFFF5576C)),
     Pair(Color(0xFF4FACFE), Color(0xFF00F2FE)),
     Pair(Color(0xFF43E97B), Color(0xFF38F9D7)),
-    Pair(Color(0xFFFA709A), Color(0xFFFEE140)),
+    Pair(Color(0xFFFA709A), Color(0xFFFEE140))
 )
 
 // ── Public screen entry-point ─────────────────────────────────────────────────
@@ -182,7 +182,6 @@ private fun CoachDetailContent(
     val sp = CoachTheme.spacing
 
     Box(modifier = Modifier.fillMaxSize()) {
-
         // ── Scrollable body ──────────────────────────────────────────────────
         Column(
             modifier = Modifier

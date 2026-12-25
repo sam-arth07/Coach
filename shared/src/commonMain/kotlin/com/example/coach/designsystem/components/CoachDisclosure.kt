@@ -15,8 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import com.composables.icons.feather.Feather
 import com.composables.icons.feather.ChevronDown
+import com.composables.icons.feather.Feather
 import com.example.coach.designsystem.theme.CoachTheme
 
 /**

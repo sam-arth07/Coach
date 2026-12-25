@@ -27,8 +27,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.composables.icons.feather.Feather
 import com.composables.icons.feather.ArrowRight
+import com.composables.icons.feather.Feather
 import com.example.coach.designsystem.theme.CoachTheme
 import kotlin.math.roundToInt
 
@@ -52,11 +52,11 @@ fun CoachSwipeableButton(
     val buttonHeight = 56.dp
     val thumbSize = 48.dp
     val padding = 4.dp
-    
+
     // Total width minus thumb and padding
     var maxWidthPx by remember { mutableStateOf(0f) }
     var offsetX by remember { mutableStateOf(0f) }
-    
+
     val dragState = rememberDraggableState { delta ->
         if (enabled) {
             offsetX = (offsetX + delta).coerceIn(0f, maxWidthPx)

@@ -11,7 +11,7 @@ import com.pluto.plugins.logger.PlutoLoggerPlugin
 import com.pluto.plugins.network.PlutoNetworkPlugin
 import com.pluto.plugins.preferences.PlutoSharePreferencesPlugin
 
-class CoachApp: Application() {
+class CoachApp : Application() {
     override fun onCreate() {
         super.onCreate()
         BuildInfo.isDebug = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0

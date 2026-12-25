@@ -1,8 +1,8 @@
 package com.example.coach.core.data
 
 import com.example.coach.core.model.InterestRequest
-import kotlinx.coroutines.delay
 import kotlin.time.Clock
+import kotlinx.coroutines.delay
 
 /**
  * Records the lead and immediately opens a query thread with the coach so
