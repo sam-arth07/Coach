@@ -7,6 +7,10 @@ import com.example.coach.core.model.Review
  * real API exists.
  */
 interface ReviewRepository {
+    /** A learner has one review per coach, so this replaces the one from [getMyReview]. */
     suspend fun submitReview(coachId: String, coacheeName: String, rating: Int, comment: String): Review
+
+    /** Null when the signed-in learner has not reviewed this coach. */
+    suspend fun getMyReview(coachId: String): Review?
     suspend fun getReviewsForCoach(coachId: String): List<Review>
 }

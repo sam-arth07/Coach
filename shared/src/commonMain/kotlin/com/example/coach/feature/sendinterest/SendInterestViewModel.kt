@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.InterestRepository
+import com.example.coach.core.data.RequestIds
 import com.example.coach.core.model.Category
 import com.example.coach.core.model.Coach
 import com.example.coach.core.network.ApiException
@@ -35,6 +36,8 @@ class SendInterestViewModel(
 
     private val _effect = MutableSharedFlow<SendInterestContract.Effect>()
     val effect = _effect.asSharedFlow()
+
+    private val requestIds = RequestIds()
 
     /** Guards against re-loading when the route key re-composes but coachId is unchanged. */
     private var loadedCoachId: String? = null
@@ -104,14 +107,17 @@ class SendInterestViewModel(
         if (!s.canSubmit) return
         viewModelScope.launch {
             _state.update { it.copy(isSubmitting = true) }
+            val requestId = requestIds.idFor(Triple(s.coachId, s.selectedService, s.message))
             try {
                 interestRepository.submit(
                     coachId = s.coachId,
                     coachName = s.coachName,
                     serviceName = s.selectedService!!,
                     message = s.message,
-                    consent = s.consentGiven
+                    consent = s.consentGiven,
+                    requestId = requestId
                 )
+                requestIds.confirm(requestId)
                 // Reset before navigating — the ViewModel instance can be reused on the
                 // next visit (Activity-scoped fallback), so a stuck isSubmitting keeps
                 // the button loading and a stale draft leaks into the next submission.

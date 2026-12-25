@@ -27,8 +27,14 @@ class MockReviewRepository : ReviewRepository {
             comment = comment,
             createdAtEpochMs = Clock.System.now().toEpochMilliseconds()
         )
+        reviews.removeAll { it.coachId == coachId && it.coacheeName == coacheeName }
         reviews += review
         return review
+    }
+
+    override suspend fun getMyReview(coachId: String): Review? {
+        delay(200)
+        return reviews.find { it.coachId == coachId && it.coacheeName == MockQueriesRepository.SELF_COACHEE_NAME }
     }
 
     override suspend fun getReviewsForCoach(coachId: String): List<Review> {

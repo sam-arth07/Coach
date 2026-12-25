@@ -3,6 +3,7 @@ package com.example.coach.feature.queries
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.QueriesRepository
+import com.example.coach.core.data.RequestIds
 import com.example.coach.core.data.ReviewRepository
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.QueryMessage
@@ -10,6 +11,7 @@ import com.example.coach.core.model.QueryThread
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
 import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -47,6 +49,10 @@ class QueriesViewModel(
     /** Follows the open chat, and ends when it is closed. */
     private var chatJob: Job? = null
 
+    /** Looks up the earlier review for the open rating dialog. */
+    private var ratingJob: Job? = null
+    private val requestIds = RequestIds()
+
     /** The open chat as the repository last gave it. */
     private var received: List<QueryMessage> = emptyList()
 
@@ -63,13 +69,12 @@ class QueriesViewModel(
             QueriesContract.Intent.OnRetryClicked -> queriesRepository.refreshInbox()
             is QueriesContract.Intent.OnThreadClicked -> openThread(intent.thread)
             QueriesContract.Intent.OnChatDismissed -> closeChat()
-            is QueriesContract.Intent.OnDraftChanged -> _state.update {
-                it.copy(draftMessage = intent.text)
+            is QueriesContract.Intent.OnDraftChanged -> {
+                if (intent.text.isBlank()) requestIds.forget()
+                _state.update { it.copy(draftMessage = intent.text) }
             }
             QueriesContract.Intent.OnSendClicked -> sendMessage()
-            QueriesContract.Intent.OnRateNowClicked -> _state.update {
-                it.copy(isRatingDialogOpen = true)
-            }
+            QueriesContract.Intent.OnRateNowClicked -> openRating()
             is QueriesContract.Intent.OnRatingChanged -> _state.update {
                 it.copy(ratingValue = intent.rating)
             }
@@ -77,9 +82,7 @@ class QueriesViewModel(
                 it.copy(ratingComment = intent.comment)
             }
             QueriesContract.Intent.OnRatingSubmitted -> submitRating()
-            QueriesContract.Intent.OnRatingDialogDismissed -> _state.update {
-                it.copy(isRatingDialogOpen = false, ratingValue = 0, ratingComment = "")
-            }
+            QueriesContract.Intent.OnRatingDialogDismissed -> dismissRating()
             QueriesContract.Intent.OnBackClicked -> viewModelScope.launch {
                 _effect.emit(QueriesContract.Effect.NavigateBack)
             }
@@ -124,6 +127,9 @@ class QueriesViewModel(
 
     private fun closeChat() {
         chatJob?.cancel()
+        ratingJob?.cancel()
+        closeRating()
+        requestIds.forget()
         received = emptyList()
         sent = emptyList()
         _state.update {
@@ -146,15 +152,18 @@ class QueriesViewModel(
         val current = _state.value
         val thread = current.selectedThread ?: return
         val draft = current.draftMessage.trim()
-        if (draft.isBlank()) return
+        if (draft.isBlank() || current.isSending) return
         _state.update { it.copy(isSending = true) }
+        val requestId = requestIds.idFor(thread.id to draft)
         viewModelScope.launch {
             try {
                 val message = queriesRepository.sendMessage(
                     threadId = thread.id,
                     text = draft,
-                    senderIsCoach = current.isCoachView
+                    senderIsCoach = current.isCoachView,
+                    requestId = requestId
                 )
+                requestIds.confirm(requestId)
                 _state.update { it.copy(isSending = false) }
                 // Another chat may be open by now.
                 if (_state.value.selectedThread?.id == thread.id) {
@@ -172,10 +181,54 @@ class QueriesViewModel(
         }
     }
 
+    /** Fills in the earlier review first, because submitting replaces it. */
+    private fun openRating() {
+        val thread = _state.value.selectedThread ?: return
+        _state.update { it.copy(isRatingDialogOpen = true, isRatingLoading = true) }
+        ratingJob = viewModelScope.launch {
+            try {
+                val earlier = reviewRepository.getMyReview(thread.coachId)
+                _state.update {
+                    it.copy(
+                        isRatingLoading = false,
+                        isEditingReview = earlier != null,
+                        ratingValue = earlier?.rating ?: 0,
+                        ratingComment = earlier?.comment.orEmpty()
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                closeRating()
+                showError(e, "Couldn't open your review")
+            }
+        }
+    }
+
+    private fun dismissRating() {
+        // While the review is on its way the dialog stays, and closes when it is in.
+        if (_state.value.isSubmittingRating) return
+        ratingJob?.cancel()
+        closeRating()
+    }
+
+    private fun closeRating() {
+        _state.update {
+            it.copy(
+                isRatingDialogOpen = false,
+                isRatingLoading = false,
+                isEditingReview = false,
+                ratingValue = 0,
+                ratingComment = "",
+                isSubmittingRating = false
+            )
+        }
+    }
+
     private fun submitRating() {
         val current = _state.value
         val thread = current.selectedThread ?: return
-        if (current.ratingValue !in 1..5) return
+        if (current.ratingValue !in 1..5 || current.isRatingLoading) return
         _state.update { it.copy(isSubmittingRating = true) }
         viewModelScope.launch {
             try {
@@ -185,17 +238,10 @@ class QueriesViewModel(
                     rating = current.ratingValue,
                     comment = current.ratingComment
                 )
-                _state.update {
-                    it.copy(
-                        isRatingDialogOpen = false,
-                        ratingValue = 0,
-                        ratingComment = "",
-                        isSubmittingRating = false
-                    )
-                }
+                closeRating()
                 _effect.emit(
                     QueriesContract.Effect.ShowSnackbar(
-                        message = "Thanks for rating!",
+                        message = if (current.isEditingReview) "Review updated" else "Thanks for rating!",
                         type = CoachSnackbarType.Success
                     )
                 )

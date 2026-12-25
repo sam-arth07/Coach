@@ -241,6 +241,8 @@ fun QueriesScreen(
             val coachName = state.selectedThread?.coachName.orEmpty()
             RatingDialog(
                 coachName = coachName,
+                isLoading = state.isRatingLoading,
+                isEditing = state.isEditingReview,
                 ratingValue = state.ratingValue,
                 ratingComment = state.ratingComment,
                 isSubmitting = state.isSubmittingRating,
@@ -482,6 +484,8 @@ private fun ThreadShimmerList() {
 @Composable
 private fun RatingDialog(
     coachName: String,
+    isLoading: Boolean,
+    isEditing: Boolean,
     ratingValue: Int,
     ratingComment: String,
     isSubmitting: Boolean,
@@ -496,12 +500,18 @@ private fun RatingDialog(
         shape = CoachTheme.shapes.large,
         title = {
             Text(
-                text = "Rate $coachName",
+                text = if (isEditing) "Update your review of $coachName" else "Rate $coachName",
                 style = CoachTheme.typography.titleLarge,
                 color = CoachTheme.colors.textPrimary
             )
         },
         text = {
+            if (isLoading) {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CoachCircularProgress()
+                }
+                return@AlertDialog
+            }
             Column(
                 verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
             ) {
@@ -520,9 +530,9 @@ private fun RatingDialog(
         },
         confirmButton = {
             CoachButton(
-                text = "Submit",
+                text = if (isEditing) "Update" else "Submit",
                 onClick = onSubmit,
-                enabled = ratingValue >= 1 && !isSubmitting,
+                enabled = ratingValue >= 1 && !isSubmitting && !isLoading,
                 loading = isSubmitting
             )
         },
