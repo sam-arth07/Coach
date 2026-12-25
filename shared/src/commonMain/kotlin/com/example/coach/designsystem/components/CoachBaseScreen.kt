@@ -34,6 +34,9 @@ object CoachBaseScreen {
                     modifier = Modifier
                         .fillMaxSize()
                         .statusBarsPadding()
+                        // The app draws edge to edge, so nothing else moves
+                        // buttons at the bottom out from under the keyboard.
+                        .imePadding()
                 ) {
                     topBar()
                     Box(modifier = Modifier.fillMaxSize()) {

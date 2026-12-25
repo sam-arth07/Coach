@@ -15,14 +15,41 @@ data class Country(
     val name: String,
     val isoCode: String,
     val dialCode: String,
-    val flagEmoji: String
-)
+    val flagEmoji: String,
+    /** Digits after the dial code, for the countries where it is always the same. */
+    val nationalNumberLength: Int? = null
+) {
+    /**
+     * [input] as an E.164 number, or null if it can't be a number in this
+     * country. People also type the "0" used for calls inside the country, and
+     * contacts and autofill paste the dial code along; neither may be sent twice.
+     */
+    fun toE164(input: String): String? {
+        val typed = input.filter { it in '0'..'9' }
+        val isInternational = input.trimStart().startsWith("+") || typed.startsWith("00")
+        val digits = typed.trimStart('0')
+        val dialDigits = dialCode.drop(1)
+        val hasDialCode = digits.startsWith(dialDigits) &&
+            (isInternational || digits.length - dialDigits.length == nationalNumberLength)
+        val national = if (hasDialCode) digits.drop(dialDigits.length).trimStart('0') else digits
+        val isRightLength = when (nationalNumberLength) {
+            null -> national.length in MIN_NATIONAL_LENGTH..(MAX_E164_DIGITS - dialDigits.length)
+            else -> national.length == nationalNumberLength
+        }
+        return if (isRightLength) "$dialCode$national" else null
+    }
+
+    private companion object {
+        const val MIN_NATIONAL_LENGTH = 6
+        const val MAX_E164_DIGITS = 15
+    }
+}
 
 val SUPPORTED_COUNTRIES = listOf(
-    Country("India", "IN", "+91", "🇮🇳"),
-    Country("United States", "US", "+1", "🇺🇸"),
+    Country("India", "IN", "+91", "🇮🇳", nationalNumberLength = 10),
+    Country("United States", "US", "+1", "🇺🇸", nationalNumberLength = 10),
     Country("United Kingdom", "GB", "+44", "🇬🇧"),
-    Country("Canada", "CA", "+1", "🇨🇦"),
+    Country("Canada", "CA", "+1", "🇨🇦", nationalNumberLength = 10),
     Country("Australia", "AU", "+61", "🇦🇺"),
     Country("United Arab Emirates", "AE", "+971", "🇦🇪"),
     Country("Saudi Arabia", "SA", "+966", "🇸🇦"),

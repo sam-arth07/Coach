@@ -48,13 +48,7 @@ class VerifyOtpViewModel(
                 }
             }
             is VerifyOtpContract.Intent.OnOtpChange -> {
-                val filteredOtp = intent.otp.filter { it.isDigit() }.take(6)
-                _state.update {
-                    it.copy(
-                        otpCode = filteredOtp,
-                        isVerifyEnabled = filteredOtp.length == 6
-                    )
-                }
+                onOtpChange(intent.otp.filter { it in '0'..'9' }.take(OTP_LENGTH))
             }
             VerifyOtpContract.Intent.OnResendClick -> {
                 resendOtp()
@@ -70,6 +64,13 @@ class VerifyOtpViewModel(
                 }
             }
         }
+    }
+
+    private fun onOtpChange(otp: String) {
+        val isNewCode = otp != _state.value.otpCode
+        _state.update { it.copy(otpCode = otp, isVerifyEnabled = otp.length == OTP_LENGTH) }
+        // The last digit submits. After a wrong code, changing a digit does so again.
+        if (isNewCode && otp.length == OTP_LENGTH) verifyOtp()
     }
 
     private fun startResendTimer() {
@@ -128,5 +129,9 @@ class VerifyOtpViewModel(
                 _effect.emit(VerifyOtpContract.Effect.ShowSnackbar(e.message, CoachSnackbarType.Error))
             }
         }
+    }
+
+    private companion object {
+        const val OTP_LENGTH = 6
     }
 }
