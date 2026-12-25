@@ -19,11 +19,13 @@ object NetworkConfig {
      */
     var useRemoteBackend: Boolean = true
 
-    var environment: ApiEnvironment = ApiEnvironment.LOCAL
+    /** PREPROD works on any phone. Use LOCAL to try backend changes running on this computer. */
+    var environment: ApiEnvironment = ApiEnvironment.PREPROD
 
-    // Fill in once coach-api-preprod / coach-api-prod are live on Render
-    // (see coach-backend/render.yaml) — e.g. "https://coach-api-preprod.onrender.com"
-    var preprodBaseUrl: String = ""
+    /** The `coach-backend` service on Render. It deploys that repo's master by itself. */
+    var preprodBaseUrl: String = "https://coach-backend-trin.onrender.com"
+
+    // There is no prod backend yet.
     var prodBaseUrl: String = ""
 
     val baseUrl: String

@@ -29,6 +29,12 @@ fun createMediaHttpClient(): HttpClient = HttpClient {
     }
 }
 
+/**
+ * The hosted backend sleeps when nobody uses it and takes about a minute to
+ * answer the request that wakes it.
+ */
+private const val BACKEND_WAKE_UP_MILLIS = 90_000L
+
 /** Shared client config both platform engines install — see androidMain/iosMain HttpClientFactory actuals. */
 fun HttpClientConfig<*>.configureCoachClient(authTokenProvider: AuthTokenProvider) {
     expectSuccess = false // we handle non-2xx ourselves via ApiCall.kt, not exceptions from the engine
@@ -48,7 +54,9 @@ fun HttpClientConfig<*>.configureCoachClient(authTokenProvider: AuthTokenProvide
     }
 
     install(HttpTimeout) {
-        requestTimeoutMillis = 15_000
+        requestTimeoutMillis = BACKEND_WAKE_UP_MILLIS
+        // Nothing arrives while it wakes, and the engines' own limits are shorter.
+        socketTimeoutMillis = BACKEND_WAKE_UP_MILLIS
         connectTimeoutMillis = 10_000
     }
 
