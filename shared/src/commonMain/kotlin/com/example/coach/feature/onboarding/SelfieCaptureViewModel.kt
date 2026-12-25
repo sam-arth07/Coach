@@ -6,7 +6,7 @@ import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoacheeProfileRepository
 import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.session.UserRole
-import com.example.coach.core.session.UserSessionRepository
+import com.example.coach.core.session.SessionManager
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
  * ViewModel for the Selfie Capture Screen implementing MVI with Peekaboo integration.
  */
 class SelfieCaptureViewModel(
-    private val session: UserSessionRepository,
+    private val session: SessionManager,
     private val profileImageRepository: ProfileImageRepository,
     private val coachProfileRepository: CoachProfileRepository,
     private val coacheeProfileRepository: CoacheeProfileRepository
@@ -100,19 +100,23 @@ class SelfieCaptureViewModel(
                 // Upload to the image store and hang the returned ref on the
                 // role-appropriate profile — UI only ever consumes the ref.
                 val ref = profileImageRepository.upload(bytes)
-                val role = session.activeRole.value ?: UserRole.COACHEE
+                val role = session.activeRole ?: UserRole.COACHEE
                 if (role == UserRole.COACH) {
+                    coachProfileRepository.ensureLoaded()
                     coachProfileRepository.update(
                         coachProfileRepository.profile.value.copy(photoRef = ref, photoDone = true)
                     )
                 } else {
+                    coacheeProfileRepository.ensureLoaded()
                     coacheeProfileRepository.update(
                         coacheeProfileRepository.profile.value.copy(photoRef = ref)
                     )
                 }
 
+                session.completeOnboarding()
+
                 _effect.emit(SelfieCaptureContract.Effect.ShowSnackbar("Selfie verified successfully!", CoachSnackbarType.Success))
-                _effect.emit(SelfieCaptureContract.Effect.CompleteOnboarding(role))
+                _effect.emit(SelfieCaptureContract.Effect.CompleteOnboarding)
 
                 // Keep the screen locked until the navigation effect above has been
                 // consumed (emit suspends until collected); only then release the

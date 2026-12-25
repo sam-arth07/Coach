@@ -43,6 +43,7 @@ import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachDivider
 import com.example.coach.designsystem.components.CoachProfileAvatar
+import com.example.coach.designsystem.components.CoachSignOutAction
 import com.example.coach.designsystem.theme.CoachTheme
 import com.preat.peekaboo.image.picker.toImageBitmap
 import kotlinx.datetime.DayOfWeek
@@ -260,6 +261,13 @@ fun CoachProfileScreen(
                 }
 
                 Spacer(Modifier.height(CoachTheme.spacing.large))
+                CoachSignOutAction(
+                    isConfirming = state.isSignOutDialogOpen,
+                    isSigningOut = state.isSigningOut,
+                    onClick = { onIntent(CoachProfileContract.Intent.OnSignOutClicked) },
+                    onConfirm = { onIntent(CoachProfileContract.Intent.OnSignOutConfirmed) },
+                    onDismiss = { onIntent(CoachProfileContract.Intent.OnSignOutDismissed) }
+                )
             }
 
             CoachButton(

@@ -1,0 +1,102 @@
+package com.example.coach.feature.onboarding
+
+import com.example.coach.core.session.FakeAuthClient
+import com.example.coach.core.session.FakeUserRepository
+import com.example.coach.core.session.InMemorySessionStore
+import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.SessionState
+import com.example.coach.core.session.UserRole
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class VerifyOtpViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val auth = FakeAuthClient()
+    private val users = FakeUserRepository()
+    private val effects = mutableListOf<VerifyOtpContract.Effect>()
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private suspend fun TestScope.viewModel(): VerifyOtpViewModel {
+        val session = SessionManager(auth, users, InMemorySessionStore(), backgroundScope)
+        session.selectRole(UserRole.COACHEE)
+        val viewModel = VerifyOtpViewModel(session, auth)
+        backgroundScope.launch { viewModel.effect.toList(effects) }
+        runCurrent()
+        return viewModel
+    }
+
+    private fun TestScope.waitForResend() {
+        advanceTimeBy(30_001)
+        runCurrent()
+    }
+
+    @Test
+    fun resendAsksForANewCodeAndRestartsTheTimer() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnResendClick)
+        runCurrent()
+        assertEquals(0, auth.resendCount, "not before the timer runs out")
+
+        waitForResend()
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnResendClick)
+        runCurrent()
+
+        assertEquals(1, auth.resendCount)
+        assertFalse(viewModel.state.value.isResendEnabled)
+    }
+
+    @Test
+    fun failedResendSaysSoAndCanBeTriedAgain() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        waitForResend()
+        auth.failWith = "Too many requests"
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnResendClick)
+        runCurrent()
+
+        assertEquals("Too many requests", assertIs<VerifyOtpContract.Effect.ShowSnackbar>(effects.single()).message)
+        assertTrue(viewModel.state.value.isResendEnabled)
+    }
+
+    @Test
+    fun verifyingSavesTheRoleBeforeMovingOn() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnOtpChange("424242"))
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnVerifyClick)
+        runCurrent()
+
+        assertEquals(listOf(UserRole.COACHEE), users.roles)
+        assertEquals<Any>(VerifyOtpContract.Effect.MapsToVerificationSuccess, effects.single())
+    }
+
+    @Test
+    fun rightCodeButNoBackendLeadsToTheRetryScreen() = runTest(dispatcher) {
+        users.isOffline = true
+        val viewModel = viewModel()
+        viewModel.handleIntent(VerifyOtpContract.Intent.OnVerifyClick)
+        runCurrent()
+
+        assertEquals<Any>(VerifyOtpContract.Effect.SessionUnresolved(SessionState.Unavailable), effects.single())
+    }
+}

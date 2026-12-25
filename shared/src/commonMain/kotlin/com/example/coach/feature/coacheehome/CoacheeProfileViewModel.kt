@@ -2,9 +2,10 @@ package com.example.coach.feature.coacheehome
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.auth.AuthException
 import com.example.coach.core.data.CoacheeProfileRepository
 import com.example.coach.core.data.ProfileImageRepository
-import com.example.coach.core.session.UserSessionRepository
+import com.example.coach.core.session.SessionManager
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +20,7 @@ import kotlinx.coroutines.launch
 class CoacheeProfileViewModel(
     private val profileRepository: CoacheeProfileRepository,
     private val profileImageRepository: ProfileImageRepository,
-    private val session: UserSessionRepository
+    private val session: SessionManager
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CoacheeProfileContract.State())
@@ -50,6 +51,25 @@ class CoacheeProfileViewModel(
                     _effect.emit(CoacheeProfileContract.Effect.NavigateBack)
                 }
             }
+            CoacheeProfileContract.Intent.OnSignOutClicked -> _state.update { it.copy(isSignOutDialogOpen = true) }
+            CoacheeProfileContract.Intent.OnSignOutDismissed -> _state.update { it.copy(isSignOutDialogOpen = false) }
+            CoacheeProfileContract.Intent.OnSignOutConfirmed -> signOut()
+        }
+    }
+
+    // No navigation effect on success: App follows SessionManager.signOuts, which
+    // also covers a session that ends on its own.
+    private fun signOut() {
+        if (_state.value.isSigningOut) return
+        viewModelScope.launch {
+            _state.update { it.copy(isSignOutDialogOpen = false, isSigningOut = true) }
+            try {
+                session.signOut()
+            } catch (e: AuthException) {
+                _effect.emit(CoacheeProfileContract.Effect.ShowSnackbar(e.message, CoachSnackbarType.Error))
+            } finally {
+                _state.update { it.copy(isSigningOut = false) }
+            }
         }
     }
 
@@ -60,7 +80,7 @@ class CoacheeProfileViewModel(
             _state.update {
                 it.copy(
                     isLoading = false,
-                    phone = session.phoneNumber.value,
+                    phone = session.account?.phoneNumber,
                     nameDraft = profile.name,
                     locationDraft = profile.location
                 )

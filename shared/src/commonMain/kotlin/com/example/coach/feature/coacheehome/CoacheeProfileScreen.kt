@@ -24,6 +24,7 @@ import com.composables.icons.lucide.Phone
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachProfileAvatar
+import com.example.coach.designsystem.components.CoachSignOutAction
 import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.theme.CoachTheme
 
@@ -116,6 +117,15 @@ fun CoacheeProfileScreen(
                     value = state.locationDraft,
                     onValueChange = { onIntent(CoacheeProfileContract.Intent.OnLocationChanged(it)) },
                     placeholder = "Where should we look for coaches?"
+                )
+
+                Spacer(Modifier.height(CoachTheme.spacing.large))
+                CoachSignOutAction(
+                    isConfirming = state.isSignOutDialogOpen,
+                    isSigningOut = state.isSigningOut,
+                    onClick = { onIntent(CoacheeProfileContract.Intent.OnSignOutClicked) },
+                    onConfirm = { onIntent(CoacheeProfileContract.Intent.OnSignOutConfirmed) },
+                    onDismiss = { onIntent(CoacheeProfileContract.Intent.OnSignOutDismissed) }
                 )
             }
 

@@ -13,7 +13,9 @@ interface CoacheeProfileContract {
         val nameDraft: String = "",
         val locationDraft: String = "",
         val isSaving: Boolean = false,
-        val isLoading: Boolean = true
+        val isLoading: Boolean = true,
+        val isSignOutDialogOpen: Boolean = false,
+        val isSigningOut: Boolean = false
     ) {
         val canSave: Boolean get() = nameDraft.isNotBlank() && !isSaving
     }
@@ -24,6 +26,9 @@ interface CoacheeProfileContract {
         data class OnLocationChanged(val location: String) : Intent
         data object OnSaveClicked : Intent
         data object OnBackClicked : Intent
+        data object OnSignOutClicked : Intent
+        data object OnSignOutConfirmed : Intent
+        data object OnSignOutDismissed : Intent
     }
 
     sealed interface Effect {

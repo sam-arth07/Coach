@@ -9,7 +9,7 @@ import org.koin.core.annotation.KoinViewModel
 @KoinViewModel
 class NavViewModel: ViewModel() {
 
-    var backStack by mutableStateOf<List<Routes>>(listOf(Routes.Landing))
+    var backStack by mutableStateOf<List<Routes>>(listOf(Routes.Splash))
         private set
 
     /**
@@ -26,8 +26,11 @@ class NavViewModel: ViewModel() {
     }
 
     /** Replaces the whole stack — [route] becomes the new root (e.g. Home after onboarding). */
-    fun resetTo(route: Routes) {
-        backStack = listOf(route)
+    fun resetTo(route: Routes) = resetTo(listOf(route))
+
+    /** Same, with more than one screen, for when back should have somewhere to go. */
+    fun resetTo(stack: List<Routes>) {
+        backStack = stack
     }
 
     /**

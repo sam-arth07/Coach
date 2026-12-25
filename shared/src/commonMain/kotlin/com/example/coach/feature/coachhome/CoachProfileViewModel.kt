@@ -2,10 +2,12 @@ package com.example.coach.feature.coachhome
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.auth.AuthException
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.ProfileImageRepository
-import com.example.coach.core.session.UserSessionRepository
+import com.example.coach.core.session.SessionManager
+import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -23,7 +25,7 @@ class CoachProfileViewModel(
     private val profileRepository: CoachProfileRepository,
     private val coachRepository: CoachRepository,
     private val profileImageRepository: ProfileImageRepository,
-    private val session: UserSessionRepository
+    private val session: SessionManager
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CoachProfileContract.State())
@@ -54,6 +56,25 @@ class CoachProfileViewModel(
                     _effect.emit(CoachProfileContract.Effect.NavigateBack)
                 }
             }
+            CoachProfileContract.Intent.OnSignOutClicked -> _state.update { it.copy(isSignOutDialogOpen = true) }
+            CoachProfileContract.Intent.OnSignOutDismissed -> _state.update { it.copy(isSignOutDialogOpen = false) }
+            CoachProfileContract.Intent.OnSignOutConfirmed -> signOut()
+        }
+    }
+
+    // No navigation effect on success: App follows SessionManager.signOuts, which
+    // also covers a session that ends on its own.
+    private fun signOut() {
+        if (_state.value.isSigningOut) return
+        viewModelScope.launch {
+            _state.update { it.copy(isSignOutDialogOpen = false, isSigningOut = true) }
+            try {
+                session.signOut()
+            } catch (e: AuthException) {
+                _effect.emit(CoachProfileContract.Effect.ShowSnackbar(e.message, CoachSnackbarType.Error))
+            } finally {
+                _state.update { it.copy(isSigningOut = false) }
+            }
         }
     }
 
@@ -65,7 +86,7 @@ class CoachProfileViewModel(
                     it.copy(
                         isLoading = false,
                         name = profile.name,
-                        phone = session.phoneNumber.value,
+                        phone = session.account?.phoneNumber,
                         bio = profile.bio,
                         categoryNames = profile.categoryIds.mapNotNull { id ->
                             categories.find { c -> c.id == id }?.name

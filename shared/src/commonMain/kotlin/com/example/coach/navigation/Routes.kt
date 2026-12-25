@@ -5,6 +5,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 sealed interface Routes: NavKey {
+    /** Shown while the saved session is restored; see SessionState.startStack. */
+    @Serializable
+    data object Splash: Routes
     @Serializable
     data object Landing: Routes
     @Serializable

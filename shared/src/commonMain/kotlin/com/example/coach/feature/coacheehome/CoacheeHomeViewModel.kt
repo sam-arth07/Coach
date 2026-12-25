@@ -8,7 +8,7 @@ import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.session.UserRole
-import com.example.coach.core.session.UserSessionRepository
+import com.example.coach.core.session.SessionManager
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,13 +22,13 @@ import kotlinx.coroutines.launch
  */
 class CoacheeHomeViewModel(
     private val coachRepository: CoachRepository,
-    session: UserSessionRepository,
+    session: SessionManager,
     coacheeProfileRepository: CoacheeProfileRepository,
     private val profileImageRepository: ProfileImageRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
-        CoacheeHomeContract.State(isGuest = session.activeRole.value == UserRole.GUEST)
+        CoacheeHomeContract.State(isGuest = session.activeRole == UserRole.GUEST)
     )
     val state = _state.asStateFlow()
 

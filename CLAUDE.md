@@ -51,6 +51,14 @@ Adding a screen requires touching four places:
 3. Register the ViewModel in `di/AppModule.kt` (Koin `viewModelOf`) — every ViewModel must be registered here or `koinViewModel()` will fail at runtime
 4. Add an `entry<Routes.X>` block in `App.kt` wiring state collection and effect handling
 
+### Session
+
+`core/session/SessionManager.kt` is the single owner of who is signed in, in which role, and whether onboarding is done. It restores the session at launch, and `navigation/SessionRoutes.kt` maps its state to the back stack the app opens with. Don't add another place that stores the role or decides the start screen.
+
+- Repositories live as long as the process, so anything they cache for the signed-in person must go through `AccountScoped` (or follow `SessionManager.userIdAs`), or the next person to sign in will see it.
+- Signing out needs no navigation from the screen: `App.kt` follows `SessionManager.signOuts`.
+- ViewModels are scoped to their back stack entry and are recreated when a screen is opened again.
+
 ### Design system
 
 `designsystem/` is a token-based design system, not raw Material3. `CoachTheme` (theme/CoachTheme.kt) provides colors, typography, spacing, and shapes through CompositionLocals — access tokens via `CoachTheme.colors`, `CoachTheme.typography`, etc., rather than `MaterialTheme`. Reusable components are the `Coach*` composables in `designsystem/components/` (CoachButton, CoachTextField, CoachSnackbar, ...); prefer these over ad-hoc Material widgets. Global snackbars go through the `CoachSnackbarManager` singleton.

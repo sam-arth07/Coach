@@ -1,5 +1,6 @@
 package com.example.coach.feature.onboarding
 
+import com.example.coach.core.session.SessionState
 import com.example.coach.designsystem.components.CoachSnackbarType
 
 /**
@@ -27,6 +28,9 @@ interface VerifyOtpContract {
 
     sealed interface Effect {
         data object MapsToVerificationSuccess : Effect
+
+        /** The code was right, but the account behind it couldn't be loaded; the launch screen offers a retry. */
+        data class SessionUnresolved(val session: SessionState) : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info

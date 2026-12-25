@@ -2,8 +2,8 @@ package com.example.coach.feature.onboarding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.coach.core.auth.ClerkAuthException
-import com.example.coach.core.auth.PhoneAuthClient
+import com.example.coach.core.auth.AuthClient
+import com.example.coach.core.auth.AuthException
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
  * ViewModel for the Mobile Verification Screen implementing MVI.
  */
 class MobileVerificationViewModel(
-    private val phoneAuthClient: PhoneAuthClient
+    private val authClient: AuthClient
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(MobileVerificationContract.State())
@@ -90,22 +90,22 @@ class MobileVerificationViewModel(
     }
 
     private fun sendOtp() {
+        if (_state.value.isLoading) return
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             val number = _state.value.mobileNumber
             val e164Number = toE164(number)
             try {
-                phoneAuthClient.sendOtp(e164Number)
+                authClient.sendOtp(e164Number)
                 _state.update { it.copy(isLoading = false) }
                 // Pass the full E.164 number forward — VerifyOtp needs the
-                // correct dial code too (for its own verify call), not just
-                // the bare local digits.
+                // dial code too, not just the bare local digits.
                 _effect.emit(MobileVerificationContract.Effect.MapsToOtp(e164Number))
-            } catch (e: ClerkAuthException) {
+            } catch (e: AuthException) {
                 _state.update { it.copy(isLoading = false) }
                 _effect.emit(
                     MobileVerificationContract.Effect.ShowSnackbar(
-                        e.message ?: "Could not send OTP",
+                        e.message,
                         CoachSnackbarType.Error
                     )
                 )

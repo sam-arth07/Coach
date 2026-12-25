@@ -2,9 +2,11 @@ package com.example.coach.feature.onboarding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.SessionState
 import com.example.coach.core.session.UserRole
-import com.example.coach.core.session.UserSessionRepository
-import kotlinx.coroutines.delay
+import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -16,7 +18,7 @@ import kotlinx.coroutines.launch
  * ViewModel for the Welcome Onboarding Screen implementing MVI.
  */
 class WelcomeViewModel(
-    private val session: UserSessionRepository
+    private val session: SessionManager
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(WelcomeContract.State())
@@ -27,44 +29,42 @@ class WelcomeViewModel(
 
     fun handleIntent(intent: WelcomeContract.Intent) {
         when (intent) {
-            WelcomeContract.Intent.OnCoachClicked -> {
-                viewModelScope.launch {
-                    session.setActiveRole(UserRole.COACH)
-                    setLoading(true)
-                    delay(1000)
-                    setLoading(false)
-                    _effect.emit(WelcomeContract.Effect.NavigateToCoachRegistration)
-                }
-            }
-            WelcomeContract.Intent.OnCoacheeClicked -> {
-                viewModelScope.launch {
-                    session.setActiveRole(UserRole.COACHEE)
-                    setLoading(true)
-                    delay(1000)
-                    setLoading(false)
-                    _effect.emit(WelcomeContract.Effect.NavigateToCoacheeRegistration)
-                }
-            }
-            WelcomeContract.Intent.OnGuestClicked -> {
-                viewModelScope.launch {
-                    session.setActiveRole(UserRole.GUEST)
-                    setLoading(true)
-                    delay(1000)
-                    setLoading(false)
-                    _effect.emit(WelcomeContract.Effect.NavigateToGuestHome)
-                }
-            }
-            WelcomeContract.Intent.Refresh -> {
-                viewModelScope.launch {
-                    setLoading(true)
-                    delay(2000)
-                    setLoading(false)
-                }
-            }
+            WelcomeContract.Intent.OnCoachClicked ->
+                selectRole(UserRole.COACH, WelcomeContract.Effect.NavigateToCoachRegistration)
+            WelcomeContract.Intent.OnCoacheeClicked ->
+                selectRole(UserRole.COACHEE, WelcomeContract.Effect.NavigateToCoacheeRegistration)
+            WelcomeContract.Intent.OnGuestClicked ->
+                selectRole(UserRole.GUEST, WelcomeContract.Effect.NavigateToGuestHome)
+            WelcomeContract.Intent.Refresh -> _state.update { it.copy(isLoading = false, error = null) }
         }
     }
 
-    private fun setLoading(loading: Boolean) {
-        _state.update { it.copy(isLoading = loading, error = null) }
+    private fun selectRole(role: UserRole, whenSignedOut: WelcomeContract.Effect) {
+        if (_state.value.isLoading) return
+        viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, error = null) }
+            try {
+                session.selectRole(role)
+                val sessionState = session.state.value
+                _effect.emit(
+                    if (role != UserRole.GUEST && sessionState is SessionState.Active) {
+                        WelcomeContract.Effect.SessionReady(sessionState)
+                    } else {
+                        whenSignedOut
+                    }
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _effect.emit(
+                    WelcomeContract.Effect.ShowSnackbar(
+                        "Couldn't update your account. Check your connection and try again",
+                        CoachSnackbarType.Error
+                    )
+                )
+            } finally {
+                _state.update { it.copy(isLoading = false) }
+            }
+        }
     }
 }

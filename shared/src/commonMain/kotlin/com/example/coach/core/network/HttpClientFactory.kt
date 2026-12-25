@@ -4,9 +4,6 @@ import com.example.coach.core.auth.AuthTokenProvider
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.auth.Auth
-import io.ktor.client.plugins.auth.providers.BearerTokens
-import io.ktor.client.plugins.auth.providers.bearer
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.logging.LogLevel
@@ -53,20 +50,7 @@ fun HttpClientConfig<*>.configureCoachClient(authTokenProvider: AuthTokenProvide
         connectTimeoutMillis = 10_000
     }
 
-    install(Auth) {
-        bearer {
-            // Clerk's SDK caches + revalidates the JWT itself (10s expiry
-            // buffer) — re-pulling "current" is enough, no separate
-            // refresh-token round trip needed here.
-            loadTokens {
-                authTokenProvider.currentToken()?.let { BearerTokens(it, "") }
-            }
-            refreshTokens {
-                authTokenProvider.currentToken()?.let { BearerTokens(it, "") }
-            }
-            sendWithoutRequest { true } // public endpoints just ignore the header if present
-        }
-    }
+    install(SessionAuth) { tokenProvider = authTokenProvider }
 
     defaultRequest {
         url(NetworkConfig.baseUrl)

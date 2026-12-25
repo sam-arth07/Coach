@@ -1,11 +1,11 @@
 package com.example.coach.di
 
+import com.example.coach.core.auth.AuthClient
 import com.example.coach.core.auth.AuthTokenProvider
-import com.example.coach.core.auth.MockPhoneAuthClient
+import com.example.coach.core.auth.MockAuthClient
 import com.example.coach.core.auth.NoOpAuthTokenProvider
-import com.example.coach.core.auth.PhoneAuthClient
+import com.example.coach.core.auth.createAuthClient
 import com.example.coach.core.auth.createAuthTokenProvider
-import com.example.coach.core.auth.createPhoneAuthClient
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.CoacheeProfileRepository
@@ -34,8 +34,10 @@ import com.example.coach.core.network.NetworkConfig
 import com.example.coach.core.network.createMediaHttpClient
 import com.example.coach.core.network.createPlatformHttpClient
 import com.example.coach.core.network.createRepositoryScope
-import com.example.coach.core.session.InMemoryUserSessionRepository
-import com.example.coach.core.session.UserSessionRepository
+import com.example.coach.core.session.InMemorySessionStore
+import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.SessionStore
+import com.example.coach.core.session.SettingsSessionStore
 import com.example.coach.feature.coacheehome.CoachDetailViewModel
 import com.example.coach.feature.coacheehome.CoachListViewModel
 import com.example.coach.feature.coacheehome.CoacheeHomeViewModel
@@ -48,10 +50,12 @@ import com.example.coach.feature.queries.QueriesViewModel
 import com.example.coach.feature.sendinterest.SendInterestViewModel
 import com.example.coach.feature.onboarding.MobileVerificationViewModel
 import com.example.coach.feature.onboarding.SelfieCaptureViewModel
+import com.example.coach.feature.onboarding.SplashViewModel
 import com.example.coach.feature.onboarding.VerificationSuccessViewModel
 import com.example.coach.feature.onboarding.VerifyOtpViewModel
 import com.example.coach.feature.onboarding.WelcomeViewModel
 import com.example.coach.navigation.NavViewModel
+import com.russhwolf.settings.Settings
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -65,7 +69,10 @@ import org.koin.dsl.module
  */
 val appModule = module {
 
-    single<UserSessionRepository> { InMemoryUserSessionRepository() }
+    single<SessionStore> {
+        if (NetworkConfig.useRemoteBackend) SettingsSessionStore(Settings()) else InMemorySessionStore()
+    }
+    single { SessionManager(get(), get(), get(), get()) }
 
     // Networking — only touched when useRemoteBackend is on, but always
     // registered so DI graph resolution doesn't depend on the flag's value.
@@ -73,8 +80,8 @@ val appModule = module {
     single<AuthTokenProvider> {
         if (NetworkConfig.useRemoteBackend) createAuthTokenProvider() else NoOpAuthTokenProvider()
     }
-    single<PhoneAuthClient> {
-        if (NetworkConfig.useRemoteBackend) createPhoneAuthClient() else MockPhoneAuthClient()
+    single<AuthClient> {
+        if (NetworkConfig.useRemoteBackend) createAuthClient(get()) else MockAuthClient()
     }
     single { createPlatformHttpClient(get()) }
     single(named("media")) { createMediaHttpClient() }
@@ -83,10 +90,10 @@ val appModule = module {
         if (NetworkConfig.useRemoteBackend) RemoteCoachRepository(get()) else MockCoachRepository(get())
     }
     single<CoachProfileRepository> {
-        if (NetworkConfig.useRemoteBackend) RemoteCoachProfileRepository(get(), get()) else MockCoachProfileRepository()
+        if (NetworkConfig.useRemoteBackend) RemoteCoachProfileRepository(get(), get(), get()) else MockCoachProfileRepository()
     }
     single<CoacheeProfileRepository> {
-        if (NetworkConfig.useRemoteBackend) RemoteCoacheeProfileRepository(get(), get()) else MockCoacheeProfileRepository()
+        if (NetworkConfig.useRemoteBackend) RemoteCoacheeProfileRepository(get(), get(), get()) else MockCoacheeProfileRepository()
     }
     single<ProfileImageRepository> {
         if (NetworkConfig.useRemoteBackend) {
@@ -96,7 +103,7 @@ val appModule = module {
         }
     }
     single<QueriesRepository> {
-        if (NetworkConfig.useRemoteBackend) RemoteQueriesRepository(get(), get()) else MockQueriesRepository()
+        if (NetworkConfig.useRemoteBackend) RemoteQueriesRepository(get(), get(), get()) else MockQueriesRepository()
     }
     single<InterestRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteInterestRepository(get()) else MockInterestRepository(get())
@@ -109,6 +116,7 @@ val appModule = module {
     }
 
     viewModelOf(::NavViewModel)
+    viewModelOf(::SplashViewModel)
     viewModelOf(::LandingViewModel)
     viewModelOf(::WelcomeViewModel)
     viewModelOf(::MobileVerificationViewModel)

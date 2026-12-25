@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.ReviewRepository
 import com.example.coach.core.session.UserRole
-import com.example.coach.core.session.UserSessionRepository
+import com.example.coach.core.session.SessionManager
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 class QueriesViewModel(
     private val queriesRepository: QueriesRepository,
     private val reviewRepository: ReviewRepository,
-    private val session: UserSessionRepository
+    private val session: SessionManager
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(QueriesContract.State())
@@ -71,7 +71,7 @@ class QueriesViewModel(
 
     private fun load() {
         loadJob?.cancel()
-        val isCoachView = session.activeRole.value == UserRole.COACH
+        val isCoachView = session.activeRole == UserRole.COACH
         _state.update { it.copy(isCoachView = isCoachView, isLoading = true) }
         loadJob = viewModelScope.launch {
             queriesRepository.threads(isCoachView).collect { threads ->
