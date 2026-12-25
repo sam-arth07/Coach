@@ -68,6 +68,10 @@ Adding a screen requires touching four places:
 
 `designsystem/` is a token-based design system, not raw Material3. `CoachTheme` (theme/CoachTheme.kt) provides colors, typography, spacing, and shapes through CompositionLocals — access tokens via `CoachTheme.colors`, `CoachTheme.typography`, etc., rather than `MaterialTheme`. Reusable components are the `Coach*` composables in `designsystem/components/` (CoachButton, CoachTextField, CoachSnackbar, ...); prefer these over ad-hoc Material widgets. Global snackbars go through the `CoachSnackbarManager` singleton.
 
+### Photos
+
+Show a photo by passing its ref to `CoachPhoto` or `CoachProfileAvatar`. Coil (`core/image/`) downloads, scales and caches it, and the placeholder covers a missing or failed one. ViewModels keep refs in their state, never downloaded bytes.
+
 ### Platform-specific code
 
 `Platform.kt` declares `expect` functions (`getPlatform()`, `SystemAppearance(isDark)`) with `actual` implementations in `androidMain`/`iosMain`. Follow this pattern for any new platform-divergent behavior.

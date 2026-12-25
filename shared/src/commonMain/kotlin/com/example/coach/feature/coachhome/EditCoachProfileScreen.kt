@@ -1,6 +1,5 @@
 package com.example.coach.feature.coachhome
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,13 +25,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -53,13 +50,13 @@ import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachCheckbox
 import com.example.coach.designsystem.components.CoachDivider
 import com.example.coach.designsystem.components.CoachFilterChip
+import com.example.coach.designsystem.components.CoachPhoto
 import com.example.coach.designsystem.components.CoachSlider
 import com.example.coach.designsystem.components.CoachSwitch
 import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.theme.CoachTheme
 import com.preat.peekaboo.image.picker.SelectionMode
 import com.preat.peekaboo.image.picker.rememberImagePickerLauncher
-import com.preat.peekaboo.image.picker.toImageBitmap
 import kotlinx.datetime.DayOfWeek
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -116,11 +113,11 @@ fun EditCoachProfileScreen(
                     color = CoachTheme.colors.textSecondary
                 )
                 Spacer(Modifier.height(CoachTheme.spacing.small))
-                if (state.galleryPhotos.isNotEmpty()) {
+                if (state.galleryRefs.isNotEmpty()) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
-                        itemsIndexed(state.galleryPhotos) { index, photo ->
+                        itemsIndexed(state.galleryRefs) { index, ref ->
                             GalleryThumbnail(
-                                photo = photo,
+                                photoRef = ref,
                                 onRemove = {
                                     onIntent(EditCoachProfileContract.Intent.OnRemovePhotoClicked(index))
                                 }
@@ -524,20 +521,17 @@ private fun SectionDivider() {
 /** 96dp rounded thumbnail with a remove button in the top-right corner. */
 @Composable
 private fun GalleryThumbnail(
-    photo: EditCoachProfileContract.GalleryPhoto,
+    photoRef: String,
     onRemove: () -> Unit
 ) {
-    val bitmap = remember(photo.ref) {
-        runCatching { photo.bytes.toImageBitmap() }.getOrNull()
-    } ?: return
     Box {
-        Image(
-            bitmap = bitmap,
+        CoachPhoto(
+            photoRef = photoRef,
             contentDescription = "Portfolio photo",
             modifier = Modifier
                 .size(96.dp)
-                .clip(CoachTheme.shapes.medium),
-            contentScale = ContentScale.Crop
+                .clip(CoachTheme.shapes.medium)
+                .background(CoachTheme.colors.surfaceSecondary)
         )
         Box(
             modifier = Modifier

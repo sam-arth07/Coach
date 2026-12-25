@@ -12,8 +12,8 @@ import kotlinx.datetime.DayOfWeek
  */
 interface CoachProfileContract {
     data class State(
-        val photoBytes: ByteArray? = null,
-        val galleryPhotos: List<ByteArray> = emptyList(),
+        val photoRef: String? = null,
+        val galleryRefs: List<String> = emptyList(),
         val name: String = "",
         val phone: String? = null,
         val bio: String = "",

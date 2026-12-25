@@ -3,7 +3,6 @@ package com.example.coach.feature.coacheehome
 import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockCoachRepository
 import com.example.coach.core.data.MockCoacheeProfileRepository
-import com.example.coach.core.data.MockProfileImageRepository
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.InMemorySessionStore
@@ -39,8 +38,7 @@ class GuestSignInTest {
         val home = CoacheeHomeViewModel(
             MockCoachRepository(MockCoachProfileRepository()),
             session,
-            MockCoacheeProfileRepository(),
-            MockProfileImageRepository()
+            MockCoacheeProfileRepository()
         )
         runCurrent()
         assertTrue(home.state.value.isGuest)

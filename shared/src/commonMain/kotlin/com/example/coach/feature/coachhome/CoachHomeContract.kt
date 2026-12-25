@@ -11,7 +11,6 @@ import com.example.coach.designsystem.components.CoachSnackbarType
 interface CoachHomeContract {
     data class State(
         val profile: CoachProfile? = null,
-        val photoBytes: ByteArray? = null,
         // Real numbers from the coach-side query inbox.
         val requestCount: Int = 0,
         val unreadCount: Int = 0,

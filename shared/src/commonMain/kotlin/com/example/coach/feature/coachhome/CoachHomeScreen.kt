@@ -71,7 +71,7 @@ fun CoachHomeScreen(
         ) {
             IdentityHeader(
                 name = profile.name,
-                photoBytes = state.photoBytes,
+                photoRef = profile.photoRef,
                 verified = profile.verificationStatus == VerificationStatus.VERIFIED,
                 onProfileClick = { onIntent(CoachHomeContract.Intent.OnProfileClicked) },
                 onGalleryClick = { onIntent(CoachHomeContract.Intent.OnGalleryClicked) }
@@ -111,7 +111,7 @@ fun CoachHomeScreen(
 @Composable
 private fun IdentityHeader(
     name: String,
-    photoBytes: ByteArray?,
+    photoRef: String?,
     verified: Boolean,
     onProfileClick: () -> Unit,
     onGalleryClick: () -> Unit
@@ -127,7 +127,7 @@ private fun IdentityHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             CoachProfileAvatar(
-                photoBytes = photoBytes,
+                photoRef = photoRef,
                 name = name,
                 size = 48.dp
             )
