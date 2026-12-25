@@ -34,11 +34,13 @@ fun HttpClientConfig<*>.configureCoachClient(authTokenProvider: AuthTokenProvide
     expectSuccess = false // we handle non-2xx ourselves via ApiCall.kt, not exceptions from the engine
 
     install(ContentNegotiation) {
-        json(Json {
-            ignoreUnknownKeys = true
-            encodeDefaults = true
-            isLenient = true
-        })
+        json(
+            Json {
+                ignoreUnknownKeys = true
+                encodeDefaults = true
+                isLenient = true
+            }
+        )
     }
 
     install(Logging) {

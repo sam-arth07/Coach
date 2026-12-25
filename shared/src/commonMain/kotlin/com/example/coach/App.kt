@@ -6,6 +6,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
@@ -14,6 +17,9 @@ import androidx.navigation3.ui.NavDisplay
 import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.SignOutReason
+import com.example.coach.designsystem.components.CoachSnackbar
+import com.example.coach.designsystem.components.CoachSnackbarManager
+import com.example.coach.designsystem.components.CoachSnackbarType
 import com.example.coach.di.appModule
 import com.example.coach.feature.coacheehome.CoachDetailContract
 import com.example.coach.feature.coacheehome.CoachDetailScreen
@@ -38,23 +44,17 @@ import com.example.coach.feature.coachhome.EditCoachProfileScreen
 import com.example.coach.feature.coachhome.EditCoachProfileViewModel
 import com.example.coach.feature.gallery.ComponentGalleryScreen
 import com.example.coach.feature.onboarding.LandingContract
-import com.example.coach.feature.queries.QueriesContract
-import com.example.coach.feature.queries.QueriesScreen
-import com.example.coach.feature.queries.QueriesViewModel
-import com.example.coach.feature.sendinterest.SendInterestContract
-import com.example.coach.feature.sendinterest.SendInterestScreen
-import com.example.coach.feature.sendinterest.SendInterestViewModel
 import com.example.coach.feature.onboarding.LandingScreen
 import com.example.coach.feature.onboarding.LandingViewModel
-import com.example.coach.feature.onboarding.SplashContract
-import com.example.coach.feature.onboarding.SplashScreen
-import com.example.coach.feature.onboarding.SplashViewModel
 import com.example.coach.feature.onboarding.MobileVerificationContract
 import com.example.coach.feature.onboarding.MobileVerificationScreen
 import com.example.coach.feature.onboarding.MobileVerificationViewModel
 import com.example.coach.feature.onboarding.SelfieCaptureContract
 import com.example.coach.feature.onboarding.SelfieCaptureScreen
 import com.example.coach.feature.onboarding.SelfieCaptureViewModel
+import com.example.coach.feature.onboarding.SplashContract
+import com.example.coach.feature.onboarding.SplashScreen
+import com.example.coach.feature.onboarding.SplashViewModel
 import com.example.coach.feature.onboarding.VerificationSuccessContract
 import com.example.coach.feature.onboarding.VerificationSuccessScreen
 import com.example.coach.feature.onboarding.VerificationSuccessViewModel
@@ -64,19 +64,19 @@ import com.example.coach.feature.onboarding.VerifyOtpViewModel
 import com.example.coach.feature.onboarding.WelcomeContract
 import com.example.coach.feature.onboarding.WelcomeScreen
 import com.example.coach.feature.onboarding.WelcomeViewModel
+import com.example.coach.feature.queries.QueriesContract
+import com.example.coach.feature.queries.QueriesScreen
+import com.example.coach.feature.queries.QueriesViewModel
+import com.example.coach.feature.sendinterest.SendInterestContract
+import com.example.coach.feature.sendinterest.SendInterestScreen
+import com.example.coach.feature.sendinterest.SendInterestViewModel
 import com.example.coach.navigation.NavViewModel
 import com.example.coach.navigation.Routes
 import com.example.coach.navigation.startStack
-import org.koin.compose.koinInject
 import org.koin.compose.KoinApplication
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.dsl.koinConfiguration
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import com.example.coach.designsystem.components.CoachSnackbar
-import com.example.coach.designsystem.components.CoachSnackbarManager
-import com.example.coach.designsystem.components.CoachSnackbarType
 
 @Composable
 fun App() {
@@ -585,5 +585,6 @@ fun App() {
                 },
                 transitionSpec = { fadeIn() togetherWith fadeOut() }
             )
-        })
+        }
+    )
 }

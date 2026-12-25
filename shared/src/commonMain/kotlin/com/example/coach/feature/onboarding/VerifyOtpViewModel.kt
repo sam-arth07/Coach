@@ -49,11 +49,11 @@ class VerifyOtpViewModel(
             }
             is VerifyOtpContract.Intent.OnOtpChange -> {
                 val filteredOtp = intent.otp.filter { it.isDigit() }.take(6)
-                _state.update { 
+                _state.update {
                     it.copy(
                         otpCode = filteredOtp,
                         isVerifyEnabled = filteredOtp.length == 6
-                    ) 
+                    )
                 }
             }
             VerifyOtpContract.Intent.OnResendClick -> {
@@ -80,11 +80,11 @@ class VerifyOtpViewModel(
                 _state.update { it.copy(timerText = "Resend OTP in 00:${i.toString().padStart(2, '0')}s") }
                 delay(1000)
             }
-            _state.update { 
+            _state.update {
                 it.copy(
                     timerText = "Resend OTP",
                     isResendEnabled = true
-                ) 
+                )
             }
         }
     }

@@ -7,7 +7,7 @@ import androidx.lifecycle.ViewModel
 import org.koin.core.annotation.KoinViewModel
 
 @KoinViewModel
-class NavViewModel: ViewModel() {
+class NavViewModel : ViewModel() {
 
     var backStack by mutableStateOf<List<Routes>>(listOf(Routes.Splash))
         private set
@@ -43,6 +43,6 @@ class NavViewModel: ViewModel() {
     }
 
     fun pop() {
-        if(backStack.size > 1) backStack = backStack.dropLast(1)
+        if (backStack.size > 1) backStack = backStack.dropLast(1)
     }
 }

@@ -5,8 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoacheeProfileRepository
 import com.example.coach.core.data.ProfileImageRepository
-import com.example.coach.core.session.UserRole
 import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.UserRole
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +36,7 @@ class SelfieCaptureViewModel(
             SelfieCaptureContract.Intent.OnCaptureSelfieClick,
             SelfieCaptureContract.Intent.OnUploadFromGalleryClick -> {
                 // Launchers are handled at the UI layer (Composable)
-                // We don't set isLoading here to avoid getting stuck if the 
+                // We don't set isLoading here to avoid getting stuck if the
                 // library or system picker doesn't return properly.
                 // cameraState.isCapturing will handle the button state for camera.
                 _state.update { it.copy(error = null) }
@@ -74,11 +74,11 @@ class SelfieCaptureViewModel(
     }
 
     private fun processCapturedImage(bytes: ByteArray) {
-        _state.update { 
+        _state.update {
             it.copy(
                 capturedPhotoBytes = bytes,
-                isLoading = false 
-            ) 
+                isLoading = false
+            )
         }
     }
 

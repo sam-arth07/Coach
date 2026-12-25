@@ -5,8 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.ReviewRepository
-import com.example.coach.core.session.UserRole
 import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.UserRole
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -101,7 +101,9 @@ class CoachDetailViewModel(
                 val categoryNames = if (coach != null) {
                     val categories = coachRepository.getCategories()
                     coach.categoryIds.mapNotNull { id -> categories.find { it.id == id }?.name }
-                } else emptyList()
+                } else {
+                    emptyList()
+                }
                 val reviews = runCatching { reviewRepository.getReviewsForCoach(coachId) }
                     .getOrDefault(emptyList())
                 // Resolve portfolio refs to bytes for the hero carousel; unknown
