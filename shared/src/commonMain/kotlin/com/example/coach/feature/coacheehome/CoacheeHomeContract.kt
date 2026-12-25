@@ -78,6 +78,7 @@ interface CoacheeHomeContract {
 
         // Quick actions
         data object OnQueriesClicked : Intent
+        data object OnSessionsClicked : Intent
         data object OnBecomeCoachClicked : Intent
         data object OnProfileClicked : Intent
     }
@@ -88,6 +89,7 @@ interface CoacheeHomeContract {
         data class NavigateToCoachDetail(val coachId: String) : Effect
         data object NavigateToGallery : Effect
         data object NavigateToQueries : Effect
+        data object NavigateToSessions : Effect
         data object NavigateToWelcome : Effect
     }
 }

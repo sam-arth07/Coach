@@ -29,4 +29,7 @@ interface CoachProfileRepository {
      * @throws com.example.coach.core.session.AccountDataException if the profile couldn't be loaded.
      */
     suspend fun ensureLoaded()
+
+    /** Fetches [profile] again, for when something else changed it on the backend. */
+    suspend fun reload()
 }

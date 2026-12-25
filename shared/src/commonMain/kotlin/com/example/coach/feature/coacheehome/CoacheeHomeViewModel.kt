@@ -130,6 +130,10 @@ class CoacheeHomeViewModel(
                 _effect.emit(CoacheeHomeContract.Effect.NavigateToQueries)
             }
 
+            CoacheeHomeContract.Intent.OnSessionsClicked -> viewModelScope.launch {
+                _effect.emit(CoacheeHomeContract.Effect.NavigateToSessions)
+            }
+
             CoacheeHomeContract.Intent.OnBecomeCoachClicked -> viewModelScope.launch {
                 _effect.emit(CoacheeHomeContract.Effect.NavigateToWelcome)
             }

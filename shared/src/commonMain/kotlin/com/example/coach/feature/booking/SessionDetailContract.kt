@@ -1,0 +1,45 @@
+package com.example.coach.feature.booking
+
+import com.example.coach.core.model.Booking
+import com.example.coach.core.model.BookingStatus
+import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlin.time.Clock
+
+/** One session, seen by the coach or by the learner. */
+interface SessionDetailContract {
+    data class State(
+        val isCoachView: Boolean = false,
+        val booking: Booking? = null,
+        val error: String? = null,
+        val isConfirmingCancel: Boolean = false,
+        val cancelReason: String = "",
+        val isCancelling: Boolean = false
+    ) {
+        val canCancel: Boolean get() = booking?.canCancel(Clock.System.now().toEpochMilliseconds()) == true
+
+        /** Learners rate a coach once a session took place. */
+        val canRate: Boolean
+            get() = !isCoachView && booking?.status == BookingStatus.CONFIRMED && !booking.upcoming
+    }
+
+    sealed interface Intent {
+        data class Load(val bookingId: String) : Intent
+        data object OnRetryClicked : Intent
+        data object OnMessageClicked : Intent
+        data object OnRateClicked : Intent
+        data object OnCancelClicked : Intent
+        data class OnCancelReasonChanged(val text: String) : Intent
+        data object OnCancelConfirmed : Intent
+        data object OnCancelDismissed : Intent
+        data object OnBackClicked : Intent
+    }
+
+    sealed interface Effect {
+        data object NavigateBack : Effect
+        data class NavigateToChat(val threadId: String, val rate: Boolean = false) : Effect
+        data class ShowSnackbar(
+            val message: String,
+            val type: CoachSnackbarType = CoachSnackbarType.Info
+        ) : Effect
+    }
+}

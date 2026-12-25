@@ -1,0 +1,49 @@
+package com.example.coach.core.data
+
+import com.example.coach.core.model.Booking
+import com.example.coach.core.model.BookingHours
+import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.FreeTimes
+import com.example.coach.core.network.PagedResponse
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Sessions between coaches and learners. A learner books a free time and has it
+ * right away, and either side can cancel before it starts.
+ *
+ * The flows stay up to date while they are collected. They give a failure only
+ * until something has loaded, and go on trying.
+ */
+interface BookingRepository {
+    /** The signed-in coach's own hours. */
+    suspend fun getHours(): BookingHours
+
+    /** Replaces them. Sessions that are booked already stay. */
+    suspend fun saveHours(hours: BookingHours): BookingHours
+
+    /** The times in the next two weeks at which [coachId] can be booked. */
+    suspend fun getFreeTimes(coachId: String): FreeTimes
+
+    /** Repeating a [requestId] does not book again; see [RequestIds]. */
+    suspend fun book(
+        coachId: String,
+        startsAtEpochMs: Long,
+        deliveryMode: DeliveryMode,
+        note: String,
+        requestId: String
+    ): Booking
+
+    /** Sessions that are still to come, soonest first. */
+    fun upcoming(asCoach: Boolean): Flow<Result<List<Booking>>>
+
+    /** Sessions that are over or cancelled, latest first. */
+    suspend fun getPast(asCoach: Boolean, offset: Int): PagedResponse<Booking>
+
+    fun booking(id: String): Flow<Result<Booking>>
+
+    /** The other side gets the [reason], which may be empty, in the chat. */
+    suspend fun cancel(id: String, reason: String): Booking
+
+    /** Makes the flows fetch now instead of at their next turn. */
+    fun refresh()
+}

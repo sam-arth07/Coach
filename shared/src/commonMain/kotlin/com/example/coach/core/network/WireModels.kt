@@ -1,5 +1,6 @@
 package com.example.coach.core.network
 
+import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.Review
 import com.example.coach.core.session.UserRole
 import kotlinx.serialization.Serializable
@@ -57,3 +58,15 @@ data class PresignRequestBody(val contentType: String)
 
 @Serializable
 data class PresignResponse(val uploadUrl: String, val ref: String)
+
+@Serializable
+data class CreateBookingRequestBody(
+    val coachId: String,
+    val startsAtEpochMs: Long,
+    val deliveryMode: DeliveryMode,
+    val note: String,
+    val requestId: String
+)
+
+@Serializable
+data class CancelBookingRequestBody(val reason: String)

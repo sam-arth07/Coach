@@ -62,7 +62,6 @@ import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.theme.CoachTheme
 import com.preat.peekaboo.image.picker.SelectionMode
 import com.preat.peekaboo.image.picker.rememberImagePickerLauncher
-import kotlinx.datetime.DayOfWeek
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -367,20 +366,20 @@ fun EditCoachProfileScreen(
 
                 SectionDivider()
 
-                // ── Session days ─────────────────────────────────────────────
-                SectionTitle("Session days")
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
-                    verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
-                ) {
-                    DayOfWeek.entries.forEach { day ->
-                        CoachFilterChip(
-                            label = day.shortLabel(),
-                            selected = day in state.selectedSessionDays,
-                            onClick = { onIntent(EditCoachProfileContract.Intent.OnSessionDayToggled(day)) }
-                        )
-                    }
-                }
+                // ── Session hours ────────────────────────────────────────────
+                SectionTitle("Session hours")
+                Text(
+                    text = "The days and times coachees can book you.",
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary
+                )
+                Spacer(Modifier.height(CoachTheme.spacing.small))
+                CoachButton(
+                    text = "Set session hours",
+                    onClick = { onIntent(EditCoachProfileContract.Intent.OnSessionHoursClicked) },
+                    variant = CoachButtonVariant.Outlined,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 SectionDivider()
 
@@ -608,17 +607,6 @@ private fun PhotoPickerButton(
 }
 
 // ── Display label helpers (private to this file) ─────────────────────────────
-
-private fun DayOfWeek.shortLabel(): String = when (this) {
-    DayOfWeek.MONDAY -> "Mon"
-    DayOfWeek.TUESDAY -> "Tue"
-    DayOfWeek.WEDNESDAY -> "Wed"
-    DayOfWeek.THURSDAY -> "Thu"
-    DayOfWeek.FRIDAY -> "Fri"
-    DayOfWeek.SATURDAY -> "Sat"
-    DayOfWeek.SUNDAY -> "Sun"
-    else -> name.take(3).lowercase().replaceFirstChar { it.uppercase() }
-}
 
 private fun DeliveryMode.displayLabel(): String = when (this) {
     DeliveryMode.REMOTE -> "Remote"

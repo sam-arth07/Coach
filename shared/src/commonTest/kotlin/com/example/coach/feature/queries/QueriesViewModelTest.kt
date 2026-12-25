@@ -247,4 +247,20 @@ class QueriesViewModelTest {
         assertFalse(viewModel.state.value.isRatingDialogOpen)
         assertEquals(1, effects.size)
     }
+
+    @Test
+    fun openedForAThreadShowsItsChatOnceAndTheRatingWithIt() = runTest {
+        val viewModel = viewModel()
+        val load = QueriesContract.Intent.Load("t1", rate = true)
+        viewModel.handleIntent(load)
+        runCurrent()
+        assertEquals("t1", viewModel.state.value.selectedThread?.id)
+        assertTrue(viewModel.state.value.isRatingDialogOpen)
+
+        viewModel.handleIntent(QueriesContract.Intent.OnChatDismissed)
+        // The screen was recreated, for example because the phone was turned.
+        viewModel.handleIntent(load)
+        runCurrent()
+        assertNull(viewModel.state.value.selectedThread)
+    }
 }

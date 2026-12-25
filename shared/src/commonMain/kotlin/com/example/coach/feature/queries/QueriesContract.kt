@@ -32,7 +32,8 @@ interface QueriesContract {
     )
 
     sealed interface Intent {
-        data object Load : Intent
+        /** With a [threadId] its chat opens as soon as it is there, and with [rate] the rating too. */
+        data class Load(val threadId: String? = null, val rate: Boolean = false) : Intent
         data object OnRetryClicked : Intent
         data class OnThreadClicked(val thread: QueryThread) : Intent
         data object OnChatDismissed : Intent

@@ -8,7 +8,6 @@ import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.model.SessionPackage
 import com.example.coach.designsystem.components.CoachSnackbarType
-import kotlinx.datetime.DayOfWeek
 
 /**
  * MVI Contract for the Edit Coach Profile Screen — a single scrollable form
@@ -41,8 +40,7 @@ interface EditCoachProfileContract {
         val newPackageHourly: String = "",
         val newPackageMonthly: String = "",
         val newPackageNote: String = "",
-        // Session days / audience / batch
-        val selectedSessionDays: Set<DayOfWeek> = emptySet(),
+        // Audience / batch
         val selectedAudienceTypes: Set<AudienceType> = emptySet(),
         val selectedBatchTypes: Set<BatchType> = emptySet(),
         // Certifications
@@ -78,6 +76,7 @@ interface EditCoachProfileContract {
         data class OnExperienceChanged(val years: Int) : Intent
         data class OnPriceChanged(val text: String) : Intent
         data object OnAvailabilityToggled : Intent
+        data object OnSessionHoursClicked : Intent
         data object OnSaveClicked : Intent
         data object OnBackClicked : Intent
         data object OnDiscardConfirmed : Intent
@@ -92,7 +91,6 @@ interface EditCoachProfileContract {
         data class OnRemovePackageClicked(val index: Int) : Intent
 
         // Toggle intents
-        data class OnSessionDayToggled(val day: DayOfWeek) : Intent
         data class OnAudienceToggled(val audience: AudienceType) : Intent
         data class OnBatchTypeToggled(val batchType: BatchType) : Intent
 
@@ -105,6 +103,7 @@ interface EditCoachProfileContract {
 
     sealed interface Effect {
         data object NavigateBack : Effect
+        data object NavigateToSessionHours : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info

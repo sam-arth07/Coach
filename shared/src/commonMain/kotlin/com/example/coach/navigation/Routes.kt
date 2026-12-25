@@ -49,8 +49,22 @@ sealed interface Routes : NavKey {
     @Serializable
     data class SendInterest(val coachId: String) : Routes
 
+    /** With a [threadId] its chat opens too, and with [rate] the rating dialog on top. */
     @Serializable
-    data object Queries : Routes
+    data class Queries(val threadId: String? = null, val rate: Boolean = false) : Routes
+
+    @Serializable
+    data class BookSession(val coachId: String) : Routes
+
+    @Serializable
+    data object Sessions : Routes
+
+    @Serializable
+    data class SessionDetail(val bookingId: String) : Routes
+
+    /** When the signed-in coach can be booked. */
+    @Serializable
+    data object SessionHours : Routes
 
     // section is ProfileSection.name; kept as String so the route stays @Serializable-simple
     @Serializable

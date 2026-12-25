@@ -18,4 +18,6 @@ class MockCoachProfileRepository : CoachProfileRepository {
     override suspend fun ensureLoaded() {
         // In-memory since construction — nothing to await.
     }
+
+    override suspend fun reload() = Unit
 }

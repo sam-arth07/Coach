@@ -23,7 +23,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
@@ -400,6 +402,22 @@ private fun QuickActionsRow(
             onClick = { onIntent(CoacheeHomeContract.Intent.OnQueriesClicked) },
             modifier = Modifier.weight(1f)
         )
+        if (!state.isGuest) {
+            QuickActionCard(
+                label = "Sessions",
+                icon = {
+                    Icon(
+                        imageVector = Lucide.CalendarClock,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = CoachTheme.colors.brandPrimary
+                    )
+                },
+                badge = null,
+                onClick = { onIntent(CoacheeHomeContract.Intent.OnSessionsClicked) },
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
@@ -427,7 +445,8 @@ private fun QuickActionCard(
             Text(
                 text = label,
                 style = CoachTheme.typography.labelMedium,
-                color = CoachTheme.colors.textPrimary
+                color = CoachTheme.colors.textPrimary,
+                textAlign = TextAlign.Center
             )
         }
     }
