@@ -43,6 +43,12 @@ class CoacheeHomeViewModel(
 
     init {
         loadHome()
+        // A guest can sign in from here and come back to this same screen.
+        viewModelScope.launch {
+            session.state.collect {
+                _state.update { it.copy(isGuest = session.activeRole == UserRole.GUEST) }
+            }
+        }
         // Live identity for the header: real name + onboarding selfie.
         viewModelScope.launch {
             profileRepository.profile.collect { profile ->

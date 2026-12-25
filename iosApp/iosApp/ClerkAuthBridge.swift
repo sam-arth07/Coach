@@ -108,7 +108,12 @@ final class ClerkAuthBridge: ClerkBridge {
     @MainActor
     private func load() async {
         if Clerk.shared.client == nil {
-            _ = try? await Clerk.shared.refreshClient()
+            do {
+                // A phone that has never signed in gets an answer without a
+                // client. That means signed out; only an error means offline.
+                try await Clerk.shared.refreshClient()
+                hasLoaded = true
+            } catch {}
         }
         publishState()
         if !hasLoaded { listener?.onUnavailable() }
