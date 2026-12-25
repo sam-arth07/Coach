@@ -10,7 +10,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
+import androidx.annotation.RequiresApi
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
@@ -91,6 +94,12 @@ internal class AndroidPushPlatform(private val application: Application) : PushP
     override fun requestPermission() {
         // Older versions allow notifications from the start.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        // The caller may be on any thread, and activities belong to the main one.
+        Handler(Looper.getMainLooper()).post(::askOnce)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun askOnce() {
         val activity = activity.get() ?: return
         val permission = Manifest.permission.POST_NOTIFICATIONS
         val isAllowed = activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
