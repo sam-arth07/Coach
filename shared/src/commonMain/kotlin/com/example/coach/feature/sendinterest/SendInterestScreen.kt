@@ -47,6 +47,8 @@ fun SendInterestScreen(
 ) {
     CoachBaseScreen(
         isLoading = state.isLoading,
+        error = state.error,
+        onRetry = { onIntent(SendInterestContract.Intent.OnRetryClicked) },
         topBar = {
             Row(
                 modifier = Modifier

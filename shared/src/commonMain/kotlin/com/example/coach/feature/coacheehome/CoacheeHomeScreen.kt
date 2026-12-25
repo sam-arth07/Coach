@@ -31,6 +31,7 @@ import com.composables.icons.lucide.MessageCircle
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.SlidersHorizontal
+import com.composables.icons.lucide.WifiOff
 import com.composables.icons.lucide.Wrench
 import com.composables.icons.lucide.X
 import com.example.coach.BuildInfo
@@ -40,6 +41,7 @@ import com.example.coach.designsystem.components.CoachBadge
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
+import com.example.coach.designsystem.components.CoachEmptyState
 import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachShimmerBox
@@ -68,6 +70,7 @@ fun CoacheeHomeScreen(
 
         if (state.isLocationSheetOpen) {
             LocationPickerSheet(
+                locations = state.locations,
                 selectedLocation = state.selectedLocation,
                 onSelect = { onIntent(CoacheeHomeContract.Intent.OnLocationSelected(it)) },
                 onDismiss = { onIntent(CoacheeHomeContract.Intent.OnLocationSheetDismissed) }
@@ -127,7 +130,7 @@ private fun DiscoveryHeader(
     greetingName: String,
     photoRef: String?,
     isGuest: Boolean,
-    selectedLocation: String,
+    selectedLocation: String?,
     onGalleryClick: () -> Unit,
     onLocationClick: () -> Unit,
     onProfileClick: () -> Unit
@@ -164,7 +167,7 @@ private fun DiscoveryHeader(
                 )
                 Spacer(Modifier.width(CoachTheme.spacing.extraSmall))
                 Text(
-                    text = selectedLocation,
+                    text = selectedLocation ?: ANYWHERE,
                     style = CoachTheme.typography.bodyMedium,
                     color = CoachTheme.colors.textSecondary
                 )
@@ -191,7 +194,7 @@ private fun DiscoveryHeader(
 }
 
 // ---------------------------------------------------------------------------
-// Search results (unchanged behaviour)
+// Search results
 // ---------------------------------------------------------------------------
 
 @Composable
@@ -207,6 +210,15 @@ private fun SearchResults(
                     modifier = Modifier.fillMaxWidth().height(80.dp)
                 ) {}
             }
+        } else if (state.searchFailed) {
+            CoachEmptyState(
+                icon = Lucide.WifiOff,
+                title = "Couldn't search for coaches",
+                message = "Check your connection and try again.",
+                modifier = Modifier.fillMaxWidth(),
+                actionLabel = "Try again",
+                onAction = { onIntent(CoacheeHomeContract.Intent.OnSearchRetried) }
+            )
         } else if (state.searchResults.isEmpty()) {
             Spacer(Modifier.height(CoachTheme.spacing.large))
             Text(

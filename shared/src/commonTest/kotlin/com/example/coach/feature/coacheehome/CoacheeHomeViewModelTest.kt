@@ -1,0 +1,137 @@
+package com.example.coach.feature.coacheehome
+
+import com.example.coach.core.data.CoachRepository
+import com.example.coach.core.data.MockCoachProfileRepository
+import com.example.coach.core.data.MockCoachRepository
+import com.example.coach.core.data.MockCoacheeProfileRepository
+import com.example.coach.core.data.MockQueriesRepository
+import com.example.coach.core.model.Coach
+import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.session.FakeAuthClient
+import com.example.coach.core.session.FakeUserRepository
+import com.example.coach.core.session.InMemorySessionStore
+import com.example.coach.core.session.SessionManager
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CoacheeHomeViewModelTest {
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private class FakeCoaches : CoachRepository by MockCoachRepository(MockCoachProfileRepository()) {
+        var coaches = listOf(
+            coach("delhi", "Saket, Delhi", DeliveryMode.IN_PERSON),
+            coach("delhi2", " saket, delhi", DeliveryMode.BOTH),
+            coach("mumbai", "Bandra, Mumbai", DeliveryMode.IN_PERSON),
+            coach("online", "Online", DeliveryMode.REMOTE)
+        )
+        val searches = mutableListOf<String>()
+        var isOffline = false
+
+        override suspend fun getRankedCoaches(categoryId: String?) = coaches
+
+        override suspend fun searchCoaches(query: String): List<Coach> {
+            searches += query
+            if (isOffline) error("offline")
+            return coaches.take(1)
+        }
+    }
+
+    private val repository = FakeCoaches()
+
+    private fun TestScope.loadedHome(): CoacheeHomeViewModel {
+        val session = SessionManager(FakeAuthClient(), FakeUserRepository(), InMemorySessionStore(), backgroundScope)
+        val home = CoacheeHomeViewModel(repository, session, MockCoacheeProfileRepository(), MockQueriesRepository())
+        advanceTimeBy(5_000)
+        return home
+    }
+
+    private fun CoacheeHomeViewModel.shownIds() = state.value.filteredCoaches.map { it.id }
+
+    @Test
+    fun everyCoachIsShownUntilAPlaceIsPicked() = runTest {
+        val home = loadedHome()
+
+        assertEquals(listOf("delhi", "delhi2", "mumbai", "online"), home.shownIds())
+        assertEquals(
+            listOf(CoachLocation("Saket, Delhi", 2), CoachLocation("Bandra, Mumbai", 1)),
+            home.state.value.locations
+        )
+
+        home.handleIntent(CoacheeHomeContract.Intent.OnLocationSelected("Bandra, Mumbai"))
+        // delhi2 also teaches online.
+        assertEquals(listOf("delhi2", "mumbai", "online"), home.shownIds())
+    }
+
+    @Test
+    fun aPlaceWithNoCoachesLeftIsDropped() = runTest {
+        val home = loadedHome()
+        home.handleIntent(CoacheeHomeContract.Intent.OnLocationSelected("Bandra, Mumbai"))
+
+        repository.coaches = repository.coaches.filter { it.id != "mumbai" }
+        home.handleIntent(CoacheeHomeContract.Intent.Refresh)
+        advanceTimeBy(5_000)
+
+        assertNull(home.state.value.selectedLocation)
+        assertEquals(listOf("delhi", "delhi2", "online"), home.shownIds())
+    }
+
+    @Test
+    fun searchWaitsForAPauseInTyping() = runTest {
+        val home = loadedHome()
+        listOf("g", "gu", "guitar ").forEach {
+            home.handleIntent(CoacheeHomeContract.Intent.OnSearchQueryChanged(it))
+            advanceTimeBy(100)
+        }
+        assertTrue(home.state.value.isSearching)
+        advanceTimeBy(1_000)
+
+        assertEquals(listOf("guitar"), repository.searches)
+        assertFalse(home.state.value.isSearching)
+        assertEquals(1, home.state.value.searchResults.size)
+    }
+
+    @Test
+    fun failedSearchIsNotShownAsNoResultsAndCanBeRetried() = runTest {
+        val home = loadedHome()
+        repository.isOffline = true
+        home.handleIntent(CoacheeHomeContract.Intent.OnSearchQueryChanged("guitar"))
+        advanceTimeBy(1_000)
+        assertTrue(home.state.value.searchFailed)
+
+        repository.isOffline = false
+        home.handleIntent(CoacheeHomeContract.Intent.OnSearchRetried)
+        advanceTimeBy(1_000)
+        assertFalse(home.state.value.searchFailed)
+        assertEquals(1, home.state.value.searchResults.size)
+    }
+}
+
+private fun coach(id: String, location: String, mode: DeliveryMode) = Coach(
+    id = id,
+    name = id,
+    categoryIds = emptyList(),
+    deliveryMode = mode,
+    pricePerSession = 500,
+    experienceYears = 1,
+    bio = "",
+    location = location
+)
