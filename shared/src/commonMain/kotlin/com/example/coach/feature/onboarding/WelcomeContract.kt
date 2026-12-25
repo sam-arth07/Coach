@@ -15,7 +15,7 @@ interface WelcomeContract {
         val isSignOutDialogOpen: Boolean = false,
         val isSigningOut: Boolean = false,
         val title: String = "Welcome to COACH",
-        val subtitle: String = "Chose how you want to get started"
+        val subtitle: String = "Choose how you want to get started"
     )
 
     sealed interface Intent {

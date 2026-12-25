@@ -92,8 +92,8 @@ fun CoachListScreen(
                 }
 
                 state.filteredCoaches.isEmpty() -> {
-                    if (state.filters.activeCount > 0) {
-                        // Filters are active — give the user a way to clear them
+                    if (state.coaches.isNotEmpty()) {
+                        // The filters hid every coach — give the user a way to clear them
                         CoachEmptyState(
                             modifier = Modifier.fillMaxSize(),
                             icon = Lucide.SearchX,

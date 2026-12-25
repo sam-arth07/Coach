@@ -123,6 +123,17 @@ class CoacheeHomeViewModelTest {
         assertFalse(home.state.value.searchFailed)
         assertEquals(1, home.state.value.searchResults.size)
     }
+
+    @Test
+    fun greetingReadsNaturallyWithAndWithoutAName() {
+        val guest = CoacheeHomeContract.State()
+        assertEquals("Hey there!", guest.greeting)
+        assertEquals("What are you looking to level up on?", guest.headline)
+
+        val named = CoacheeHomeContract.State(userName = " Asha Rao ")
+        assertEquals("Hey, Asha Rao!", named.greeting)
+        assertEquals("Asha, what’re you looking to level up on?", named.headline)
+    }
 }
 
 private fun coach(id: String, location: String, mode: DeliveryMode) = Coach(

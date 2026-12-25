@@ -9,7 +9,8 @@ import com.example.coach.core.model.Coach
 interface CoacheeHomeContract {
 
     data class State(
-        val greetingName: String = "there",
+        /** Blank for a guest, and until the profile has loaded or been given a name. */
+        val userName: String = "",
         val photoRef: String? = null,
         val isGuest: Boolean = false,
         // Category browsing
@@ -38,7 +39,20 @@ interface CoacheeHomeContract {
         val promoBannerDismissed: Boolean = false,
         // Queries red-dot indicator
         val unreadQueries: Boolean = false
-    )
+    ) {
+        val greeting: String
+            get() = if (userName.isBlank()) "Hey there!" else "Hey, ${userName.trim()}!"
+
+        val headline: String
+            get() {
+                val firstName = userName.trim().substringBefore(' ')
+                return if (firstName.isEmpty()) {
+                    "What are you looking to level up on?"
+                } else {
+                    "$firstName, what’re you looking to level up on?"
+                }
+            }
+    }
 
     sealed interface Intent {
         // Existing

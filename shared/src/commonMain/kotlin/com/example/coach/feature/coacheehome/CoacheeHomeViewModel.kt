@@ -58,9 +58,7 @@ class CoacheeHomeViewModel(
         // Live identity for the header: real name + onboarding selfie.
         viewModelScope.launch {
             profileRepository.profile.collect { profile ->
-                _state.update {
-                    it.copy(greetingName = profile.name.ifBlank { "there" }, photoRef = profile.photoRef)
-                }
+                _state.update { it.copy(userName = profile.name, photoRef = profile.photoRef) }
             }
         }
     }
