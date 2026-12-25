@@ -21,6 +21,8 @@ from changed_areas import areas_for, changed_files
 FIRST_VERSION = (1, 0, 0)
 BUMPS = ("patch", "minor", "major")
 LABEL_PREFIX = "release:"
+# Some of these files make the Android checks run, but none of them end up in the app.
+PIPELINE_FOLDERS = (".github/", "scripts/")
 
 
 def run(*command):
@@ -46,6 +48,10 @@ def text(version):
     return ".".join(map(str, version))
 
 
+def changes_app(path):
+    return not path.startswith(PIPELINE_FOLDERS) and "android" in areas_for(path)
+
+
 def labels_since(tag):
     """The labels of every pull request merged after the tag."""
     repository = os.environ["GITHUB_REPOSITORY"]
@@ -64,7 +70,7 @@ def next_version(forced):
     if not any(run("git", "rev-list", "--max-count=1", f"{tag}..HEAD")):
         print(f"Everything here is already in {tag}.", file=sys.stderr)
         return None
-    if not forced and not any("android" in areas_for(path) for path in changed_files(tag, "HEAD")):
+    if not forced and not any(map(changes_app, changed_files(tag, "HEAD"))):
         print(f"The Android app hasn't changed since {tag}.", file=sys.stderr)
         return None
     labels = labels_since(tag)
