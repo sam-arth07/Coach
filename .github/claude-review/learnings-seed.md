@@ -1,0 +1,10 @@
+# Review learnings
+
+What past pull requests taught the reviewer. Every review reads this list, and it is
+updated when a pull request closes. You can edit, add or delete lines by hand.
+
+- **L1** Ranked lists: check that no later filter or sort step re-sorts a list that already comes in ranked order, because that silently discards the ranking. (PR #4)
+- **L2** Compose screens: a missing rating is `null` and shows as "not yet rated". Do not turn it into `0.0`, which shows a false zero. (PR #5)
+- **L3** View models: an index sent by the UI can be stale after a fast second tap. Guard it before `removeAt` or a direct lookup. (PR #3)
+- **L4** Repositories: a read made for a statistic or a badge must not have side effects, such as marking messages as read. (PR #6)
+- **L5** Accessibility: an icon next to text that says the same thing takes `contentDescription = null`, or screen readers announce it twice. (PR #6)
