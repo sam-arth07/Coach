@@ -1,18 +1,24 @@
 package com.example.coach.feature.learner
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.composables.icons.lucide.ChevronRight
+import com.composables.icons.lucide.Lucide
 import com.example.coach.core.model.Learner
 import com.example.coach.core.time.startLabel
 import com.example.coach.designsystem.components.CoachBaseScreen
@@ -61,6 +67,7 @@ fun LearnerScreen(
             ) {
                 if (learner.goal.isNotEmpty()) Goal(learner.goal)
                 SessionsSoFar(learner)
+                Practice(onClick = { onIntent(LearnerContract.Intent.OnPracticeClicked) }, enabled = !state.isSaving)
                 CoachCounterTextField(
                     value = state.note,
                     onValueChange = { onIntent(LearnerContract.Intent.OnNoteChanged(it)) },
@@ -112,6 +119,31 @@ private fun Goal(goal: String) {
                 color = CoachTheme.colors.textPrimary
             )
             Text(text = goal, style = CoachTheme.typography.bodyMedium, color = CoachTheme.colors.textPrimary)
+        }
+    }
+}
+
+/** Leads to what they have to do between sessions. */
+@Composable
+private fun Practice(onClick: () -> Unit, enabled: Boolean) {
+    CoachCard(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.clickable(enabled = enabled, onClick = onClick).padding(CoachTheme.spacing.medium),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Practice",
+                    style = CoachTheme.typography.titleMedium,
+                    color = CoachTheme.colors.textPrimary
+                )
+                Text(
+                    text = "Give them something to do until next time",
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary
+                )
+            }
+            Icon(imageVector = Lucide.ChevronRight, contentDescription = null, tint = CoachTheme.colors.textSecondary)
         }
     }
 }

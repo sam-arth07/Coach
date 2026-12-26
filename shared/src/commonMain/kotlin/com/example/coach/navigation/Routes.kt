@@ -86,6 +86,10 @@ sealed interface Routes : NavKey {
     @Serializable
     data class Learner(val threadId: String, val name: String) : Routes
 
+    /** What the learner of a conversation has to do between sessions. For both sides. */
+    @Serializable
+    data class Practice(val threadId: String) : Routes
+
     /** When the signed-in coach can be booked. */
     @Serializable
     data object SessionHours : Routes

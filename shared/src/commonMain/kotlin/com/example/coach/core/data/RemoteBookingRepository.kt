@@ -24,15 +24,10 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.TimeZone
 
@@ -146,20 +141,6 @@ class RemoteBookingRepository(
         }.bodyOrThrow()
     }
 
-    private fun <T> polled(everyMs: Long = BOOKINGS_POLL_MS, fetch: suspend () -> T): Flow<Result<T>> = channelFlow {
-        var hasLoaded = false
-        combine(visibility.isVisible, changes) { isVisible, _ -> isVisible }.collectLatest { isVisible ->
-            while (isVisible) {
-                try {
-                    send(Result.success(fetch()))
-                    hasLoaded = true
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    if (!hasLoaded) send(Result.failure(e))
-                }
-                delay(everyMs)
-            }
-        }
-    }
+    private fun <T> polled(everyMs: Long = BOOKINGS_POLL_MS, fetch: suspend () -> T): Flow<Result<T>> =
+        visibility.polled(changes, everyMs, fetch)
 }

@@ -98,6 +98,10 @@ A learner can ask on a coach's page for a notification once the coach can be boo
 
 `feature/learner/` is for coaches: the sessions with one learner so far and the coach's private note, both found by the conversation's id. `Learners*` lists everyone they teach, loaded again whenever it is shown. Never show the note in the learner's view. The learner's goal above it is from their own profile (`CoacheeProfile.goal`).
 
+### Practice
+
+`feature/practice/`: what a coach gives a learner to do between sessions, by the conversation's id. `Practice*` is one screen for both sides: the coach adds and removes, the learner ticks off. `PracticeCard*` shows a learner what is left with all their coaches, on the home screen, with a ViewModel of its own. A tick shows at once and is taken back if the request fails.
+
 ### Progress
 
 `ProgressCard` on both home screens adds up someone's sessions that took place, from their first one on. The milestones and texts are in `ProgressLabels.kt`; the backend counts the weeks in a row, in the phone's zone.

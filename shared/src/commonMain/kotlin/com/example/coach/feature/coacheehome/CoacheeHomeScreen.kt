@@ -51,12 +51,16 @@ import com.example.coach.feature.booking.NextSessionCard
 import com.example.coach.feature.booking.currentMinute
 import com.example.coach.feature.home.ProgressCard
 import com.example.coach.feature.home.nudge
+import com.example.coach.feature.practice.PracticeCard
+import com.example.coach.feature.practice.PracticeCardContract
 import kotlinx.datetime.TimeZone
 
 @Composable
 fun CoacheeHomeScreen(
     state: CoacheeHomeContract.State,
-    onIntent: (CoacheeHomeContract.Intent) -> Unit
+    onIntent: (CoacheeHomeContract.Intent) -> Unit,
+    practice: PracticeCardContract.State = PracticeCardContract.State(),
+    onPracticeIntent: (PracticeCardContract.Intent) -> Unit = {}
 ) {
     CoachBaseScreen(
         error = state.error,
@@ -88,6 +92,11 @@ fun CoacheeHomeScreen(
             if (state.searchQuery.isNotBlank()) {
                 searchResults(state = state, onIntent = onIntent)
             } else {
+                if (practice.items.isNotEmpty()) {
+                    item {
+                        PracticeCard(practice, onPracticeIntent, Modifier.padding(bottom = CoachTheme.spacing.large))
+                    }
+                }
                 item { BrowseTop(state = state, onIntent = onIntent) }
                 discoveryGrid(state = state, onIntent = onIntent)
             }

@@ -85,6 +85,14 @@ class NotificationRoutesTest {
     }
 
     @Test
+    fun practiceOpensTheTasksOfItsConversation() = runTest {
+        val session = session()
+        show(Routes.CoacheeHome)
+        navigation.openNotification(mapOf("type" to "practice", "threadId" to "t1", "role" to "COACHEE"), session)
+        assertEquals(listOf(Routes.CoacheeHome, Routes.Practice("t1")), navigation.backStack)
+    }
+
+    @Test
     fun anAnsweredReviewOpensTheCoachOrRefreshesTheirOpenPage() = runTest {
         val session = session()
         val answer = mapOf("type" to "reviewAnswer", "coachId" to "c1", "role" to "COACHEE")

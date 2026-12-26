@@ -23,6 +23,7 @@ interface LearnerContract {
         data object OnRetryClicked : Intent
         data class OnNoteChanged(val text: String) : Intent
         data object OnSaveClicked : Intent
+        data object OnPracticeClicked : Intent
         data object OnBackClicked : Intent
         data object OnDiscardConfirmed : Intent
         data object OnDiscardDismissed : Intent
@@ -30,6 +31,7 @@ interface LearnerContract {
 
     sealed interface Effect {
         data object NavigateBack : Effect
+        data class NavigateToPractice(val threadId: String) : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info
