@@ -90,6 +90,8 @@ Adding a screen requires touching four places:
 
 `designsystem/` is a token-based design system, not raw Material3. `CoachTheme` (theme/CoachTheme.kt) provides colors, typography, spacing, and shapes through CompositionLocals — access tokens via `CoachTheme.colors`, `CoachTheme.typography`, etc., rather than `MaterialTheme`. Reusable components are the `Coach*` composables in `designsystem/components/` (CoachButton, CoachTextField, CoachSnackbar, ...); prefer these over ad-hoc Material widgets. Global snackbars go through the `CoachSnackbarManager` singleton.
 
+The app follows the phone's light or dark setting. `App()` applies `CoachTheme` once, around everything, so screens, sheets and dialogs don't need their own. Take every color from `CoachTheme.colors`; `Color.White` and `Color.Black` are only for what sits on a photo. Text and icons on a `brandPrimary` or `feedback*` background use `textOnPrimary`. `CoachColorsTest` checks that text is readable in both modes.
+
 ### Push notifications
 
 `push/` is a reusable module that knows nothing about Coach; its README explains how it works and how to add it to another app. Keep it that way: what is specific to Coach is in `core/push/CoachPush.kt` (who is registered) and `navigation/NotificationRoutes.kt` (what a tap opens), and coach-backend's `internal/notification` decides what is sent. Without `androidApp/google-services.json` and `iosApp/iosApp/GoogleService-Info.plist` the app runs with push notifications off.

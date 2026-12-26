@@ -72,7 +72,7 @@ fun CoachBadge(
             Text(
                 text = count.toString(),
                 style = CoachTheme.typography.labelSmall,
-                color = Color.White
+                color = CoachTheme.colors.textOnPrimary
             )
         }
     }
@@ -90,7 +90,7 @@ fun CoachSnackbar(
         action = actionLabel?.let {
             {
                 TextButton(onClick = { onActionClick?.invoke() }) {
-                    Text(text = it, color = CoachTheme.colors.brandPrimary)
+                    Text(text = it, color = CoachTheme.colors.textOnPrimary)
                 }
             }
         },

@@ -105,16 +105,14 @@ fun SessionHoursScreen(
     if (state.picking != null) TimePickerSheet(state, onIntent)
 
     if (state.isConfirmingDiscard) {
-        CoachTheme {
-            CoachConfirmDialog(
-                title = "Discard changes?",
-                message = "What you changed here hasn't been saved.",
-                confirmText = "Discard",
-                dismissText = "Keep editing",
-                onConfirm = { onIntent(SessionHoursContract.Intent.OnDiscardConfirmed) },
-                onDismiss = { onIntent(SessionHoursContract.Intent.OnDiscardDismissed) }
-            )
-        }
+        CoachConfirmDialog(
+            title = "Discard changes?",
+            message = "What you changed here hasn't been saved.",
+            confirmText = "Discard",
+            dismissText = "Keep editing",
+            onConfirm = { onIntent(SessionHoursContract.Intent.OnDiscardConfirmed) },
+            onDismiss = { onIntent(SessionHoursContract.Intent.OnDiscardDismissed) }
+        )
     }
 }
 
