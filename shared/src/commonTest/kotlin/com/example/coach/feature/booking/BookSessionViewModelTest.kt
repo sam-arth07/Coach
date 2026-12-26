@@ -89,10 +89,10 @@ class BookSessionViewModelTest {
         )
         val state = viewModel.state.value
         assertFalse(state.isReviewing)
-        assertEquals(FUTURE_MS, state.takenTime)
-        assertNull(state.selectedTime)
+        assertEquals(FUTURE_MS, state.times.takenTime)
+        assertNull(state.times.selectedTime)
         assertEquals("Beginner", state.note)
-        assertEquals(listOf(FUTURE_MS + HOUR_MS), state.timesOnSelectedDay)
+        assertEquals(listOf(FUTURE_MS + HOUR_MS), state.times.timesOnSelectedDay)
         assertEquals(emptyList(), effects)
     }
 
@@ -117,7 +117,7 @@ class BookSessionViewModelTest {
         openReview()
         send(BookSessionContract.Intent.OnBackClicked)
         assertFalse(viewModel.state.value.isReviewing)
-        assertEquals(FUTURE_MS, viewModel.state.value.selectedTime)
+        assertEquals(FUTURE_MS, viewModel.state.value.times.selectedTime)
 
         send(BookSessionContract.Intent.OnBackClicked)
         assertTrue(viewModel.state.value.isConfirmingDiscard)
@@ -130,7 +130,7 @@ class BookSessionViewModelTest {
     fun timePickedOnTheCoachsPageLeavesOnlyTheLastStep() = runTest {
         send(BookSessionContract.Intent.Load("c1", FUTURE_MS + HOUR_MS))
         assertTrue(viewModel.state.value.isReviewing)
-        assertEquals(FUTURE_MS + HOUR_MS, viewModel.state.value.selectedTime)
+        assertEquals(FUTURE_MS + HOUR_MS, viewModel.state.value.times.selectedTime)
     }
 
     @Test
@@ -138,17 +138,17 @@ class BookSessionViewModelTest {
         bookings.freeTimes -= FUTURE_MS
         send(BookSessionContract.Intent.Load("c1", FUTURE_MS))
         assertFalse(viewModel.state.value.isReviewing)
-        assertEquals(FUTURE_MS, viewModel.state.value.takenTime)
-        assertEquals(listOf(FUTURE_MS + HOUR_MS), viewModel.state.value.timesOnSelectedDay)
+        assertEquals(FUTURE_MS, viewModel.state.value.times.takenTime)
+        assertEquals(listOf(FUTURE_MS + HOUR_MS), viewModel.state.value.times.timesOnSelectedDay)
     }
 
     @Test
     fun anotherDayForgetsTheTime() = runTest {
         openReview()
-        assertEquals(2, viewModel.state.value.days.size)
-        send(BookSessionContract.Intent.OnDaySelected(viewModel.state.value.days.last()))
-        assertNull(viewModel.state.value.selectedTime)
-        assertEquals(listOf(FUTURE_MS + 48 * HOUR_MS), viewModel.state.value.timesOnSelectedDay)
+        assertEquals(2, viewModel.state.value.times.days.size)
+        send(BookSessionContract.Intent.OnDaySelected(viewModel.state.value.times.days.last()))
+        assertNull(viewModel.state.value.times.selectedTime)
+        assertEquals(listOf(FUTURE_MS + 48 * HOUR_MS), viewModel.state.value.times.timesOnSelectedDay)
     }
 
     @Test

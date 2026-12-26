@@ -3,6 +3,7 @@ package com.example.coach.feature.booking
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.BookingRepository
+import com.example.coach.core.model.Booking
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
 import com.example.coach.designsystem.components.CoachSnackbarType
@@ -41,11 +42,12 @@ class SessionDetailViewModel(
                 follow(intent.bookingId)
             }
             SessionDetailContract.Intent.OnRetryClicked -> bookingId?.let(::follow)
-            SessionDetailContract.Intent.OnMessageClicked -> openChat(rate = false)
-            SessionDetailContract.Intent.OnRateClicked -> openChat(rate = true)
-            SessionDetailContract.Intent.OnBookAgainClicked -> _state.value.booking?.let {
-                emit(SessionDetailContract.Effect.NavigateToBookSession(it.coachId))
-            }
+            SessionDetailContract.Intent.OnMessageClicked -> leaveFor { chat(it, rate = false) }
+            SessionDetailContract.Intent.OnRateClicked -> leaveFor { chat(it, rate = true) }
+            SessionDetailContract.Intent.OnBookAgainClicked ->
+                leaveFor { SessionDetailContract.Effect.NavigateToBookSession(it.coachId) }
+            SessionDetailContract.Intent.OnChangeTimeClicked ->
+                leaveFor { SessionDetailContract.Effect.NavigateToMoveSession(it.id) }
             SessionDetailContract.Intent.OnCancelClicked -> _state.update { it.copy(isConfirmingCancel = true) }
             is SessionDetailContract.Intent.OnCancelReasonChanged ->
                 _state.update { it.copy(cancelReason = intent.text.take(MAX_REASON_LENGTH)) }
@@ -60,9 +62,12 @@ class SessionDetailViewModel(
         viewModelScope.launch { _effect.emit(effect) }
     }
 
-    private fun openChat(rate: Boolean) {
-        _state.value.booking?.let { emit(SessionDetailContract.Effect.NavigateToChat(it.threadId, rate)) }
+    private fun leaveFor(screen: (Booking) -> SessionDetailContract.Effect) {
+        _state.value.booking?.let { emit(screen(it)) }
     }
+
+    private fun chat(booking: Booking, rate: Boolean) =
+        SessionDetailContract.Effect.NavigateToChat(booking.threadId, rate)
 
     private fun follow(id: String) {
         followJob?.cancel()

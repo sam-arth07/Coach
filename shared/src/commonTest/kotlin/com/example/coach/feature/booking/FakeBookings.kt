@@ -88,6 +88,15 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
     override fun booking(id: String): Flow<Result<Booking>> =
         all.map { list -> failure?.let { Result.failure(it) } ?: Result.success(list.first { it.id == id }) }
 
+    override suspend fun getTimesToMove(id: String) = FreeTimes(60, freeTimes)
+
+    override suspend fun move(id: String, startsAtEpochMs: Long) = respond {
+        all.value = all.value.map {
+            if (it.id == id) it.copy(startsAtEpochMs = startsAtEpochMs, endsAtEpochMs = startsAtEpochMs + HOUR_MS) else it
+        }
+        all.value.first { it.id == id }
+    }
+
     override suspend fun cancel(id: String, reason: String) = respond {
         cancelReason = reason
         all.value = all.value.map {

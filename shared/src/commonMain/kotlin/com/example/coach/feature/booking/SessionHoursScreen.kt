@@ -124,16 +124,6 @@ fun SessionHoursScreen(
     }
 }
 
-@Composable
-private fun SecondaryText(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = CoachTheme.typography.bodyMedium,
-        color = CoachTheme.colors.textSecondary,
-        modifier = modifier
-    )
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LengthPicker(selected: Int?, onIntent: (SessionHoursContract.Intent) -> Unit) {

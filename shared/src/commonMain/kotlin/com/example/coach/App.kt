@@ -39,6 +39,9 @@ import com.example.coach.feature.account.DeleteAccountViewModel
 import com.example.coach.feature.booking.BookSessionContract
 import com.example.coach.feature.booking.BookSessionScreen
 import com.example.coach.feature.booking.BookSessionViewModel
+import com.example.coach.feature.booking.MoveSessionContract
+import com.example.coach.feature.booking.MoveSessionScreen
+import com.example.coach.feature.booking.MoveSessionViewModel
 import com.example.coach.feature.booking.SessionDetailContract
 import com.example.coach.feature.booking.SessionDetailScreen
 import com.example.coach.feature.booking.SessionDetailViewModel
@@ -759,6 +762,34 @@ private fun CoachApp() {
                                 }
                             )
                         }
+                        entry<Routes.MoveSession> { key ->
+                            val moveSessionViewModel: MoveSessionViewModel = koinViewModel()
+                            val state by moveSessionViewModel.state.collectAsState()
+
+                            LaunchedEffect(key) {
+                                moveSessionViewModel.handleIntent(MoveSessionContract.Intent.Load(key.bookingId))
+                            }
+
+                            LaunchedEffect(moveSessionViewModel) {
+                                moveSessionViewModel.effect.collect { effect ->
+                                    when (effect) {
+                                        MoveSessionContract.Effect.NavigateBack -> {
+                                            navViewModel.pop()
+                                        }
+                                        is MoveSessionContract.Effect.ShowSnackbar -> {
+                                            CoachSnackbarManager.show(effect.message, effect.type)
+                                        }
+                                    }
+                                }
+                            }
+
+                            MoveSessionScreen(
+                                state = state,
+                                onIntent = { intent ->
+                                    moveSessionViewModel.handleIntent(intent)
+                                }
+                            )
+                        }
                         entry<Routes.Sessions> {
                             val sessionsViewModel: SessionsViewModel = koinViewModel()
                             val state by sessionsViewModel.state.collectAsState()
@@ -809,6 +840,9 @@ private fun CoachApp() {
                                         }
                                         is SessionDetailContract.Effect.NavigateToBookSession -> {
                                             navViewModel.navigateTo(Routes.BookSession(effect.coachId))
+                                        }
+                                        is SessionDetailContract.Effect.NavigateToMoveSession -> {
+                                            navViewModel.navigateTo(Routes.MoveSession(effect.bookingId))
                                         }
                                         SessionDetailContract.Effect.NavigateBack -> {
                                             navViewModel.pop()

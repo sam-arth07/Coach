@@ -82,6 +82,14 @@ fun SessionDetailScreen(
                 variant = if (state.canBookAgain) CoachButtonVariant.Outlined else CoachButtonVariant.Filled,
                 modifier = Modifier.fillMaxWidth()
             )
+            if (state.canMove) {
+                CoachButton(
+                    text = "Change time",
+                    onClick = { onIntent(SessionDetailContract.Intent.OnChangeTimeClicked) },
+                    variant = CoachButtonVariant.Outlined,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             if (state.canCancel) {
                 CoachButton(
                     text = "Cancel session",

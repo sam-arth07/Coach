@@ -6,6 +6,7 @@ import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.network.CancelBookingRequestBody
 import com.example.coach.core.network.CreateBookingRequestBody
+import com.example.coach.core.network.MoveBookingRequestBody
 import com.example.coach.core.network.PagedResponse
 import com.example.coach.core.network.bodyOrThrow
 import com.example.coach.core.session.AppVisibility
@@ -73,6 +74,12 @@ class RemoteBookingRepository(
         }.bodyOrThrow()
 
     override fun booking(id: String): Flow<Result<Booking>> = polled { client.get("/bookings/$id").bodyOrThrow() }
+
+    override suspend fun getTimesToMove(id: String): FreeTimes = client.get("/bookings/$id/slots").bodyOrThrow()
+
+    override suspend fun move(id: String, startsAtEpochMs: Long): Booking =
+        client.post("/bookings/$id/move") { setBody(MoveBookingRequestBody(startsAtEpochMs)) }
+            .bodyOrThrow<Booking>().also { refresh() }
 
     override suspend fun cancel(id: String, reason: String): Booking =
         client.post("/bookings/$id/cancel") { setBody(CancelBookingRequestBody(reason)) }

@@ -43,7 +43,10 @@ internal fun DaysOff(
             style = CoachTheme.typography.bodyMedium,
             color = CoachTheme.colors.textSecondary
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
+            verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+        ) {
             dates.forEach { date ->
                 CoachFilterChip(
                     label = date.dateLabel(),
