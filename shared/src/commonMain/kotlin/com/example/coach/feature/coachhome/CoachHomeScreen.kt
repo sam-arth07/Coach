@@ -121,6 +121,13 @@ fun CoachHomeScreen(
             )
 
             CoachButton(
+                text = "My coachees",
+                onClick = { onIntent(CoachHomeContract.Intent.OnLearnersClicked) },
+                variant = CoachButtonVariant.Outlined,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            CoachButton(
                 text = "Read and answer my reviews",
                 onClick = { onIntent(CoachHomeContract.Intent.OnReviewsClicked) },
                 variant = CoachButtonVariant.Outlined,

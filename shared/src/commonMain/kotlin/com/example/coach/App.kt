@@ -86,6 +86,9 @@ import com.example.coach.feature.home.HomeTabs
 import com.example.coach.feature.learner.LearnerContract
 import com.example.coach.feature.learner.LearnerScreen
 import com.example.coach.feature.learner.LearnerViewModel
+import com.example.coach.feature.learner.LearnersContract
+import com.example.coach.feature.learner.LearnersScreen
+import com.example.coach.feature.learner.LearnersViewModel
 import com.example.coach.feature.onboarding.LandingContract
 import com.example.coach.feature.onboarding.LandingScreen
 import com.example.coach.feature.onboarding.LandingViewModel
@@ -523,6 +526,9 @@ private fun CoachApp() {
                                         is CoachHomeContract.Effect.NavigateToSession -> {
                                             navViewModel.navigateTo(Routes.SessionDetail(effect.bookingId))
                                         }
+                                        CoachHomeContract.Effect.NavigateToLearners -> {
+                                            navViewModel.navigateTo(Routes.Learners)
+                                        }
                                         CoachHomeContract.Effect.NavigateToReviews -> {
                                             navViewModel.navigateTo(Routes.MyReviews)
                                         }
@@ -898,6 +904,9 @@ private fun CoachApp() {
                                         SessionsContract.Effect.NavigateToSessionHours -> {
                                             navViewModel.navigateTo(Routes.SessionHours)
                                         }
+                                        SessionsContract.Effect.NavigateToLearners -> {
+                                            navViewModel.navigateTo(Routes.Learners)
+                                        }
                                         SessionsContract.Effect.NavigateToSessionTimes -> {
                                             navViewModel.navigateTo(Routes.SessionTimes)
                                         }
@@ -962,6 +971,40 @@ private fun CoachApp() {
                                 state = state,
                                 onIntent = { intent ->
                                     sessionDetailViewModel.handleIntent(intent)
+                                }
+                            )
+                        }
+                        entry<Routes.Learners> {
+                            val learnersViewModel: LearnersViewModel = koinViewModel()
+                            val state by learnersViewModel.state.collectAsState()
+
+                            LaunchedEffect(learnersViewModel) {
+                                learnersViewModel.handleIntent(LearnersContract.Intent.OnShown)
+                            }
+
+                            LaunchedEffect(learnersViewModel) {
+                                learnersViewModel.effect.collect { effect ->
+                                    when (effect) {
+                                        LearnersContract.Effect.NavigateBack -> {
+                                            navViewModel.pop()
+                                        }
+                                        is LearnersContract.Effect.NavigateToLearner -> {
+                                            navViewModel.navigateTo(Routes.Learner(effect.threadId, effect.name))
+                                        }
+                                        is LearnersContract.Effect.NavigateToChat -> {
+                                            navViewModel.navigateTo(Routes.Queries(effect.threadId))
+                                        }
+                                        is LearnersContract.Effect.ShowSnackbar -> {
+                                            CoachSnackbarManager.show(effect.message, effect.type)
+                                        }
+                                    }
+                                }
+                            }
+
+                            LearnersScreen(
+                                state = state,
+                                onIntent = { intent ->
+                                    learnersViewModel.handleIntent(intent)
                                 }
                             )
                         }

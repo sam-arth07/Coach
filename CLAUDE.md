@@ -96,7 +96,7 @@ A learner can ask on a coach's page for a notification once the coach can be boo
 
 ### Notes about learners
 
-`feature/learner/` is for coaches: the sessions with one learner so far and the coach's private note, both found by the conversation's id. Never show the note in the learner's view.
+`feature/learner/` is for coaches: the sessions with one learner so far and the coach's private note, both found by the conversation's id. `Learners*` lists everyone they teach, loaded again whenever it is shown. Never show the note in the learner's view.
 
 ### Reviews
 
