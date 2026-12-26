@@ -33,6 +33,7 @@ interface CoachHomeContract {
         data class OnChatClicked(val threadId: String) : Intent
         data object OnSessionHoursClicked : Intent
         data class OnSessionClicked(val bookingId: String) : Intent
+        data object OnReviewsClicked : Intent
         data object OnGalleryClicked : Intent
         data object Refresh : Intent
     }
@@ -44,6 +45,7 @@ interface CoachHomeContract {
         data class NavigateToChat(val threadId: String) : Effect
         data object NavigateToSessionHours : Effect
         data class NavigateToSession(val bookingId: String) : Effect
+        data object NavigateToReviews : Effect
         data object NavigateToGallery : Effect
         data class ShowSnackbar(
             val message: String,

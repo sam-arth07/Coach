@@ -82,6 +82,7 @@ class CoachHomeViewModel(
             CoachHomeContract.Intent.OnSessionHoursClicked -> emit(CoachHomeContract.Effect.NavigateToSessionHours)
             is CoachHomeContract.Intent.OnSessionClicked ->
                 emit(CoachHomeContract.Effect.NavigateToSession(intent.bookingId))
+            CoachHomeContract.Intent.OnReviewsClicked -> emit(CoachHomeContract.Effect.NavigateToReviews)
             CoachHomeContract.Intent.OnGalleryClicked -> emit(CoachHomeContract.Effect.NavigateToGallery)
             // Once loaded the profile is live, so only a failed load needs another go.
             CoachHomeContract.Intent.Refresh -> if (_state.value.error != null) loadProfile()

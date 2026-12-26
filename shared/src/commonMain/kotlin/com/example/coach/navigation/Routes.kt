@@ -86,6 +86,10 @@ sealed interface Routes : NavKey {
     @Serializable
     data object SessionTimes : Routes
 
+    /** What learners wrote about the signed-in coach. */
+    @Serializable
+    data object MyReviews : Routes
+
     // section is ProfileSection.name; kept as String so the route stays @Serializable-simple
     @Serializable
     data class EditCoachProfile(val section: String? = null) : Routes

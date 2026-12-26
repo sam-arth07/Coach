@@ -41,6 +41,10 @@ data class SubmitReviewRequestBody(
     val comment: String
 )
 
+/** The rating and comment are those the coach read, so that the answer isn't put under a changed review. */
+@Serializable
+data class ReviewReplyRequestBody(val reply: String, val rating: Int, val comment: String)
+
 /** The caller's own review of a coach, null when they have not left one. */
 @Serializable
 data class MyReviewResponse(val review: Review? = null)

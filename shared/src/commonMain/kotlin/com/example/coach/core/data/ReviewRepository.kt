@@ -13,4 +13,7 @@ interface ReviewRepository {
     /** Null when the signed-in learner has not reviewed this coach. */
     suspend fun getMyReview(coachId: String): Review?
     suspend fun getReviewsForCoach(coachId: String): List<Review>
+
+    /** The signed-in coach's answer to a [review] they received. An empty [text] takes it back. */
+    suspend fun reply(review: Review, text: String)
 }

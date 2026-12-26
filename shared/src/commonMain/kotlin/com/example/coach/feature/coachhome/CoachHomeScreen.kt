@@ -119,6 +119,13 @@ fun CoachHomeScreen(
                 stats = state.stats,
                 onRequestsClick = { onIntent(CoachHomeContract.Intent.OnChatsClicked) }
             )
+
+            CoachButton(
+                text = "Read and answer my reviews",
+                onClick = { onIntent(CoachHomeContract.Intent.OnReviewsClicked) },
+                variant = CoachButtonVariant.Outlined,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
