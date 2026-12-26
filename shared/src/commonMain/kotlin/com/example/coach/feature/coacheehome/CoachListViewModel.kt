@@ -3,6 +3,9 @@ package com.example.coach.feature.coacheehome
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.CoachRepository
+import com.example.coach.core.data.SavedCoachRepository
+import com.example.coach.core.model.Coach
+import com.example.coach.core.session.SessionManager
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -17,7 +20,9 @@ import kotlinx.coroutines.launch
  * all. A sentinel flag prevents re-loading the same category on recomposition.
  */
 class CoachListViewModel(
-    private val coachRepository: CoachRepository
+    private val coachRepository: CoachRepository,
+    private val savedCoachRepository: SavedCoachRepository,
+    private val session: SessionManager
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CoachListContract.State())
@@ -29,6 +34,14 @@ class CoachListViewModel(
     /** Sentinel: distinguish "never loaded" (UNSET) from "loaded with null". */
     private var initialLoadDone = false
     private var currentCategoryId: String? = null
+
+    init {
+        viewModelScope.launch {
+            savedCoachRepository.saved.collect { saved ->
+                _state.update { it.copy(savedIds = saved.mapTo(mutableSetOf()) { coach -> coach.id }) }
+            }
+        }
+    }
 
     fun handleIntent(intent: CoachListContract.Intent) {
         when (intent) {
@@ -43,6 +56,8 @@ class CoachListViewModel(
             is CoachListContract.Intent.OnCoachClicked -> viewModelScope.launch {
                 _effect.emit(CoachListContract.Effect.NavigateToCoachDetail(intent.coachId))
             }
+
+            is CoachListContract.Intent.OnSaveClicked -> toggleSaved(intent.coach)
 
             CoachListContract.Intent.OnBackClicked -> viewModelScope.launch {
                 _effect.emit(CoachListContract.Effect.NavigateBack)
@@ -66,6 +81,17 @@ class CoachListViewModel(
                     filteredCoaches = s.coaches.applyFilters(intent.filters)
                 )
             }
+        }
+    }
+
+    private fun toggleSaved(coach: Coach) {
+        viewModelScope.launch {
+            if (session.account == null) {
+                _effect.emit(CoachListContract.Effect.ShowSnackbar("Sign in to save coaches"))
+                _effect.emit(CoachListContract.Effect.NavigateToWelcome)
+                return@launch
+            }
+            savedCoachRepository.trySetSaved(coach, isSaved = coach.id !in _state.value.savedIds)
         }
     }
 

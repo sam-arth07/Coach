@@ -131,8 +131,12 @@ fun CoachListScreen(
                         items(state.filteredCoaches, key = { it.id }) { coach ->
                             CoachListItem(
                                 coach = coach,
+                                isSaved = coach.id in state.savedIds,
                                 onClick = {
                                     onIntent(CoachListContract.Intent.OnCoachClicked(coach.id))
+                                },
+                                onSaveClick = {
+                                    onIntent(CoachListContract.Intent.OnSaveClicked(coach))
                                 }
                             )
                         }

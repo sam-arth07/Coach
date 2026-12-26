@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -76,52 +76,60 @@ fun CoacheeHomeScreen(
             )
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(padding)
-        ) {
-            // Header: avatar + greeting + location
-            DiscoveryHeader(
-                greeting = state.greeting,
-                userName = state.userName,
-                photoRef = state.photoRef,
-                isGuest = state.isGuest,
-                selectedLocation = state.selectedLocation,
-                onGalleryClick = { onIntent(CoacheeHomeContract.Intent.OnGalleryClicked) },
-                onLocationClick = { onIntent(CoacheeHomeContract.Intent.OnLocationClicked) },
-                onProfileClick = { onIntent(CoacheeHomeContract.Intent.OnProfileClicked) }
-            )
-
-            Spacer(Modifier.height(CoachTheme.spacing.medium))
-
-            if (state.searchQuery.isBlank()) {
-                TopCard(state = state, onIntent = onIntent)
-            }
-
-            // Search bar
-            CoachTextField(
-                value = state.searchQuery,
-                onValueChange = { onIntent(CoacheeHomeContract.Intent.OnSearchQueryChanged(it)) },
-                placeholder = "What do you want to learn?",
-                leadingIcon = {
-                    Icon(
-                        imageVector = Lucide.Search,
-                        contentDescription = "Search",
-                        tint = CoachTheme.colors.textSecondary
-                    )
-                }
-            )
-
-            Spacer(Modifier.height(CoachTheme.spacing.large))
-
+        // Lazy, because it ends with every coach there is.
+        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = padding) {
+            item { HomeTop(state = state, onIntent = onIntent) }
             if (state.searchQuery.isNotBlank()) {
-                SearchResults(state = state, onIntent = onIntent)
+                searchResults(state = state, onIntent = onIntent)
             } else {
-                BrowseContent(state = state, onIntent = onIntent)
+                item { BrowseTop(state = state, onIntent = onIntent) }
+                discoveryGrid(state = state, onIntent = onIntent)
             }
         }
+    }
+}
+
+/** What stays above both the coaches and the search results. */
+@Composable
+private fun HomeTop(
+    state: CoacheeHomeContract.State,
+    onIntent: (CoacheeHomeContract.Intent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        // Header: avatar + greeting + location
+        DiscoveryHeader(
+            greeting = state.greeting,
+            userName = state.userName,
+            photoRef = state.photoRef,
+            isGuest = state.isGuest,
+            selectedLocation = state.selectedLocation,
+            onGalleryClick = { onIntent(CoacheeHomeContract.Intent.OnGalleryClicked) },
+            onLocationClick = { onIntent(CoacheeHomeContract.Intent.OnLocationClicked) },
+            onProfileClick = { onIntent(CoacheeHomeContract.Intent.OnProfileClicked) }
+        )
+
+        Spacer(Modifier.height(CoachTheme.spacing.medium))
+
+        if (state.searchQuery.isBlank()) {
+            TopCard(state = state, onIntent = onIntent)
+        }
+
+        // Search bar
+        CoachTextField(
+            value = state.searchQuery,
+            onValueChange = { onIntent(CoacheeHomeContract.Intent.OnSearchQueryChanged(it)) },
+            placeholder = "What do you want to learn?",
+            leadingIcon = {
+                Icon(
+                    imageVector = Lucide.Search,
+                    contentDescription = "Search",
+                    tint = CoachTheme.colors.textSecondary
+                )
+            }
+        )
+
+        Spacer(Modifier.height(CoachTheme.spacing.large))
     }
 }
 
@@ -202,12 +210,37 @@ private fun DiscoveryHeader(
 // Search results
 // ---------------------------------------------------------------------------
 
-@Composable
-private fun SearchResults(
+private fun LazyListScope.searchResults(
     state: CoacheeHomeContract.State,
     onIntent: (CoacheeHomeContract.Intent) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+    if (state.isSearching || state.searchFailed || state.searchResults.isEmpty()) {
+        item { NoSearchResults(state = state, onIntent = onIntent) }
+        return
+    }
+    val savedIds = state.savedIds
+    items(state.searchResults, key = { it.id }) { coach ->
+        CoachListItem(
+            coach = coach,
+            isSaved = coach.id in savedIds,
+            onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(coach.id)) },
+            onSaveClick = { onIntent(CoacheeHomeContract.Intent.OnSaveClicked(coach)) },
+            modifier = Modifier.padding(bottom = CoachTheme.spacing.small)
+        )
+    }
+}
+
+/** While searching, and when that failed or found no one. */
+@Composable
+private fun NoSearchResults(
+    state: CoacheeHomeContract.State,
+    onIntent: (CoacheeHomeContract.Intent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+    ) {
         if (state.isSearching) {
             repeat(3) {
                 CoachShimmerBox(
@@ -224,7 +257,7 @@ private fun SearchResults(
                 actionLabel = "Try again",
                 onAction = { onIntent(CoacheeHomeContract.Intent.OnSearchRetried) }
             )
-        } else if (state.searchResults.isEmpty()) {
+        } else {
             Spacer(Modifier.height(CoachTheme.spacing.large))
             Text(
                 text = "No coaches found for \"${state.searchQuery}\"",
@@ -232,13 +265,6 @@ private fun SearchResults(
                 color = CoachTheme.colors.textSecondary,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
-        } else {
-            state.searchResults.forEach { coach ->
-                CoachListItem(
-                    coach = coach,
-                    onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(coach.id)) }
-                )
-            }
         }
     }
 }
@@ -247,90 +273,72 @@ private fun SearchResults(
 // Browse content
 // ---------------------------------------------------------------------------
 
+/** Everything between the search bar and the coaches. */
 @Composable
-private fun BrowseContent(
+private fun BrowseTop(
     state: CoacheeHomeContract.State,
-    onIntent: (CoacheeHomeContract.Intent) -> Unit
+    onIntent: (CoacheeHomeContract.Intent) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    if (state.myCoaches.isNotEmpty()) {
-        MyCoaches(
-            coaches = state.myCoaches,
-            onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(it)) }
-        )
-        Spacer(Modifier.height(CoachTheme.spacing.large))
-    }
-
-    // Personalised section headline
-    Text(
-        text = state.headline,
-        style = CoachTheme.typography.headlineMedium,
-        color = CoachTheme.colors.textPrimary
-    )
-
-    Spacer(Modifier.height(CoachTheme.spacing.medium))
-
-    // Categories
-    if (state.isLoading) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
-            items(4) {
-                CoachShimmerBox(
-                    isLoading = true,
-                    modifier = Modifier.size(88.dp)
-                ) {}
-            }
+    Column(modifier = modifier) {
+        if (state.myCoaches.isNotEmpty()) {
+            MyCoaches(
+                coaches = state.myCoaches,
+                onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(it)) }
+            )
+            Spacer(Modifier.height(CoachTheme.spacing.large))
         }
-    } else {
-        CategoryRow(categories = state.categories, onIntent = onIntent)
-    }
 
-    Spacer(Modifier.height(CoachTheme.spacing.large))
-
-    // "All coaches · N" section header
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+        // Personalised section headline
         Text(
-            text = if (state.isShowingSaved) "Saved coaches" else "All coaches",
-            style = CoachTheme.typography.titleMedium,
-            color = CoachTheme.colors.textPrimary,
-            modifier = Modifier.weight(1f)
+            text = state.headline,
+            style = CoachTheme.typography.headlineMedium,
+            color = CoachTheme.colors.textPrimary
         )
-        Text(
-            text = "${state.filteredCoaches.size}",
-            style = CoachTheme.typography.bodyMedium,
-            color = CoachTheme.colors.textSecondary
-        )
-    }
 
-    Spacer(Modifier.height(CoachTheme.spacing.small))
+        Spacer(Modifier.height(CoachTheme.spacing.medium))
 
-    // Filter chip row
-    FilterChipRow(state = state, onIntent = onIntent)
-
-    Spacer(Modifier.height(CoachTheme.spacing.medium))
-
-    // Discovery grid (chunked rows to avoid nested scroll conflict)
-    if (state.isLoading) {
-        Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)) {
-            repeat(2) {
-                Row(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)) {
-                    repeat(2) {
-                        CoachShimmerBox(
-                            isLoading = true,
-                            modifier = Modifier.weight(1f).height(220.dp)
-                        ) {}
-                    }
+        // Categories
+        if (state.isLoading) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+                items(4) {
+                    CoachShimmerBox(
+                        isLoading = true,
+                        modifier = Modifier.size(88.dp)
+                    ) {}
                 }
             }
+        } else {
+            CategoryRow(categories = state.categories, onIntent = onIntent)
         }
-    } else if (state.filteredCoaches.isEmpty()) {
-        NoCoaches(state)
-    } else {
-        CoachDiscoveryGrid(coaches = state.filteredCoaches, savedIds = state.savedIds, onIntent = onIntent)
-    }
 
-    Spacer(Modifier.height(CoachTheme.spacing.large))
+        Spacer(Modifier.height(CoachTheme.spacing.large))
+
+        // "All coaches · N" section header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (state.isShowingSaved) "Saved coaches" else "All coaches",
+                style = CoachTheme.typography.titleMedium,
+                color = CoachTheme.colors.textPrimary,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = "${state.filteredCoaches.size}",
+                style = CoachTheme.typography.bodyMedium,
+                color = CoachTheme.colors.textSecondary
+            )
+        }
+
+        Spacer(Modifier.height(CoachTheme.spacing.small))
+
+        // Filter chip row
+        FilterChipRow(state = state, onIntent = onIntent)
+
+        Spacer(Modifier.height(CoachTheme.spacing.medium))
+    }
 }
 
 @Composable
@@ -546,30 +554,61 @@ private fun FilterChipRow(
 // Discovery grid
 // ---------------------------------------------------------------------------
 
-@Composable
-private fun CoachDiscoveryGrid(
-    coaches: List<Coach>,
-    savedIds: Set<String>,
+private fun LazyListScope.discoveryGrid(
+    state: CoacheeHomeContract.State,
     onIntent: (CoacheeHomeContract.Intent) -> Unit
 ) {
-    // Chunked rows (2 per row) to avoid LazyVerticalGrid nested-scroll conflict.
-    Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)) {
-        coaches.chunked(2).forEach { rowCoaches ->
-            Row(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)) {
-                rowCoaches.forEach { coach ->
-                    DiscoveryCoachCard(
-                        coach = coach,
-                        isSaved = coach.id in savedIds,
-                        onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(coach.id)) },
-                        onSaveClick = { onIntent(CoacheeHomeContract.Intent.OnSaveClicked(coach)) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                // Fill empty slot when last row has one coach
-                if (rowCoaches.size == 1) {
-                    Spacer(Modifier.weight(1f))
-                }
+    when {
+        state.isLoading -> items(2) { LoadingRow(Modifier.padding(bottom = CoachTheme.spacing.medium)) }
+
+        state.filteredCoaches.isEmpty() -> item { NoCoaches(state) }
+
+        else -> {
+            val savedIds = state.savedIds
+            items(state.filteredCoaches.chunked(2)) { coaches ->
+                CoachRow(
+                    coaches = coaches,
+                    savedIds = savedIds,
+                    onIntent = onIntent,
+                    modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun LoadingRow(modifier: Modifier = Modifier) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)) {
+        repeat(2) {
+            CoachShimmerBox(
+                isLoading = true,
+                modifier = Modifier.weight(1f).height(220.dp)
+            ) {}
+        }
+    }
+}
+
+@Composable
+private fun CoachRow(
+    coaches: List<Coach>,
+    savedIds: Set<String>,
+    onIntent: (CoacheeHomeContract.Intent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)) {
+        coaches.forEach { coach ->
+            DiscoveryCoachCard(
+                coach = coach,
+                isSaved = coach.id in savedIds,
+                onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(coach.id)) },
+                onSaveClick = { onIntent(CoacheeHomeContract.Intent.OnSaveClicked(coach)) },
+                modifier = Modifier.weight(1f)
+            )
+        }
+        // Fill the empty slot when the last row has one coach
+        if (coaches.size == 1) {
+            Spacer(Modifier.weight(1f))
         }
     }
 }
