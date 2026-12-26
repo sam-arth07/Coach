@@ -31,6 +31,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +73,7 @@ import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.components.CoachModalBottomSheet
 import com.example.coach.designsystem.components.CoachPagerDots
 import com.example.coach.designsystem.components.CoachPhoto
+import com.example.coach.designsystem.components.CoachPhotoViewer
 import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachRatingStars
 import com.example.coach.designsystem.components.CoachSnackbar
@@ -182,6 +187,15 @@ private fun CoachDetailContent(
         }
     }
 
+    var openPhoto by remember { mutableStateOf<String?>(null) }
+    openPhoto?.let {
+        CoachPhotoViewer(
+            photoRef = it,
+            contentDescription = "${coach.name}'s portfolio photo",
+            onDismiss = { openPhoto = null }
+        )
+    }
+
     val sp = CoachTheme.spacing
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -203,10 +217,13 @@ private fun CoachDetailContent(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize()
                 ) { page ->
+                    val photoRef = coach.photoGallery.getOrNull(page)
                     CoachPhoto(
-                        photoRef = coach.photoGallery.getOrNull(page),
+                        photoRef = photoRef,
                         contentDescription = "${coach.name}'s portfolio photo",
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable(enabled = photoRef != null, onClickLabel = "Open") { openPhoto = photoRef }
                     ) {
                         val (startColor, endColor) = heroGradients[page % heroGradients.size]
                         Box(

@@ -49,10 +49,12 @@ import com.composables.icons.lucide.Image
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Send
 import com.composables.icons.lucide.Star
+import com.composables.icons.lucide.StickyNote
 import com.composables.icons.lucide.X
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
 import com.example.coach.core.time.dateIn
+import com.example.coach.core.time.startLabel
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
@@ -96,9 +98,9 @@ internal fun ChatScreen(
                     CoachCircularProgress(modifier = Modifier.align(Alignment.Center))
                 } else {
                     ChatMessages(
-                        messages = state.messages,
-                        isCoachView = state.isCoachView,
-                        onPhotoClick = { openPhoto = it }
+                        state = state,
+                        onPhotoClick = { openPhoto = it },
+                        onBookClick = { onIntent(QueriesContract.Intent.OnBookClicked(it)) }
                     )
                 }
             }
@@ -162,9 +164,16 @@ private fun ChatTopBar(
                 modifier = Modifier.weight(1f).padding(horizontal = CoachTheme.spacing.small)
             )
             if (isCoachView && !thread.accountDeleted) {
+                IconButton(onClick = { onIntent(QueriesContract.Intent.OnNotesClicked) }) {
+                    Icon(
+                        imageVector = Lucide.StickyNote,
+                        contentDescription = "Your notes on $name",
+                        tint = CoachTheme.colors.textPrimary
+                    )
+                }
                 CoachButton(
-                    text = "Notes",
-                    onClick = { onIntent(QueriesContract.Intent.OnNotesClicked) },
+                    text = "Suggest time",
+                    onClick = { onIntent(QueriesContract.Intent.OnSuggestTimeClicked) },
                     variant = CoachButtonVariant.Outlined
                 )
             }
@@ -178,7 +187,7 @@ private fun ChatTopBar(
                 }
                 CoachButton(
                     text = "Book",
-                    onClick = { onIntent(QueriesContract.Intent.OnBookClicked) },
+                    onClick = { onIntent(QueriesContract.Intent.OnBookClicked()) },
                     variant = CoachButtonVariant.Outlined
                 )
             }
@@ -204,15 +213,17 @@ private fun QuickReplies(replies: List<String>, onPick: (String) -> Unit) {
 
 @Composable
 private fun ChatMessages(
-    messages: List<QueryMessage>,
-    isCoachView: Boolean,
-    onPhotoClick: (String) -> Unit
+    state: QueriesContract.State,
+    onPhotoClick: (String) -> Unit,
+    onBookClick: (Long) -> Unit
 ) {
+    val messages = state.messages
     val now by currentMinute()
     val timeZone = TimeZone.currentSystemDefault()
     val today = now.dateIn(timeZone)
     val items = remember(messages, today) { chatItems(messages, now, timeZone) }
     val listState = rememberLazyListState()
+    val canBook = !state.isCoachView && state.selectedThread?.accountDeleted != true
     var shownCount by remember { mutableIntStateOf(0) }
 
     // Follow the conversation, but don't pull someone who scrolled up to read
@@ -222,7 +233,7 @@ private fun ChatMessages(
         // The list keeps its place when messages are added, which moves the
         // previous end up by as many items.
         val wasAtEnd = listState.firstVisibleItemIndex <= items.size - shownCount
-        val isOwnMessage = lastMessage.senderIsCoach == isCoachView
+        val isOwnMessage = lastMessage.senderIsCoach == state.isCoachView
         if (wasAtEnd || isOwnMessage) listState.animateScrollToItem(0)
         shownCount = items.size
     }
@@ -245,9 +256,14 @@ private fun ChatMessages(
                 is ChatItem.Message -> MessageBubble(
                     message = item.message,
                     time = item.time,
-                    isOwnMessage = item.message.senderIsCoach == isCoachView,
+                    isOwnMessage = item.message.senderIsCoach == state.isCoachView,
                     onPhotoClick = onPhotoClick
-                )
+                ) {
+                    val suggested = item.message.suggestedStartsAtEpochMs
+                    if (suggested != null && suggested > now && canBook) {
+                        BookSuggestion(isBooked = suggested in state.bookedTimes, onBookClick = { onBookClick(suggested) })
+                    }
+                }
             }
         }
     }
@@ -258,7 +274,8 @@ private fun MessageBubble(
     message: QueryMessage,
     time: String?,
     isOwnMessage: Boolean,
-    onPhotoClick: (String) -> Unit
+    onPhotoClick: (String) -> Unit,
+    action: @Composable () -> Unit
 ) {
     val bubbleColor =
         if (isOwnMessage) CoachTheme.colors.brandPrimary else CoachTheme.colors.surfaceSecondary
@@ -297,12 +314,16 @@ private fun MessageBubble(
                     .padding(horizontal = CoachTheme.spacing.medium, vertical = CoachTheme.spacing.small)
             ) {
                 Text(
-                    text = message.text,
+                    // In this phone's time zone, while the text has the coach's.
+                    text = message.suggestedStartsAtEpochMs
+                        ?.let { "How about ${it.startLabel(TimeZone.currentSystemDefault())}?" }
+                        ?: message.text,
                     style = CoachTheme.typography.bodyMedium,
                     color = textColor
                 )
             }
         }
+        action()
         if (time != null) {
             Text(
                 text = time,
@@ -310,6 +331,19 @@ private fun MessageBubble(
                 color = CoachTheme.colors.textSecondary
             )
         }
+    }
+}
+
+@Composable
+private fun BookSuggestion(isBooked: Boolean, onBookClick: () -> Unit) {
+    if (isBooked) {
+        Text(
+            text = "You booked this time",
+            style = CoachTheme.typography.labelMedium,
+            color = CoachTheme.colors.textSecondary
+        )
+    } else {
+        CoachButton(text = "Book this time", onClick = onBookClick)
     }
 }
 

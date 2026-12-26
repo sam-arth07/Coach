@@ -51,6 +51,9 @@ import com.example.coach.feature.booking.SessionHoursViewModel
 import com.example.coach.feature.booking.SessionsContract
 import com.example.coach.feature.booking.SessionsScreen
 import com.example.coach.feature.booking.SessionsViewModel
+import com.example.coach.feature.booking.SuggestTimeContract
+import com.example.coach.feature.booking.SuggestTimeScreen
+import com.example.coach.feature.booking.SuggestTimeViewModel
 import com.example.coach.feature.coacheehome.CoachDetailContract
 import com.example.coach.feature.coacheehome.CoachDetailScreen
 import com.example.coach.feature.coacheehome.CoachDetailViewModel
@@ -722,7 +725,10 @@ private fun CoachApp() {
                                             navViewModel.openTab(HomeTab.Home)
                                         }
                                         is QueriesContract.Effect.NavigateToBookSession -> {
-                                            navViewModel.navigateTo(Routes.BookSession(effect.coachId))
+                                            navViewModel.navigateTo(Routes.BookSession(effect.coachId, effect.startsAtEpochMs))
+                                        }
+                                        is QueriesContract.Effect.NavigateToSuggestTime -> {
+                                            navViewModel.navigateTo(Routes.SuggestTime(effect.threadId, effect.coachId, effect.name))
                                         }
                                         is QueriesContract.Effect.NavigateToLearner -> {
                                             navViewModel.navigateTo(Routes.Learner(effect.threadId, effect.name))
@@ -799,6 +805,38 @@ private fun CoachApp() {
                                 state = state,
                                 onIntent = { intent ->
                                     moveSessionViewModel.handleIntent(intent)
+                                }
+                            )
+                        }
+                        entry<Routes.SuggestTime> { key ->
+                            val suggestTimeViewModel: SuggestTimeViewModel = koinViewModel()
+                            val state by suggestTimeViewModel.state.collectAsState()
+
+                            LaunchedEffect(key) {
+                                suggestTimeViewModel.handleIntent(SuggestTimeContract.Intent.Load(key.threadId, key.coachId))
+                            }
+
+                            LaunchedEffect(suggestTimeViewModel) {
+                                suggestTimeViewModel.effect.collect { effect ->
+                                    when (effect) {
+                                        SuggestTimeContract.Effect.NavigateBack -> {
+                                            navViewModel.pop()
+                                        }
+                                        SuggestTimeContract.Effect.NavigateToHours -> {
+                                            navViewModel.navigateTo(Routes.SessionHours)
+                                        }
+                                        is SuggestTimeContract.Effect.ShowSnackbar -> {
+                                            CoachSnackbarManager.show(effect.message, effect.type)
+                                        }
+                                    }
+                                }
+                            }
+
+                            SuggestTimeScreen(
+                                name = key.name,
+                                state = state,
+                                onIntent = { intent ->
+                                    suggestTimeViewModel.handleIntent(intent)
                                 }
                             )
                         }

@@ -47,6 +47,9 @@ interface QueriesRepository {
     /** Like [sendMessage], for a photo uploaded with [ProfileImageRepository]. */
     suspend fun sendPhoto(threadId: String, photoRef: String, senderIsCoach: Boolean, requestId: String): QueryMessage
 
+    /** The coach proposes one of their free times. The learner answers by booking it. */
+    suspend fun suggestTime(threadId: String, startsAtEpochMs: Long, requestId: String): QueryMessage
+
     /**
      * Idempotent per (coachId, coacheeName): if a thread between the pair
      * already exists, [firstMessage] is appended to it and the existing

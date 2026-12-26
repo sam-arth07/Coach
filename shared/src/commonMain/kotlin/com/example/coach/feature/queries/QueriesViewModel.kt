@@ -2,6 +2,7 @@ package com.example.coach.feature.queries
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.RequestIds
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -41,6 +43,7 @@ class QueriesViewModel(
     private val queriesRepository: QueriesRepository,
     private val reviewRepository: ReviewRepository,
     private val photoRepository: ProfileImageRepository,
+    private val bookingRepository: BookingRepository,
     private val session: SessionManager
 ) : ViewModel() {
 
@@ -98,8 +101,10 @@ class QueriesViewModel(
         val thread = _state.value.selectedThread
         val effect = when (intent) {
             QueriesContract.Intent.OnFindCoachClicked -> QueriesContract.Effect.NavigateToHome
-            QueriesContract.Intent.OnBookClicked ->
-                thread?.let { QueriesContract.Effect.NavigateToBookSession(it.coachId) }
+            is QueriesContract.Intent.OnBookClicked ->
+                thread?.let { QueriesContract.Effect.NavigateToBookSession(it.coachId, intent.startsAtEpochMs) }
+            QueriesContract.Intent.OnSuggestTimeClicked ->
+                thread?.let { QueriesContract.Effect.NavigateToSuggestTime(it.id, it.coachId, it.coacheeName) }
             QueriesContract.Intent.OnNotesClicked ->
                 thread?.let { QueriesContract.Effect.NavigateToLearner(it.id, it.coacheeName) }
             QueriesContract.Intent.OnBackClicked -> QueriesContract.Effect.NavigateBack
@@ -194,6 +199,7 @@ class QueriesViewModel(
     private fun followChat(threadId: String) {
         chatJob?.cancel()
         chatJob = viewModelScope.launch {
+            launch { followBookedTimes() }
             queriesRepository.messages(threadId)
                 .retryWhen { cause, attempt ->
                     if (attempt == 0L) showError(cause, "Couldn't load messages")
@@ -204,6 +210,20 @@ class QueriesViewModel(
                     received = it
                     showMessages()
                 }
+        }
+    }
+
+    /** Only while a suggestion is on screen, which is the only place that needs them. */
+    private suspend fun followBookedTimes() {
+        if (_state.value.isCoachView) return
+        _state.first { it.messages.any { m -> m.suggestedStartsAtEpochMs != null } }
+        bookingRepository.upcoming(asCoach = false).collect { result ->
+            result.onSuccess { sessions ->
+                _state.update {
+                    val withThisCoach = sessions.filter { s -> s.coachId == it.selectedThread?.coachId }
+                    it.copy(bookedTimes = withThisCoach.mapTo(mutableSetOf()) { s -> s.startsAtEpochMs })
+                }
+            }
         }
     }
 
@@ -221,6 +241,7 @@ class QueriesViewModel(
                 isChatLoading = false,
                 draftMessage = "",
                 photoDraft = null,
+                bookedTimes = emptySet(),
                 isOnlyChat = false
             )
         }

@@ -55,6 +55,7 @@ import com.example.coach.feature.booking.MoveSessionViewModel
 import com.example.coach.feature.booking.SessionDetailViewModel
 import com.example.coach.feature.booking.SessionHoursViewModel
 import com.example.coach.feature.booking.SessionsViewModel
+import com.example.coach.feature.booking.SuggestTimeViewModel
 import com.example.coach.feature.coacheehome.CoachDetailViewModel
 import com.example.coach.feature.coacheehome.CoachListViewModel
 import com.example.coach.feature.coacheehome.CoacheeHomeViewModel
@@ -169,6 +170,7 @@ val appModule = module {
     viewModelOf(::QueriesViewModel)
     viewModelOf(::BookSessionViewModel)
     viewModelOf(::MoveSessionViewModel)
+    viewModelOf(::SuggestTimeViewModel)
     viewModelOf(::SessionsViewModel)
     viewModelOf(::DeleteAccountViewModel)
     viewModelOf(::SessionDetailViewModel)

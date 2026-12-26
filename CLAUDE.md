@@ -90,6 +90,10 @@ Adding a screen requires touching four places:
 
 `feature/learner/` is for coaches: the sessions with one learner so far and the coach's private note, both found by the conversation's id. Never show the note in the learner's view.
 
+### Suggested times
+
+A coach can't book for a learner, but can suggest a free time in the chat (`SuggestTime*`). It is a message with `suggestedStartsAtEpochMs`; the learner's "Book this time" opens the normal booking form with that time picked.
+
 ### Saved coaches
 
 `SavedCoachRepository` holds the learner's whole list. A tap on a heart shows at once and is taken back if the request fails, so take the state of a heart from there and don't keep your own.
