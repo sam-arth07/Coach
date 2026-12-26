@@ -41,6 +41,7 @@ def finish(c): crashes(); sys.exit(c)
 def start(): sh('monkey','-p',PKG,'-c','android.intent.category.LAUNCHER','1')
 apk=sys.argv[1]; full=len(sys.argv)>2
 print('######',apk)
+for p in ('categories','coaches?limit=2'): print('API',p,subprocess.run(['curl','-s','-m','90','https://coach-backend-trin.onrender.com/'+p],capture_output=True,text=True).stdout[:300])
 subprocess.run(['adb','uninstall',PKG],capture_output=True)
 print(subprocess.run(['adb','install','-g',apk],capture_output=True,text=True).stdout)
 subprocess.run(['adb','logcat','-c']); start()

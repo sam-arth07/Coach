@@ -6,11 +6,6 @@ v() { name=$1; shift; flags=$1; shift
   ./gradlew :androidApp:assembleRelease $flags -q > /tmp/out.txt 2>&1 || { echo FAILED; grep -v "^\s*at " /tmp/out.txt | head -60; cat $out/mapping/release/missing_rules.txt 2>/dev/null; return 1; }
   python3 lab/apk.py $apk; cp $apk /tmp/apks/$name.apk
 }
-v sdkrules ""
-v wide "" clerk=wide
-v final "" clerk=1
-AN=$(ls $ANDROID_HOME/cmdline-tools/*/bin/apkanalyzer | tail -1)
-$AN dex packages --proguard-mappings $out/mapping/release/mapping.txt $apk 2>/dev/null | grep "^P" | awk -F'\t' '{n=split($NF,a,"."); if (n<=3) print $4, $3, $NF}' | sort -rn | head -70
 v final-compat "-Pandroid.enableR8.fullMode=false" clerk=1
 v final-nores "" clerk=1 nores=1
 v final-noloc "" clerk=1 noloc=1
