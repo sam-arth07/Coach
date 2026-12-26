@@ -905,6 +905,9 @@ private fun CoachApp() {
                                         is SessionDetailContract.Effect.NavigateToBookSession -> {
                                             navViewModel.navigateTo(Routes.BookSession(effect.coachId, effect.startsAtEpochMs))
                                         }
+                                        SessionDetailContract.Effect.NavigateToSessionHours -> {
+                                            navViewModel.navigateTo(Routes.SessionHours)
+                                        }
                                         is SessionDetailContract.Effect.NavigateToMoveSession -> {
                                             navViewModel.navigateTo(Routes.MoveSession(effect.bookingId))
                                         }

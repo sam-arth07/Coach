@@ -58,6 +58,7 @@ fun SessionDetailScreen(
             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
         ) {
             BookingSummary(booking, state.isCoachView, otherName)
+            JoinSession(state, otherFirstName, onIntent)
             if (booking.note.isNotBlank()) {
                 BookingSectionTitle(if (state.isCoachView) "Their note" else "Your note")
                 Text(
@@ -78,7 +79,7 @@ fun SessionDetailScreen(
             CoachButton(
                 text = if (booking.accountDeleted) "Open chat" else "Message $otherFirstName",
                 onClick = { onIntent(SessionDetailContract.Intent.OnMessageClicked) },
-                variant = if (state.canBookAgain) CoachButtonVariant.Outlined else CoachButtonVariant.Filled,
+                variant = if (state.canBookAgain || state.joinLink != null) CoachButtonVariant.Outlined else CoachButtonVariant.Filled,
                 modifier = Modifier.fillMaxWidth()
             )
             if (state.isCoachView && !booking.accountDeleted) {
@@ -183,7 +184,7 @@ private fun AddToCalendarButton(
                 title = "Session with ${booking.otherName(isCoachView).ifBlank { if (isCoachView) "a coachee" else "your coach" }}",
                 startsAtEpochMs = booking.startsAtEpochMs,
                 endsAtEpochMs = booking.endsAtEpochMs,
-                location = booking.placeLabel(),
+                location = booking.meetingLink.ifBlank { booking.placeLabel() },
                 notes = "Booked in the Coach app. If the session is moved or cancelled there, change it here too."
             )
             if (!addToCalendar(event)) onIntent(SessionDetailContract.Intent.OnCalendarAppMissing)

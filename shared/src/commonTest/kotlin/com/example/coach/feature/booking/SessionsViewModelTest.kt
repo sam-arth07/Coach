@@ -3,6 +3,7 @@ package com.example.coach.feature.booking
 import com.example.coach.core.data.MockLearnerRepository
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
+import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.session.UserRole
 import kotlin.test.AfterTest
@@ -151,6 +152,17 @@ class SessionsViewModelTest {
         assertFalse(state(isCoachView = true, booking("b1")).canMove)
         assertFalse(state(isCoachView = false, past.first()).canMove)
         assertFalse(state(isCoachView = false, booking("b1").copy(accountDeleted = true)).canMove)
+    }
+
+    @Test
+    fun onlyAnOnlineSessionThatIsntOverCanBeJoined() {
+        val link = "https://meet.google.com/abc-defg-hij"
+        fun state(booking: Booking) = SessionDetailContract.State(booking = booking)
+        assertEquals(link, state(booking("b1").copy(meetingLink = link)).joinLink)
+        assertNull(state(booking("b1")).joinLink)
+        assertTrue(state(booking("b1")).isOnlineAhead)
+        assertFalse(state(booking("b1").copy(deliveryMode = DeliveryMode.IN_PERSON)).isOnlineAhead)
+        assertNull(state(booking("b1", upcoming = false).copy(meetingLink = link)).joinLink)
     }
 
     @Test

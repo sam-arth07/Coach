@@ -53,6 +53,9 @@ class SessionDetailViewModel(
                 leaveFor { SessionDetailContract.Effect.NavigateToMoveSession(it.id) }
             SessionDetailContract.Intent.OnNotesClicked ->
                 leaveFor { SessionDetailContract.Effect.NavigateToLearner(it.threadId, it.coacheeName) }
+            SessionDetailContract.Intent.OnAddLinkClicked -> emit(SessionDetailContract.Effect.NavigateToSessionHours)
+            SessionDetailContract.Intent.OnLinkNotOpened ->
+                emit(SessionDetailContract.Effect.ShowSnackbar("Couldn't open the meeting link", CoachSnackbarType.Error))
             is SessionDetailContract.Intent.CancelIntent -> handleCancelIntent(intent)
             SessionDetailContract.Intent.OnBackClicked -> emit(SessionDetailContract.Effect.NavigateBack)
         }
@@ -84,6 +87,8 @@ class SessionDetailViewModel(
         if (bookingId == id) {
             // Back from another screen, which may be the one where the coach edits the note.
             _state.value.booking?.let(::loadLearner)
+            // Or the one where the coach adds the link.
+            bookingRepository.refresh()
             return
         }
         bookingId = id

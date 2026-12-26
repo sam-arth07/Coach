@@ -39,7 +39,9 @@ data class Booking(
     /** False once it is over or was cancelled. */
     val upcoming: Boolean,
     /** The other person deleted their account. */
-    val accountDeleted: Boolean = false
+    val accountDeleted: Boolean = false,
+    /** Where to join an online session that isn't over. Empty until the coach gives one. */
+    val meetingLink: String = ""
 ) {
     val minutes: Int get() = ((endsAtEpochMs - startsAtEpochMs) / 60_000).toInt()
 
@@ -83,8 +85,12 @@ data class BookingHours(
     val sessionMinutes: Int? = null,
     val windows: List<HoursWindow> = emptyList(),
     /** Dates without sessions, whatever [windows] says, in order. */
-    val daysOff: List<LocalDate> = emptyList()
+    val daysOff: List<LocalDate> = emptyList(),
+    /** Where all online sessions take place, as typed until it is saved. Only people with a session see it. */
+    val meetingLink: String? = null
 ) {
+    private fun hasUsableLink(): Boolean = meetingLinkIn(meetingLink.orEmpty()).let { it.isEmpty() || isMeetingLink(it) }
+
     /** Why the backend would refuse these hours, or null if it wouldn't. */
     fun problem(): String? {
         val tooShort = windows.firstOrNull { it.endMinute - it.startMinute < (sessionMinutes ?: 0) }
@@ -94,6 +100,7 @@ data class BookingHours(
         return when {
             tooShort != null -> "${tooShort.day.fullName()}: a $sessionMinutes minute session doesn't fit"
             overlapping != null -> "${overlapping.key.fullName()}: two times overlap"
+            !hasUsableLink() -> "The meeting link doesn't look right"
             else -> null
         }
     }
