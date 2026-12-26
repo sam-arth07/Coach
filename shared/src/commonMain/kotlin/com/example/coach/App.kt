@@ -425,6 +425,12 @@ private fun CoachApp() {
                                         CoachListContract.Effect.NavigateBack -> {
                                             navViewModel.pop()
                                         }
+                                        CoachListContract.Effect.NavigateToWelcome -> {
+                                            navViewModel.navigateTo(Routes.Welcome)
+                                        }
+                                        is CoachListContract.Effect.ShowSnackbar -> {
+                                            CoachSnackbarManager.show(effect.message)
+                                        }
                                     }
                                 }
                             }

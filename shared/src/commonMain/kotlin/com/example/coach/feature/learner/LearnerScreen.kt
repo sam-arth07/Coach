@@ -67,6 +67,7 @@ fun LearnerScreen(
                     label = "Your notes",
                     placeholder = "For example, their goal, or what to work on next time",
                     minLines = 6,
+                    enabled = !state.isSaving,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(

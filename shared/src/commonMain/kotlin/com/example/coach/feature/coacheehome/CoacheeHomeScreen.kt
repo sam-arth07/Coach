@@ -233,10 +233,13 @@ private fun SearchResults(
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
         } else {
+            val savedIds = state.savedIds
             state.searchResults.forEach { coach ->
                 CoachListItem(
                     coach = coach,
-                    onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(coach.id)) }
+                    isSaved = coach.id in savedIds,
+                    onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(coach.id)) },
+                    onSaveClick = { onIntent(CoacheeHomeContract.Intent.OnSaveClicked(coach)) }
                 )
             }
         }
