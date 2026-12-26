@@ -3,6 +3,7 @@ package com.example.coach.feature.booking
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.BookingRepository
+import com.example.coach.core.data.LearnerRepository
 import com.example.coach.core.model.Booking
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
@@ -21,6 +22,7 @@ internal const val MAX_REASON_LENGTH = 300
 /** ViewModel for one session, implementing MVI via [SessionDetailContract]. */
 class SessionDetailViewModel(
     private val bookingRepository: BookingRepository,
+    private val learnerRepository: LearnerRepository,
     session: SessionManager
 ) : ViewModel() {
 
@@ -34,6 +36,7 @@ class SessionDetailViewModel(
 
     private var bookingId: String? = null
     private var followJob: Job? = null
+    private var learnerJob: Job? = null
 
     fun handleIntent(intent: SessionDetailContract.Intent) {
         when (intent) {
@@ -78,7 +81,11 @@ class SessionDetailViewModel(
         SessionDetailContract.Effect.NavigateToChat(booking.threadId, rate)
 
     private fun load(id: String) {
-        if (bookingId == id) return
+        if (bookingId == id) {
+            // Back from another screen, which may be the one where the coach edits the note.
+            _state.value.booking?.let(::loadLearner)
+            return
+        }
         bookingId = id
         follow(id)
     }
@@ -89,8 +96,26 @@ class SessionDetailViewModel(
         followJob = viewModelScope.launch {
             bookingRepository.booking(id).collect { result ->
                 result
-                    .onSuccess { booking -> _state.update { it.copy(booking = booking, error = null) } }
+                    .onSuccess { booking ->
+                        _state.update { it.copy(booking = booking, error = null) }
+                        if (_state.value.learner == null) loadLearner(booking)
+                    }
                     .onFailure { e -> _state.update { it.copy(error = e.message ?: "Couldn't load this session") } }
+            }
+        }
+    }
+
+    /** The page works without it, so a failure isn't shown. The next booking that arrives tries again. */
+    private fun loadLearner(booking: Booking) {
+        if (!_state.value.isCoachView || booking.accountDeleted || learnerJob?.isActive == true) return
+        learnerJob = viewModelScope.launch {
+            try {
+                val learner = learnerRepository.get(booking.threadId)
+                _state.update { it.copy(learner = learner) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("SwallowedException") e: Exception) {
+                // The button to the notes shows the error if it is still there.
             }
         }
     }

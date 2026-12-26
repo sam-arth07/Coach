@@ -24,10 +24,10 @@ class RemoteCoachRepository(private val client: HttpClient) : CoachRepository {
         client.get("/coaches/featured").bodyOrThrow()
 
     override suspend fun getCoachesByCategory(categoryId: String): List<Coach> =
-        allPages("/coaches", categoryId)
+        allPages("/coaches", "categoryId" to categoryId)
 
     override suspend fun getRankedCoaches(categoryId: String?): List<Coach> =
-        allPages("/coaches/ranked", categoryId)
+        allPages("/coaches/ranked", "categoryId" to categoryId)
 
     override suspend fun getCoachById(id: String): Coach? {
         val response = client.get("/coaches/$id")
@@ -36,21 +36,18 @@ class RemoteCoachRepository(private val client: HttpClient) : CoachRepository {
     }
 
     override suspend fun searchCoaches(query: String): List<Coach> =
-        client.get("/coaches/search") {
-            parameter("q", query)
-            parameter("limit", MAX_PAGE_SIZE)
-        }.bodyOrThrow<PagedResponse<Coach>>().items
+        allPages("/coaches/search", "q" to query)
 
     /**
      * Every coach, because filtering and sorting happen on the phone and would miss the ones on a
      * page that wasn't loaded. The order can change between two pages, so a coach may come twice.
      */
-    private suspend fun allPages(path: String, categoryId: String? = null): List<Coach> {
+    private suspend fun allPages(path: String, filter: Pair<String, String?>? = null): List<Coach> {
         val coaches = LinkedHashMap<String, Coach>()
         var offset = 0
         do {
             val page = client.get(path) {
-                categoryId?.let { parameter("categoryId", it) }
+                filter?.let { (name, value) -> parameter(name, value) }
                 parameter("limit", MAX_PAGE_SIZE)
                 parameter("offset", offset)
             }.bodyOrThrow<PagedResponse<Coach>>()
