@@ -37,6 +37,7 @@ interface SessionsContract {
         /** What helps to get a first session: a coach for a learner, hours for a coach. */
         data object OnGetStartedClicked : Intent
         data object OnHoursClicked : Intent
+        data object OnLearnersClicked : Intent
         data object OnCloseTimeClicked : Intent
         data object OnBackClicked : Intent
     }
@@ -46,6 +47,7 @@ interface SessionsContract {
         data object NavigateToHome : Effect
         data object NavigateToSessionHours : Effect
         data object NavigateToSessionTimes : Effect
+        data object NavigateToLearners : Effect
         data class NavigateToSession(val bookingId: String) : Effect
         data class ShowSnackbar(
             val message: String,

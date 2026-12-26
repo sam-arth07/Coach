@@ -2,6 +2,8 @@ package com.example.coach.feature.learner
 
 import com.example.coach.core.data.LearnerRepository
 import com.example.coach.core.model.Learner
+import com.example.coach.core.model.ListedLearner
+import com.example.coach.core.network.PagedResponse
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -29,6 +31,8 @@ class LearnerViewModelTest {
     private class FakeLearners : LearnerRepository {
         var learner = Learner(sessionsDone = 3, note = "Beginner")
         var failure: Exception? = null
+
+        override suspend fun list(query: String, offset: Int, limit: Int) = PagedResponse<ListedLearner>(emptyList(), 0)
 
         override suspend fun get(threadId: String): Learner = failure?.let { throw it } ?: learner
 

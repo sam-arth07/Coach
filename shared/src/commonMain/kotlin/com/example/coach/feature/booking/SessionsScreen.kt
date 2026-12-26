@@ -2,6 +2,7 @@ package com.example.coach.feature.booking
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -71,9 +72,7 @@ fun SessionsScreen(
                 }
             }
             if (state.isCoachView) {
-                item {
-                    CloseTimeButton(onIntent)
-                }
+                item { CoachShortcuts(onIntent) }
             }
             items(upcoming, key = { "upcoming-${it.id}" }) { booking ->
                 BookingCard(
@@ -131,6 +130,24 @@ private fun NoSessions(isCoachView: Boolean, onIntent: (SessionsContract.Intent)
             onAction = { onIntent(SessionsContract.Intent.OnGetStartedClicked) }
         )
         if (isCoachView) CloseTimeButton(onIntent)
+    }
+}
+
+@Composable
+private fun CoachShortcuts(onIntent: (SessionsContract.Intent) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+        CoachButton(
+            text = "My coachees",
+            onClick = { onIntent(SessionsContract.Intent.OnLearnersClicked) },
+            variant = CoachButtonVariant.Outlined,
+            modifier = Modifier.weight(1f)
+        )
+        CoachButton(
+            text = "Close a time",
+            onClick = { onIntent(SessionsContract.Intent.OnCloseTimeClicked) },
+            variant = CoachButtonVariant.Outlined,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 

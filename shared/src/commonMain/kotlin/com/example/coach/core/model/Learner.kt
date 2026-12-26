@@ -11,3 +11,20 @@ data class Learner(
     /** What the coach wrote down, for themselves only. */
     val note: String = ""
 )
+
+/** One learner in the list of all of the signed-in coach's. */
+@Serializable
+data class ListedLearner(
+    val threadId: String,
+    val name: String,
+    val photoRef: String? = null,
+    val accountDeleted: Boolean = false,
+    val sessionsDone: Int = 0,
+    /** Those that took place and weren't noted as paid. */
+    val unpaidSessions: Int = 0,
+    val lastSessionAtEpochMs: Long? = null,
+    /** May have started already. Null if nothing is booked. */
+    val nextSessionAtEpochMs: Long? = null,
+    /** What the coach wrote down, for themselves only. */
+    val note: String = ""
+)
