@@ -993,9 +993,6 @@ private fun CoachApp() {
                                         SessionTimesContract.Effect.NavigateToHours -> {
                                             navViewModel.navigateTo(Routes.SessionHours)
                                         }
-                                        is SessionTimesContract.Effect.ShowSnackbar -> {
-                                            CoachSnackbarManager.show(effect.message, effect.type)
-                                        }
                                     }
                                 }
                             }

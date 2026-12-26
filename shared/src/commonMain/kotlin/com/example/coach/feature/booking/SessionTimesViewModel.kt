@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.network.ApiException
+import com.example.coach.core.session.SessionManager
+import com.example.coach.core.time.startLabel
+import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -17,9 +20,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
 
 /** ViewModel for closing single times, implementing MVI via [SessionTimesContract]. */
-class SessionTimesViewModel(private val bookingRepository: BookingRepository) : ViewModel() {
+class SessionTimesViewModel(
+    private val bookingRepository: BookingRepository,
+    private val session: SessionManager
+) : ViewModel() {
 
     private val _state = MutableStateFlow(SessionTimesContract.State())
     val state = _state.asStateFlow()
@@ -65,17 +72,14 @@ class SessionTimesViewModel(private val bookingRepository: BookingRepository) : 
     private fun toggle(time: OwnTime) {
         val startsAt = time.startsAtEpochMs
         val closed = !time.closed
+        val coachId = session.account?.userId
         _state.update { it.copy(pending = it.pending + (startsAt to closed)) }
         viewModelScope.launch {
             // Leaving the screen must not drop what was tapped last.
             withContext(NonCancellable) {
                 requests.withLock {
-                    try {
-                        val own = bookingRepository.setTimeClosed(startsAt, closed)
-                        _state.update { it.copy(times = own.times) }
-                    } catch (e: Exception) {
-                        showFailure(e)
-                    }
+                    // By its turn, someone else may be signed in, whose times these aren't.
+                    if (session.account?.userId == coachId) save(startsAt, closed)
                     // Unless it was tapped again meanwhile, which has its own request.
                     _state.update {
                         if (it.pending[startsAt] == closed) it.copy(pending = it.pending - startsAt) else it
@@ -85,21 +89,26 @@ class SessionTimesViewModel(private val bookingRepository: BookingRepository) : 
         }
     }
 
-    private suspend fun showFailure(cause: Exception) {
-        val isTaken = (cause as? ApiException)?.isTimeTaken == true
-        if (isTaken) {
-            // If this fails as well, the time stays on screen until the next visit.
-            runCatching { bookingRepository.getOwnTimes() }.onSuccess { own -> _state.update { it.copy(times = own.times) } }
+    private suspend fun save(startsAt: Long, closed: Boolean) {
+        try {
+            val own = bookingRepository.setTimeClosed(startsAt, closed)
+            _state.update { it.copy(times = own.times) }
+        } catch (e: Exception) {
+            // Not an effect: the coach may have left, and must still hear that learners can book it.
+            CoachSnackbarManager.show(notSavedMessage(e, startsAt, _state.value.timeZone), CoachSnackbarType.Error)
+            if (e.isTimeTaken) {
+                // If this fails as well, the time stays on screen until the next visit.
+                runCatching { bookingRepository.getOwnTimes() }
+                    .onSuccess { own -> _state.update { it.copy(times = own.times) } }
+            }
         }
-        _effect.emit(
-            SessionTimesContract.Effect.ShowSnackbar(
-                if (isTaken) {
-                    "That time was just booked or has passed"
-                } else {
-                    cause.message ?: "Couldn't save that time"
-                },
-                CoachSnackbarType.Error
-            )
-        )
     }
+}
+
+private val Exception.isTimeTaken get() = (this as? ApiException)?.isTimeTaken == true
+
+/** Names the time, because the coach may be on another screen by now. */
+internal fun notSavedMessage(cause: Exception, startsAtEpochMs: Long, timeZone: TimeZone): String {
+    val time = startsAtEpochMs.startLabel(timeZone)
+    return if (cause.isTimeTaken) "$time was just booked or has passed" else "Couldn't save $time. Try again."
 }

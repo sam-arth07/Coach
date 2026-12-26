@@ -2,7 +2,6 @@ package com.example.coach.feature.booking
 
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.time.dateIn
-import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
@@ -38,9 +37,5 @@ interface SessionTimesContract {
     sealed interface Effect {
         data object NavigateBack : Effect
         data object NavigateToHours : Effect
-        data class ShowSnackbar(
-            val message: String,
-            val type: CoachSnackbarType = CoachSnackbarType.Info
-        ) : Effect
     }
 }

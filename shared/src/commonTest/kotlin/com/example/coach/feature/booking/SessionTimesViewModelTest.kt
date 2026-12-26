@@ -1,7 +1,14 @@
 package com.example.coach.feature.booking
 
+import com.example.coach.core.auth.AuthState
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.network.ApiException
+import com.example.coach.core.session.FakeAuthClient
+import com.example.coach.core.session.FakeUserRepository
+import com.example.coach.core.session.InMemorySessionStore
+import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.UserRole
+import com.example.coach.core.time.startLabel
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -11,13 +18,13 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionTimesViewModelTest {
@@ -28,11 +35,14 @@ class SessionTimesViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private val bookings = FakeBookings()
-    private val viewModel by lazy { SessionTimesViewModel(bookings) }
-    private val effects = mutableListOf<SessionTimesContract.Effect>()
+    private val auth = FakeAuthClient(AuthState.SignedIn("coach-1", null))
+    private lateinit var viewModel: SessionTimesViewModel
 
     private fun TestScope.open() {
-        backgroundScope.launch { viewModel.effect.collect { effects += it } }
+        val users = FakeUserRepository(listOf(UserRole.COACH), setOf(UserRole.COACH))
+        val session = SessionManager(auth, users, InMemorySessionStore(), backgroundScope)
+        runCurrent()
+        viewModel = SessionTimesViewModel(bookings, session)
         viewModel.handleIntent(SessionTimesContract.Intent.Load)
         runCurrent()
     }
@@ -83,7 +93,7 @@ class SessionTimesViewModelTest {
         tapFirst()
 
         assertFalse(first().closed)
-        assertEquals("offline", (effects.single() as SessionTimesContract.Effect.ShowSnackbar).message)
+        assertTrue(viewModel.state.value.pending.isEmpty())
     }
 
     @Test
@@ -94,6 +104,30 @@ class SessionTimesViewModelTest {
         tapFirst()
 
         assertEquals(FUTURE_MS + HOUR_MS, first().startsAtEpochMs)
-        assertEquals(1, effects.size)
+    }
+
+    @Test
+    fun aQueuedTapIsNotSavedForWhoSignedInMeanwhile() = runTest {
+        open()
+        val saving = CompletableDeferred<Unit>()
+        bookings.closePending = saving
+        tapFirst()
+        viewModel.handleIntent(SessionTimesContract.Intent.OnTimeClicked(viewModel.state.value.shownTimes[1]))
+        runCurrent()
+
+        auth.state.value = AuthState.SignedIn("coach-2", null)
+        runCurrent()
+        saving.complete(Unit)
+        runCurrent()
+
+        assertEquals(setOf(FUTURE_MS), bookings.closed)
+    }
+
+    @Test
+    fun aFailureNamesTheTime() {
+        val time = 0L.startLabel(TimeZone.UTC)
+        val taken = ApiException("taken", code = "SLOT_TAKEN", httpStatus = 409)
+        assertEquals("$time was just booked or has passed", notSavedMessage(taken, 0, TimeZone.UTC))
+        assertEquals("Couldn't save $time. Try again.", notSavedMessage(ApiException("offline"), 0, TimeZone.UTC))
     }
 }
