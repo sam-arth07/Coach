@@ -19,7 +19,9 @@ data class QueryThread(
     /** The other person deleted their account, so the chat can only be read. */
     val accountDeleted: Boolean = false,
     /** When the newest message was sent, if the other person has seen them all. */
-    val seenUntilEpochMs: Long? = null
+    val seenUntilEpochMs: Long? = null,
+    /** What the other person looks like, null without a photo. */
+    val photoRef: String? = null
 )
 
 /** Who the conversation is with, for the coach or for the learner. */

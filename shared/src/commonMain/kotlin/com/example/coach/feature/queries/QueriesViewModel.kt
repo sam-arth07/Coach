@@ -92,7 +92,10 @@ class QueriesViewModel(
         when (intent) {
             is QueriesContract.Intent.Load -> load(intent)
             is QueriesContract.Intent.OnChatRequested -> requestChat(intent.threadId)
-            QueriesContract.Intent.OnRetryClicked -> queriesRepository.refreshInbox()
+            QueriesContract.Intent.OnRetryClicked -> {
+                queriesRepository.refreshInbox()
+                fetchRequested()
+            }
             is QueriesContract.Intent.OnQueryChanged -> search(intent.query)
             is QueriesContract.Intent.OnThreadClicked -> openThread(intent.thread)
             QueriesContract.Intent.OnChatDismissed -> leaveChat()
@@ -113,12 +116,15 @@ class QueriesViewModel(
                 thread?.let { QueriesContract.Effect.NavigateToBookSession(it.coachId, intent.startsAtEpochMs) }
             QueriesContract.Intent.OnSuggestTimeClicked ->
                 thread?.let { QueriesContract.Effect.NavigateToSuggestTime(it.id, it.coachId, it.coacheeName) }
-            QueriesContract.Intent.OnNotesClicked ->
-                thread?.let { QueriesContract.Effect.NavigateToLearner(it.id, it.coacheeName) }
+            QueriesContract.Intent.OnNotesClicked -> thread?.let(::notesOn)
+            QueriesContract.Intent.OnPersonClicked ->
+                thread?.let { if (_state.value.isCoachView) notesOn(it) else QueriesContract.Effect.NavigateToCoach(it.coachId) }
             QueriesContract.Intent.OnBackClicked -> QueriesContract.Effect.NavigateBack
         }
         effect?.let(::emit)
     }
+
+    private fun notesOn(thread: QueryThread) = QueriesContract.Effect.NavigateToLearner(thread.id, thread.coacheeName)
 
     private fun handleRatingIntent(intent: QueriesContract.Intent.RatingIntent) {
         when (intent) {
@@ -211,8 +217,10 @@ class QueriesViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // The inbox can still open it. If that failed too, it says so itself.
-                if (requested === request && _state.value.threads.isNotEmpty()) showError(e, "Couldn't open the chat")
+                // The inbox can still open it. While that fails too, the screen says so.
+                val inbox = _state.first { !it.isLoading && it.error == null }.threads
+                val isMissing = inbox.none { it.id == request.threadId }
+                if (requested === request && isMissing) showError(e, "Couldn't open the chat")
             }
         }
     }
@@ -241,7 +249,11 @@ class QueriesViewModel(
     private fun openThread(thread: QueryThread) {
         requested = null
         closeChat()
-        _state.update { it.copy(selectedThread = thread, isChatLoading = true) }
+        _state.update {
+            // Reading it doesn't bring an old chat into the inbox, so what was found has to change here.
+            val found = it.found.map { t -> if (t.id == thread.id) t.copy(unread = false) else t }
+            it.copy(selectedThread = thread, isChatLoading = true, found = found)
+        }
         followChat(thread.id)
     }
 

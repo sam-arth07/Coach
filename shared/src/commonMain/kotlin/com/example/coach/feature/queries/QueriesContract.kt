@@ -95,6 +95,9 @@ interface QueriesContract {
         data class OnBookClicked(val startsAtEpochMs: Long? = null) : LeaveIntent
         data object OnSuggestTimeClicked : LeaveIntent
         data object OnNotesClicked : LeaveIntent
+
+        /** The other person's name above the chat. */
+        data object OnPersonClicked : LeaveIntent
         data object OnBackClicked : LeaveIntent
     }
 
@@ -107,6 +110,7 @@ interface QueriesContract {
         data object NavigateToHome : Effect
         data class NavigateToBookSession(val coachId: String, val startsAtEpochMs: Long? = null) : Effect
         data class NavigateToSuggestTime(val threadId: String, val coachId: String, val name: String) : Effect
+        data class NavigateToCoach(val coachId: String) : Effect
         data class NavigateToLearner(val threadId: String, val name: String) : Effect
         data object NavigateBack : Effect
     }
