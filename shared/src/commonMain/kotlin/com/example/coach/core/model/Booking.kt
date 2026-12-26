@@ -1,6 +1,7 @@
 package com.example.coach.core.model
 
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
 const val MINUTES_PER_DAY = 24 * 60
@@ -38,7 +39,9 @@ data class Booking(
     /** False once it is over or was cancelled. */
     val upcoming: Boolean,
     /** The other person deleted their account. */
-    val accountDeleted: Boolean = false
+    val accountDeleted: Boolean = false,
+    /** Where to join an online session that isn't over. Empty until the coach gives one. */
+    val meetingLink: String = ""
 ) {
     val minutes: Int get() = ((endsAtEpochMs - startsAtEpochMs) / 60_000).toInt()
 
@@ -57,6 +60,14 @@ data class FreeTimes(
     val startsAtEpochMs: List<Long> = emptyList()
 )
 
+/** The signed-in coach's own times of the next two weeks, soonest first. Booked ones aren't among them. */
+@Serializable
+data class OwnTimes(val times: List<OwnTime> = emptyList())
+
+/** @param closed The coach doesn't want to be booked at that time. */
+@Serializable
+data class OwnTime(val startsAtEpochMs: Long, val closed: Boolean)
+
 /** One stretch of a weekday in which a coach can be booked, in minutes since midnight. */
 @Serializable
 data class HoursWindow(
@@ -72,8 +83,14 @@ data class BookingHours(
     /** The zone the windows are in, like "Asia/Kolkata". Null until the coach first saves. */
     val timeZone: String? = null,
     val sessionMinutes: Int? = null,
-    val windows: List<HoursWindow> = emptyList()
+    val windows: List<HoursWindow> = emptyList(),
+    /** Dates without sessions, whatever [windows] says, in order. */
+    val daysOff: List<LocalDate> = emptyList(),
+    /** Where all online sessions take place, as typed until it is saved. Only people with a session see it. */
+    val meetingLink: String? = null
 ) {
+    private fun hasUsableLink(): Boolean = meetingLinkIn(meetingLink.orEmpty()).let { it.isEmpty() || isMeetingLink(it) }
+
     /** Why the backend would refuse these hours, or null if it wouldn't. */
     fun problem(): String? {
         val tooShort = windows.firstOrNull { it.endMinute - it.startMinute < (sessionMinutes ?: 0) }
@@ -83,6 +100,7 @@ data class BookingHours(
         return when {
             tooShort != null -> "${tooShort.day.fullName()}: a $sessionMinutes minute session doesn't fit"
             overlapping != null -> "${overlapping.key.fullName()}: two times overlap"
+            !hasUsableLink() -> "The meeting link doesn't look right"
             else -> null
         }
     }

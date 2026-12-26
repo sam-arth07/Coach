@@ -92,6 +92,24 @@ class MockQueriesRepository : QueriesRepository {
         text: String,
         senderIsCoach: Boolean,
         requestId: String
+    ): QueryMessage = send(threadId, text, senderIsCoach)
+
+    override suspend fun sendPhoto(
+        threadId: String,
+        photoRef: String,
+        senderIsCoach: Boolean,
+        requestId: String
+    ): QueryMessage = send(threadId, "📷 Photo", senderIsCoach, photoRef)
+
+    override suspend fun suggestTime(threadId: String, startsAtEpochMs: Long, requestId: String): QueryMessage =
+        send(threadId, "How about this time?", senderIsCoach = true, suggestedStartsAtEpochMs = startsAtEpochMs)
+
+    private suspend fun send(
+        threadId: String,
+        text: String,
+        senderIsCoach: Boolean,
+        photoRef: String? = null,
+        suggestedStartsAtEpochMs: Long? = null
     ): QueryMessage {
         delay(300)
         val message = QueryMessage(
@@ -99,7 +117,9 @@ class MockQueriesRepository : QueriesRepository {
             threadId = threadId,
             senderIsCoach = senderIsCoach,
             text = text,
-            sentAtEpochMs = Clock.System.now().toEpochMilliseconds()
+            sentAtEpochMs = Clock.System.now().toEpochMilliseconds(),
+            photoRef = photoRef,
+            suggestedStartsAtEpochMs = suggestedStartsAtEpochMs
         )
         addMessage(message)
         allThreads.value = allThreads.value.map {

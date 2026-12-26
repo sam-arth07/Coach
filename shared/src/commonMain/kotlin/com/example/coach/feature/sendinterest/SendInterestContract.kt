@@ -17,8 +17,12 @@ interface SendInterestContract {
         val isSubmitting: Boolean = false,
         val isLoading: Boolean = true,
         /** Set when the coach couldn't be loaded, so there is nothing to send to yet. */
-        val error: String? = null
+        val error: String? = null,
+        val isConfirmingDiscard: Boolean = false
     ) {
+        /** Leaving now would lose the message, or stop it halfway. */
+        val shouldHandleBack: Boolean get() = isSubmitting || message.isNotBlank()
+
         val canSubmit: Boolean
             get() = selectedService != null && message.isNotBlank() && consentGiven && !isSubmitting
     }
@@ -31,6 +35,8 @@ interface SendInterestContract {
         data object OnConsentToggled : Intent
         data object OnSubmitClicked : Intent
         data object OnBackClicked : Intent
+        data object OnDiscardConfirmed : Intent
+        data object OnDiscardDismissed : Intent
     }
 
     sealed interface Effect {

@@ -27,6 +27,15 @@ class ApiException(
     /** The coach paused new coachees, so a conversation with them can't be started. */
     val isCoachNotAccepting: Boolean get() = code == "COACH_NOT_ACCEPTING"
 
+    /** The learner saved as many coaches as they can. */
+    val isSavedListFull: Boolean get() = code == "SAVED_COACHES_FULL"
+
     /** Someone else booked this time first, or it is too soon by now. */
     val isTimeTaken: Boolean get() = code == "SLOT_TAKEN"
+
+    /** The session has started, or was cancelled or moved from another device. */
+    val isSessionChanged: Boolean get() = code == "SESSION_CHANGED"
+
+    /** The learner changed the review while the coach was answering it. */
+    val isReviewChanged: Boolean get() = code == "REVIEW_CHANGED"
 }

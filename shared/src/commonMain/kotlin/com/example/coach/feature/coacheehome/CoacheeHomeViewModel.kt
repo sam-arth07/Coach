@@ -2,13 +2,17 @@ package com.example.coach.feature.coacheehome
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.CoacheeProfileRepository
 import com.example.coach.core.data.QueriesRepository
+import com.example.coach.core.data.SavedCoachRepository
 import com.example.coach.core.model.Coach
+import com.example.coach.core.model.Inbox
 import com.example.coach.core.session.AccountDataException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
+import com.example.coach.core.session.userIdAs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -16,6 +20,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -27,9 +32,11 @@ private const val SEARCH_DEBOUNCE_MS = 300L
  */
 class CoacheeHomeViewModel(
     private val coachRepository: CoachRepository,
-    session: SessionManager,
+    private val session: SessionManager,
     private val profileRepository: CoacheeProfileRepository,
-    private val queriesRepository: QueriesRepository
+    private val queriesRepository: QueriesRepository,
+    private val bookingRepository: BookingRepository,
+    private val savedCoachRepository: SavedCoachRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -52,7 +59,17 @@ class CoacheeHomeViewModel(
         }
         viewModelScope.launch {
             queriesRepository.inbox(asCoach = false).collect { inbox ->
-                _state.update { it.copy(unreadQueries = inbox.hasUnread) }
+                _state.update { it.copy(threads = (inbox as? Inbox.Loaded)?.threads.orEmpty()) }
+            }
+        }
+        followNextSession()
+        viewModelScope.launch {
+            savedCoachRepository.saved.collect { saved -> _state.update { it.copy(savedCoaches = saved).filtered() } }
+        }
+        // The lists work without them, so a failure isn't shown.
+        viewModelScope.launch {
+            bookingRepository.nextFreeTimes().collect { result ->
+                result.onSuccess { times -> _state.update { it.copy(nextFree = times).filtered() } }
             }
         }
         // Live identity for the header: real name + onboarding selfie.
@@ -91,50 +108,30 @@ class CoacheeHomeViewModel(
                 _state.update { it.copy(isFilterSheetOpen = false) }
 
             is CoacheeHomeContract.Intent.OnFiltersApplied -> _state.update { s ->
-                s.copy(
-                    filters = intent.filters,
-                    isFilterSheetOpen = false,
-                    filteredCoaches = computeFilteredCoaches(
-                        all = s.allCoaches,
-                        filters = intent.filters,
-                        selectedLocation = s.selectedLocation
-                    )
-                )
+                s.copy(filters = intent.filters, isFilterSheetOpen = false).filtered()
             }
+
+            is CoacheeHomeContract.Intent.OnSaveClicked -> toggleSaved(intent.coach)
+
+            CoacheeHomeContract.Intent.OnSavedChipClicked ->
+                _state.update { it.copy(isShowingSaved = !it.isShowingSaved).filtered() }
 
             // Location sheet
             CoacheeHomeContract.Intent.OnLocationClicked ->
                 _state.update { it.copy(isLocationSheetOpen = true) }
 
             is CoacheeHomeContract.Intent.OnLocationSelected -> _state.update { s ->
-                s.copy(
-                    selectedLocation = intent.location,
-                    isLocationSheetOpen = false,
-                    filteredCoaches = computeFilteredCoaches(
-                        all = s.allCoaches,
-                        filters = s.filters,
-                        selectedLocation = intent.location
-                    )
-                )
+                s.copy(selectedLocation = intent.location, isLocationSheetOpen = false).filtered()
             }
 
             CoacheeHomeContract.Intent.OnLocationSheetDismissed ->
                 _state.update { it.copy(isLocationSheetOpen = false) }
 
-            // Promo banner
-            CoacheeHomeContract.Intent.OnPromoBannerDismissed ->
-                _state.update { it.copy(promoBannerDismissed = true) }
-
-            // Quick actions
-            CoacheeHomeContract.Intent.OnQueriesClicked -> viewModelScope.launch {
-                _effect.emit(CoacheeHomeContract.Effect.NavigateToQueries)
+            is CoacheeHomeContract.Intent.OnSessionClicked -> viewModelScope.launch {
+                _effect.emit(CoacheeHomeContract.Effect.NavigateToSession(intent.bookingId))
             }
 
-            CoacheeHomeContract.Intent.OnSessionsClicked -> viewModelScope.launch {
-                _effect.emit(CoacheeHomeContract.Effect.NavigateToSessions)
-            }
-
-            CoacheeHomeContract.Intent.OnBecomeCoachClicked -> viewModelScope.launch {
+            CoacheeHomeContract.Intent.OnSignUpClicked -> viewModelScope.launch {
                 _effect.emit(CoacheeHomeContract.Effect.NavigateToWelcome)
             }
 
@@ -144,7 +141,22 @@ class CoacheeHomeViewModel(
         }
     }
 
+    // Guests have no sessions to ask for. The learner who just signed in does.
+    private fun followNextSession() {
+        viewModelScope.launch {
+            session.userIdAs(UserRole.COACHEE).collectLatest { userId ->
+                _state.update { it.copy(nextSession = null) }
+                if (userId == null) return@collectLatest
+                bookingRepository.upcoming(asCoach = false).collect { result ->
+                    // One that failed to load is on the sessions tab, with a way to try again.
+                    result.onSuccess { sessions -> _state.update { it.copy(nextSession = sessions.firstOrNull()) } }
+                }
+            }
+        }
+    }
+
     private fun loadHome() {
+        viewModelScope.launch { savedCoachRepository.tryRefresh() }
         // Only the greeting and photo depend on it, so a failure isn't shown here.
         viewModelScope.launch {
             try {
@@ -168,13 +180,8 @@ class CoacheeHomeViewModel(
                         selectedLocation = selected,
                         categories = categories,
                         featuredCoaches = featured,
-                        allCoaches = all,
-                        filteredCoaches = computeFilteredCoaches(
-                            all = all,
-                            filters = s.filters,
-                            selectedLocation = selected
-                        )
-                    )
+                        allCoaches = all
+                    ).filtered()
                 }
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load coaches") }
@@ -207,9 +214,21 @@ class CoacheeHomeViewModel(
         }
     }
 
-    private fun computeFilteredCoaches(
-        all: List<Coach>,
-        filters: CoachFilters,
-        selectedLocation: String?
-    ): List<Coach> = all.reachableFrom(selectedLocation).applyFilters(filters)
+    private fun toggleSaved(coach: Coach) {
+        viewModelScope.launch {
+            if (session.account == null) {
+                _effect.emit(CoacheeHomeContract.Effect.ShowSnackbar("Sign in to save coaches"))
+                _effect.emit(CoacheeHomeContract.Effect.NavigateToWelcome)
+                return@launch
+            }
+            savedCoachRepository.trySetSaved(coach, isSaved = coach.id !in _state.value.savedIds)
+        }
+    }
+
+    /** With the coaches that match the filters and the place, among all or the saved ones. */
+    private fun CoacheeHomeContract.State.filtered() = copy(
+        filteredCoaches = (if (isShowingSaved) savedCoaches else allCoaches)
+            .reachableFrom(selectedLocation)
+            .applyFilters(filters, nextFree)
+    )
 }

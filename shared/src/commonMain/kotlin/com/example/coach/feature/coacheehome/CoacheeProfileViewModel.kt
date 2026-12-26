@@ -51,9 +51,18 @@ class CoacheeProfileViewModel(
                 navigateBack()
             }
             CoacheeProfileContract.Intent.OnDiscardDismissed -> _state.update { it.copy(isConfirmingDiscard = false) }
+            is CoacheeProfileContract.Intent.AccountIntent -> handleAccountIntent(intent)
+        }
+    }
+
+    private fun handleAccountIntent(intent: CoacheeProfileContract.Intent.AccountIntent) {
+        when (intent) {
             CoacheeProfileContract.Intent.OnSignOutClicked -> _state.update { it.copy(isSignOutDialogOpen = true) }
             CoacheeProfileContract.Intent.OnSignOutDismissed -> _state.update { it.copy(isSignOutDialogOpen = false) }
             CoacheeProfileContract.Intent.OnSignOutConfirmed -> signOut()
+            CoacheeProfileContract.Intent.OnBecomeCoachClicked -> {
+                viewModelScope.launch { _effect.emit(CoacheeProfileContract.Effect.NavigateToWelcome) }
+            }
             CoacheeProfileContract.Intent.OnDeleteAccountClicked -> {
                 viewModelScope.launch { _effect.emit(CoacheeProfileContract.Effect.NavigateToDeleteAccount) }
             }
@@ -143,15 +152,16 @@ class CoacheeProfileViewModel(
     private fun save() {
         val s = _state.value
         if (!s.canSave) return
+        val draft = s.draft
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true) }
             try {
-                profileRepository.update(s.draft)
-                _state.update { it.copy(isSaving = false) }
+                profileRepository.update(draft)
+                // The screen stays open. What was typed in the meantime still has to be saved.
+                _state.update { it.copy(isSaving = false, saved = draft) }
                 _effect.emit(
                     CoacheeProfileContract.Effect.ShowSnackbar("Profile saved", CoachSnackbarType.Success)
                 )
-                _effect.emit(CoacheeProfileContract.Effect.NavigateBack)
             } catch (e: Exception) {
                 _state.update { it.copy(isSaving = false) }
                 _effect.emit(

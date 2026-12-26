@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -23,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -41,6 +43,7 @@ import com.example.coach.designsystem.components.CoachConfirmDialog
 import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.components.CoachModalBottomSheet
 import com.example.coach.designsystem.components.CoachStickyBottomBar
+import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
 import kotlinx.datetime.DayOfWeek
@@ -81,6 +84,16 @@ fun SessionHoursScreen(
                 }
                 if (state.freeDays.isNotEmpty()) FreeDays(state.freeDays, onIntent)
                 TimeZoneNote(state, onIntent)
+                DaysOff(state.hours.daysOff, onIntent)
+                MeetingLink(state.hours.meetingLink.orEmpty(), onIntent)
+                // Of the saved hours, so not while there are others on screen.
+                if (state.saved.windows.isNotEmpty() && !state.hasUnsavedChanges) {
+                    CoachButton(
+                        text = "Close a single time",
+                        onClick = { onIntent(SessionHoursContract.Intent.OnCloseTimeClicked) },
+                        variant = CoachButtonVariant.Text
+                    )
+                }
             }
             CoachStickyBottomBar {
                 Column(
@@ -103,29 +116,24 @@ fun SessionHoursScreen(
     }
 
     if (state.picking != null) TimePickerSheet(state, onIntent)
+    if (state.isPickingDayOff) {
+        DayOffPicker(
+            timeZone = state.hours.timeZone,
+            onPick = { onIntent(SessionHoursContract.Intent.OnDayOffPicked(it)) },
+            onDismiss = { onIntent(SessionHoursContract.Intent.OnPickerDismissed) }
+        )
+    }
 
     if (state.isConfirmingDiscard) {
-        CoachTheme {
-            CoachConfirmDialog(
-                title = "Discard changes?",
-                message = "What you changed here hasn't been saved.",
-                confirmText = "Discard",
-                dismissText = "Keep editing",
-                onConfirm = { onIntent(SessionHoursContract.Intent.OnDiscardConfirmed) },
-                onDismiss = { onIntent(SessionHoursContract.Intent.OnDiscardDismissed) }
-            )
-        }
+        CoachConfirmDialog(
+            title = "Discard changes?",
+            message = "What you changed here hasn't been saved.",
+            confirmText = "Discard",
+            dismissText = "Keep editing",
+            onConfirm = { onIntent(SessionHoursContract.Intent.OnDiscardConfirmed) },
+            onDismiss = { onIntent(SessionHoursContract.Intent.OnDiscardDismissed) }
+        )
     }
-}
-
-@Composable
-private fun SecondaryText(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = CoachTheme.typography.bodyMedium,
-        color = CoachTheme.colors.textSecondary,
-        modifier = modifier
-    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -222,6 +230,22 @@ private fun FreeDays(days: List<DayOfWeek>, onIntent: (SessionHoursContract.Inte
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun MeetingLink(link: String, onIntent: (SessionHoursContract.Intent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+        BookingSectionTitle("Online sessions")
+        SecondaryText("Paste the link to your Google Meet or Zoom room. Only coachees with an online session see it.")
+        CoachTextField(
+            value = link,
+            onValueChange = { onIntent(SessionHoursContract.Intent.OnMeetingLinkChanged(it)) },
+            label = "Meeting link",
+            placeholder = "https://meet.google.com/...",
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

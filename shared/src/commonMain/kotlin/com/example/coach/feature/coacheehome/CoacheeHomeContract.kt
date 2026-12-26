@@ -1,12 +1,19 @@
 package com.example.coach.feature.coacheehome
 
+import com.example.coach.core.model.Booking
 import com.example.coach.core.model.Category
 import com.example.coach.core.model.Coach
+import com.example.coach.core.model.QueryThread
+import com.example.coach.designsystem.components.CoachSnackbarType
 
 /**
  * MVI Contract for the Coachee Home Screen (learner-side discovery).
  */
 interface CoacheeHomeContract {
+
+    data class MyCoach(val id: String, val name: String, val photoUrl: String?) {
+        val firstName: String get() = name.trim().substringBefore(' ')
+    }
 
     data class State(
         /** Blank for a guest, and until the profile has loaded or been given a name. */
@@ -28,6 +35,11 @@ interface CoacheeHomeContract {
         // Discovery grid
         val allCoaches: List<Coach> = emptyList(),
         val filteredCoaches: List<Coach> = emptyList(),
+        val savedCoaches: List<Coach> = emptyList(),
+        /** When each coach can be booked next, by their id. Empty until it has loaded. */
+        val nextFree: Map<String, Long> = emptyMap(),
+        /** Whether the grid has only the saved coaches, filtered like the others. */
+        val isShowingSaved: Boolean = false,
         val filters: CoachFilters = CoachFilters(),
         // Sheet visibility
         val isFilterSheetOpen: Boolean = false,
@@ -35,11 +47,26 @@ interface CoacheeHomeContract {
         // Location picker: where the loaded coaches teach in person; null means anywhere
         val locations: List<CoachLocation> = emptyList(),
         val selectedLocation: String? = null,
-        // Promo banner
-        val promoBannerDismissed: Boolean = false,
-        // Queries red-dot indicator
-        val unreadQueries: Boolean = false
+        /** The learner's next session, if they have one. */
+        val nextSession: Booking? = null,
+        /** Everyone the learner has a conversation with, latest first. */
+        val threads: List<QueryThread> = emptyList()
     ) {
+        val savedIds: Set<String> get() = savedCoaches.mapTo(mutableSetOf()) { it.id }
+
+        /** For booking again with one tap. A chat has no photo, so it comes from the list. */
+        val myCoaches: List<MyCoach>
+            get() = threads
+                .filterNot { it.accountDeleted }
+                .distinctBy { it.coachId }
+                .map { thread ->
+                    MyCoach(
+                        id = thread.coachId,
+                        name = thread.coachName,
+                        photoUrl = allCoaches.firstOrNull { it.id == thread.coachId }?.photoUrl
+                    )
+                }
+
         val greeting: String
             get() = if (userName.isBlank()) "Hey there!" else "Hey, ${userName.trim()}!"
 
@@ -68,28 +95,26 @@ interface CoacheeHomeContract {
         data object OnFilterSheetDismissed : Intent
         data class OnFiltersApplied(val filters: CoachFilters) : Intent
 
+        data class OnSaveClicked(val coach: Coach) : Intent
+        data object OnSavedChipClicked : Intent
+
         // Location
         data object OnLocationClicked : Intent
         data class OnLocationSelected(val location: String?) : Intent
         data object OnLocationSheetDismissed : Intent
 
-        // Promo banner
-        data object OnPromoBannerDismissed : Intent
-
-        // Quick actions
-        data object OnQueriesClicked : Intent
-        data object OnSessionsClicked : Intent
-        data object OnBecomeCoachClicked : Intent
+        data class OnSessionClicked(val bookingId: String) : Intent
+        data object OnSignUpClicked : Intent
         data object OnProfileClicked : Intent
     }
 
     sealed interface Effect {
+        data class ShowSnackbar(val message: String, val type: CoachSnackbarType = CoachSnackbarType.Info) : Effect
         data object NavigateToCoacheeProfile : Effect
         data class NavigateToCoachList(val categoryId: String) : Effect
         data class NavigateToCoachDetail(val coachId: String) : Effect
         data object NavigateToGallery : Effect
-        data object NavigateToQueries : Effect
-        data object NavigateToSessions : Effect
+        data class NavigateToSession(val bookingId: String) : Effect
         data object NavigateToWelcome : Effect
     }
 }

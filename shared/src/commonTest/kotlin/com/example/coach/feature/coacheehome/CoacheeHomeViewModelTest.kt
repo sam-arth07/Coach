@@ -5,12 +5,17 @@ import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockCoachRepository
 import com.example.coach.core.data.MockCoacheeProfileRepository
 import com.example.coach.core.data.MockQueriesRepository
+import com.example.coach.core.data.MockSavedCoachRepository
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.QueryThread
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.InMemorySessionStore
 import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.UserRole
+import com.example.coach.feature.booking.FakeBookings
+import com.example.coach.feature.booking.signedInAs
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -20,6 +25,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -57,9 +65,19 @@ class CoacheeHomeViewModelTest {
 
     private val repository = FakeCoaches()
 
-    private fun TestScope.loadedHome(): CoacheeHomeViewModel {
-        val session = SessionManager(FakeAuthClient(), FakeUserRepository(), InMemorySessionStore(), backgroundScope)
-        val home = CoacheeHomeViewModel(repository, session, MockCoacheeProfileRepository(), MockQueriesRepository())
+    private val savedCoaches = MockSavedCoachRepository()
+
+    private fun TestScope.loadedHome(
+        session: SessionManager = SessionManager(FakeAuthClient(), FakeUserRepository(), InMemorySessionStore(), backgroundScope)
+    ): CoacheeHomeViewModel {
+        val home = CoacheeHomeViewModel(
+            repository,
+            session,
+            MockCoacheeProfileRepository(),
+            MockQueriesRepository(),
+            FakeBookings(),
+            savedCoaches
+        )
         advanceTimeBy(5_000)
         return home
     }
@@ -79,6 +97,26 @@ class CoacheeHomeViewModelTest {
         home.handleIntent(CoacheeHomeContract.Intent.OnLocationSelected("Bandra, Mumbai"))
         // delhi2 also teaches online.
         assertEquals(listOf("delhi2", "mumbai", "online"), home.shownIds())
+    }
+
+    @Test
+    fun coachesFromTheChatsAreShownOnceWithTheirPhoto() {
+        fun thread(id: String, coachId: String, isGone: Boolean = false) = QueryThread(
+            id = id,
+            coachId = coachId,
+            coachName = "Asha Rao",
+            coacheeName = "You",
+            lastMessagePreview = "",
+            lastMessageAtEpochMs = 0,
+            accountDeleted = isGone
+        )
+        val state = CoacheeHomeContract.State(
+            allCoaches = listOf(coach("a", "Delhi", DeliveryMode.REMOTE).copy(photoUrl = "photo")),
+            threads = listOf(thread("t1", "a"), thread("t2", "a"), thread("t3", "gone", isGone = true), thread("t4", "b"))
+        )
+
+        assertEquals(listOf("a" to "photo", "b" to null), state.myCoaches.map { it.id to it.photoUrl })
+        assertEquals("Asha", state.myCoaches.first().firstName)
     }
 
     @Test
@@ -133,6 +171,36 @@ class CoacheeHomeViewModelTest {
         val named = CoacheeHomeContract.State(userName = " Asha Rao ")
         assertEquals("Hey, Asha Rao!", named.greeting)
         assertEquals("Asha, what’re you looking to level up on?", named.headline)
+    }
+
+    @Test
+    fun savedCoachesCanBeShownOnTheirOwnAndFiltered() = runTest {
+        val home = loadedHome(signedInAs(UserRole.COACHEE))
+        listOf("mumbai", "online").forEach { id ->
+            home.handleIntent(CoacheeHomeContract.Intent.OnSaveClicked(repository.coaches.first { it.id == id }))
+            advanceTimeBy(100)
+        }
+        home.handleIntent(CoacheeHomeContract.Intent.OnSavedChipClicked)
+        assertEquals(listOf("online", "mumbai"), home.shownIds())
+
+        home.handleIntent(CoacheeHomeContract.Intent.OnLocationSelected("Saket, Delhi"))
+        assertEquals(listOf("online"), home.shownIds())
+
+        home.handleIntent(CoacheeHomeContract.Intent.OnSaveClicked(home.state.value.filteredCoaches.first()))
+        advanceTimeBy(100)
+        assertEquals(setOf("mumbai"), home.state.value.savedIds)
+        assertEquals(emptyList(), home.shownIds())
+    }
+
+    @Test
+    fun guestIsAskedToSignInToSave() = runTest {
+        val home = loadedHome()
+        val effects = async { home.effect.take(2).toList() }
+        advanceTimeBy(100)
+        home.handleIntent(CoacheeHomeContract.Intent.OnSaveClicked(repository.coaches.first()))
+
+        assertEquals(CoacheeHomeContract.Effect.NavigateToWelcome, effects.await().last())
+        assertEquals(emptyList(), savedCoaches.saved.value)
     }
 }
 

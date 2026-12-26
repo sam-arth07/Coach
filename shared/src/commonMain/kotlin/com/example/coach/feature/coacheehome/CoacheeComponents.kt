@@ -69,7 +69,10 @@ fun deliveryModeIcon(mode: DeliveryMode): ImageVector = when (mode) {
 @Composable
 fun CoachListItem(
     coach: Coach,
+    isSaved: Boolean,
+    nextFreeEpochMs: Long?,
     onClick: () -> Unit,
+    onSaveClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     CoachCard(
@@ -111,18 +114,20 @@ fun CoachListItem(
                         color = CoachTheme.colors.textSecondary
                     )
                 }
-            }
-            Spacer(Modifier.width(CoachTheme.spacing.small))
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = "₹${coach.pricePerSession}/session",
-                    style = CoachTheme.typography.labelMedium,
-                    color = CoachTheme.colors.brandPrimary
-                )
+                NextFreeText(nextFreeEpochMs)
                 Spacer(Modifier.height(CoachTheme.spacing.extraSmall))
                 CoachRatingStars(
                     rating = coach.rating,
                     ratingCount = coach.ratingCount
+                )
+            }
+            Spacer(Modifier.width(CoachTheme.spacing.small))
+            Column(horizontalAlignment = Alignment.End) {
+                SaveCoachButton(coachName = coach.name, isSaved = isSaved, onClick = onSaveClick)
+                Text(
+                    text = "₹${coach.pricePerSession}/session",
+                    style = CoachTheme.typography.labelMedium,
+                    color = CoachTheme.colors.brandPrimary
                 )
             }
         }

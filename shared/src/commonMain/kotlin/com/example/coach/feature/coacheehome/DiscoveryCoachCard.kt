@@ -24,8 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageCircle
-import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.Coach
+import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.ResponsiveTier
 import com.example.coach.core.model.VerificationStatus
 import com.example.coach.designsystem.components.CoachCard
@@ -34,6 +34,7 @@ import com.example.coach.designsystem.components.CoachPhoto
 import com.example.coach.designsystem.components.CoachRatingStars
 import com.example.coach.designsystem.components.InitialsAvatar
 import com.example.coach.designsystem.theme.CoachTheme
+import com.example.coach.feature.booking.placeLabel
 
 /**
  * Playo-inspired 2-column grid card for coach discovery.
@@ -41,11 +42,12 @@ import com.example.coach.designsystem.theme.CoachTheme
  * Layout:
  *   ┌─────────────────────┐
  *   │  [photo area 4:3]   │  ← coach photo, or initials on a colored surface
- *   │ [cat icon] [COACH]  │  ← overlays bottom-left and top-right
+ *   │ [cat icon]    ₹500  │  ← overlays bottom-left and top-right
  *   ├─────────────────────┤
  *   │ Name    [✓][NEW]    │  ← verified check icon, then NEW badge
- *   │ Location            │
- *   │ Audience            │
+ *   │ Subject             │  ← or the location, until there is one
+ *   │ Online              │  ← where the sessions are
+ *   │ Free tomorrow, 5 PM │  ← empty without a free time
  *   │ ★ ★ ★ ★ ☆  (N)     │
  *   │ [RESPONSIVE]        │  ← only if responsiveTier == RESPONSIVE
  *   └─────────────────────┘
@@ -56,7 +58,10 @@ import com.example.coach.designsystem.theme.CoachTheme
 @Composable
 fun DiscoveryCoachCard(
     coach: Coach,
+    isSaved: Boolean,
+    nextFreeEpochMs: Long?,
     onClick: () -> Unit,
+    onSaveClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     CoachCard(modifier = modifier, variant = CoachCardVariant.Elevated) {
@@ -80,7 +85,14 @@ fun DiscoveryCoachCard(
                     InitialsAvatar(name = coach.name, size = 52.dp)
                 }
 
-                // Top-right: "COACH" label badge
+                SaveCoachButton(
+                    coachName = coach.name,
+                    isSaved = isSaved,
+                    onClick = onSaveClick,
+                    modifier = Modifier.align(Alignment.TopStart)
+                )
+
+                // Top-right: the price
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -92,7 +104,7 @@ fun DiscoveryCoachCard(
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = "COACH",
+                        text = "₹${coach.pricePerSession}",
                         style = CoachTheme.typography.labelSmall,
                         color = CoachTheme.colors.textOnPrimary
                     )
@@ -175,30 +187,18 @@ fun DiscoveryCoachCard(
 
                 Spacer(Modifier.height(2.dp))
 
-                // Location
-                Text(
-                    text = coach.location,
-                    style = CoachTheme.typography.bodyMedium,
-                    color = CoachTheme.colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                coach.descriptionLines().forEach { line ->
+                    Text(
+                        text = line,
+                        style = CoachTheme.typography.bodyMedium,
+                        color = CoachTheme.colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(2.dp))
+                }
 
-                Spacer(Modifier.height(2.dp))
-
-                // Audience
-                Text(
-                    text = coach.audienceTypes.joinToString(", ") { audience ->
-                        when (audience) {
-                            AudienceType.ADULTS -> "Adults"
-                            AudienceType.KIDS -> "Kids"
-                        }
-                    },
-                    style = CoachTheme.typography.bodyMedium,
-                    color = CoachTheme.colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                NextFreeText(nextFreeEpochMs, isLineKept = true)
 
                 Spacer(Modifier.height(CoachTheme.spacing.small))
 
@@ -208,7 +208,7 @@ fun DiscoveryCoachCard(
                     ratingCount = coach.ratingCount
                 )
 
-                // Responsive tier badge — same pill language as COACH/NEW above
+                // Responsive tier badge — same pill language as NEW above
                 if (coach.responsiveTier == ResponsiveTier.RESPONSIVE) {
                     Spacer(Modifier.height(4.dp))
                     Row(
@@ -237,4 +237,11 @@ fun DiscoveryCoachCard(
             }
         }
     }
+}
+
+/** What they teach and where, or that they take no one new. Always two lines so that the cards in a row are equally tall. */
+private fun Coach.descriptionLines(): List<String> {
+    val place = location.takeIf { deliveryMode == DeliveryMode.IN_PERSON && it.isNotBlank() } ?: deliveryMode.placeLabel()
+    val subject = subcategory?.takeIf { it.isNotBlank() } ?: location.takeIf { it != place }
+    return listOf(subject.orEmpty(), if (acceptingRequests) place else "Not taking new learners")
 }

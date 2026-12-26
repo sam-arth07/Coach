@@ -15,6 +15,9 @@ interface CoachListContract {
         val categoryName: String = "",
         val coaches: List<Coach> = emptyList(),
         val filteredCoaches: List<Coach> = emptyList(),
+        val savedIds: Set<String> = emptySet(),
+        /** When each coach can be booked next, by their id. Empty until it has loaded. */
+        val nextFree: Map<String, Long> = emptyMap(),
         val filters: CoachFilters = CoachFilters(),
         val isFilterSheetOpen: Boolean = false,
         val isLoading: Boolean = false,
@@ -25,6 +28,7 @@ interface CoachListContract {
         /** [categoryId] null = load all coaches. */
         data class Load(val categoryId: String?) : Intent
         data class OnCoachClicked(val coachId: String) : Intent
+        data class OnSaveClicked(val coach: Coach) : Intent
         data object OnBackClicked : Intent
         data object Refresh : Intent
 
@@ -37,5 +41,7 @@ interface CoachListContract {
     sealed interface Effect {
         data class NavigateToCoachDetail(val coachId: String) : Effect
         data object NavigateBack : Effect
+        data object NavigateToWelcome : Effect
+        data class ShowSnackbar(val message: String) : Effect
     }
 }

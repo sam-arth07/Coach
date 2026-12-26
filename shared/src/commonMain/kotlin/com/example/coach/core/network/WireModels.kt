@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
  */
 
 @Serializable
-data class MeResponse(val roles: List<UserRole> = emptyList())
+data class MeResponse(val id: String = "", val roles: List<UserRole> = emptyList())
 
 /** The one field of either profile that says whether onboarding was finished. */
 @Serializable
@@ -41,6 +41,10 @@ data class SubmitReviewRequestBody(
     val comment: String
 )
 
+/** The rating and comment are those the coach read, so that the answer isn't put under a changed review. */
+@Serializable
+data class ReviewReplyRequestBody(val reply: String, val rating: Int, val comment: String)
+
 /** The caller's own review of a coach, null when they have not left one. */
 @Serializable
 data class MyReviewResponse(val review: Review? = null)
@@ -57,10 +61,22 @@ data class CreateThreadRequestBody(
 data class SendMessageRequestBody(val text: String, val requestId: String)
 
 @Serializable
+data class SendPhotoRequestBody(val photoRef: String, val requestId: String)
+
+@Serializable
+data class SuggestTimeRequestBody(val suggestedStartsAtEpochMs: Long, val requestId: String)
+
+@Serializable
+data class TimeClosedRequestBody(val closed: Boolean)
+
+@Serializable
 data class PresignRequestBody(val contentType: String)
 
 @Serializable
 data class PresignResponse(val uploadUrl: String, val ref: String)
+
+@Serializable
+data class NextFreeResponse(val coachId: String, val startsAtEpochMs: Long)
 
 @Serializable
 data class CreateBookingRequestBody(
@@ -70,6 +86,12 @@ data class CreateBookingRequestBody(
     val note: String,
     val requestId: String
 )
+
+@Serializable
+data class MoveBookingRequestBody(val startsAtEpochMs: Long)
+
+@Serializable
+data class SaveNoteRequestBody(val text: String)
 
 @Serializable
 data class CancelBookingRequestBody(val reason: String)

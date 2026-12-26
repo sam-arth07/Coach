@@ -11,14 +11,17 @@ import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.CoacheeProfileRepository
 import com.example.coach.core.data.InterestRepository
+import com.example.coach.core.data.LearnerRepository
 import com.example.coach.core.data.MockBookingRepository
 import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockCoachRepository
 import com.example.coach.core.data.MockCoacheeProfileRepository
 import com.example.coach.core.data.MockInterestRepository
+import com.example.coach.core.data.MockLearnerRepository
 import com.example.coach.core.data.MockProfileImageRepository
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.MockReviewRepository
+import com.example.coach.core.data.MockSavedCoachRepository
 import com.example.coach.core.data.MockUserRepository
 import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.QueriesRepository
@@ -27,11 +30,14 @@ import com.example.coach.core.data.RemoteCoachProfileRepository
 import com.example.coach.core.data.RemoteCoachRepository
 import com.example.coach.core.data.RemoteCoacheeProfileRepository
 import com.example.coach.core.data.RemoteInterestRepository
+import com.example.coach.core.data.RemoteLearnerRepository
 import com.example.coach.core.data.RemoteProfileImageRepository
 import com.example.coach.core.data.RemoteQueriesRepository
 import com.example.coach.core.data.RemoteReviewRepository
+import com.example.coach.core.data.RemoteSavedCoachRepository
 import com.example.coach.core.data.RemoteUserRepository
 import com.example.coach.core.data.ReviewRepository
+import com.example.coach.core.data.SavedCoachRepository
 import com.example.coach.core.data.UserRepository
 import com.example.coach.core.network.NetworkConfig
 import com.example.coach.core.network.createMediaHttpClient
@@ -45,9 +51,12 @@ import com.example.coach.core.session.SessionStore
 import com.example.coach.core.session.SettingsSessionStore
 import com.example.coach.feature.account.DeleteAccountViewModel
 import com.example.coach.feature.booking.BookSessionViewModel
+import com.example.coach.feature.booking.MoveSessionViewModel
 import com.example.coach.feature.booking.SessionDetailViewModel
 import com.example.coach.feature.booking.SessionHoursViewModel
+import com.example.coach.feature.booking.SessionTimesViewModel
 import com.example.coach.feature.booking.SessionsViewModel
+import com.example.coach.feature.booking.SuggestTimeViewModel
 import com.example.coach.feature.coacheehome.CoachDetailViewModel
 import com.example.coach.feature.coacheehome.CoachListViewModel
 import com.example.coach.feature.coacheehome.CoacheeHomeViewModel
@@ -55,6 +64,7 @@ import com.example.coach.feature.coacheehome.CoacheeProfileViewModel
 import com.example.coach.feature.coachhome.CoachHomeViewModel
 import com.example.coach.feature.coachhome.CoachProfileViewModel
 import com.example.coach.feature.coachhome.EditCoachProfileViewModel
+import com.example.coach.feature.learner.LearnerViewModel
 import com.example.coach.feature.onboarding.LandingViewModel
 import com.example.coach.feature.onboarding.MobileVerificationViewModel
 import com.example.coach.feature.onboarding.SelfieCaptureViewModel
@@ -62,6 +72,7 @@ import com.example.coach.feature.onboarding.SplashViewModel
 import com.example.coach.feature.onboarding.VerifyOtpViewModel
 import com.example.coach.feature.onboarding.WelcomeViewModel
 import com.example.coach.feature.queries.QueriesViewModel
+import com.example.coach.feature.reviews.MyReviewsViewModel
 import com.example.coach.feature.sendinterest.SendInterestViewModel
 import com.example.coach.navigation.NavViewModel
 import com.russhwolf.settings.Settings
@@ -112,6 +123,9 @@ val appModule = module {
     single<CoacheeProfileRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteCoacheeProfileRepository(get(), get(), get()) else MockCoacheeProfileRepository()
     }
+    single<SavedCoachRepository> {
+        if (NetworkConfig.useRemoteBackend) RemoteSavedCoachRepository(get(), get(), get()) else MockSavedCoachRepository()
+    }
     single<ProfileImageRepository> {
         if (NetworkConfig.useRemoteBackend) {
             RemoteProfileImageRepository(get(), get(named("media")))
@@ -127,6 +141,9 @@ val appModule = module {
     }
     single<BookingRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteBookingRepository(get(), get()) else MockBookingRepository(get(), get())
+    }
+    single<LearnerRepository> {
+        if (NetworkConfig.useRemoteBackend) RemoteLearnerRepository(get()) else MockLearnerRepository()
     }
     single<ReviewRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteReviewRepository(get()) else MockReviewRepository()
@@ -154,8 +171,13 @@ val appModule = module {
     viewModelOf(::SendInterestViewModel)
     viewModelOf(::QueriesViewModel)
     viewModelOf(::BookSessionViewModel)
+    viewModelOf(::MoveSessionViewModel)
+    viewModelOf(::SuggestTimeViewModel)
     viewModelOf(::SessionsViewModel)
     viewModelOf(::DeleteAccountViewModel)
     viewModelOf(::SessionDetailViewModel)
     viewModelOf(::SessionHoursViewModel)
+    viewModelOf(::SessionTimesViewModel)
+    viewModelOf(::LearnerViewModel)
+    viewModelOf(::MyReviewsViewModel)
 }

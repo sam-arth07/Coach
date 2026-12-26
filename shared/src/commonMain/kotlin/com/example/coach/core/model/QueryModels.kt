@@ -17,7 +17,9 @@ data class QueryThread(
     val lastMessageAtEpochMs: Long,
     val unread: Boolean = false,
     /** The other person deleted their account, so the chat can only be read. */
-    val accountDeleted: Boolean = false
+    val accountDeleted: Boolean = false,
+    /** When the newest message was sent, if the other person has seen them all. */
+    val seenUntilEpochMs: Long? = null
 )
 
 @Serializable
@@ -26,5 +28,9 @@ data class QueryMessage(
     val threadId: String,
     val senderIsCoach: Boolean,
     val text: String,
-    val sentAtEpochMs: Long
+    val sentAtEpochMs: Long,
+    /** Set on a photo. Then [text] only says that it is one. */
+    val photoRef: String? = null,
+    /** Set when the coach suggests a session at that time. [text] says the same, in the coach's time zone. */
+    val suggestedStartsAtEpochMs: Long? = null
 )

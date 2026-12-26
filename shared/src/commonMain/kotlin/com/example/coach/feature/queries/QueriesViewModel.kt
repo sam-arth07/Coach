@@ -2,6 +2,8 @@ package com.example.coach.feature.queries
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.data.BookingRepository
+import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.RequestIds
 import com.example.coach.core.data.ReviewRepository
@@ -11,17 +13,22 @@ import com.example.coach.core.model.QueryThread
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
+import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val CHAT_RETRY_MS = 5_000L
 
@@ -35,6 +42,8 @@ private const val CHAT_RETRY_MS = 5_000L
 class QueriesViewModel(
     private val queriesRepository: QueriesRepository,
     private val reviewRepository: ReviewRepository,
+    private val photoRepository: ProfileImageRepository,
+    private val bookingRepository: BookingRepository,
     private val session: SessionManager
 ) : ViewModel() {
 
@@ -47,12 +56,13 @@ class QueriesViewModel(
     /** Cancelled and restarted on each [QueriesContract.Intent.Load] to avoid duplicate collectors. */
     private var loadJob: Job? = null
 
-    /** Follows the open chat, and ends when it is closed. */
+    /** Follows the open chat while this screen is showing. */
     private var chatJob: Job? = null
 
     /** Looks up the earlier review for the open rating dialog. */
     private var ratingJob: Job? = null
     private val requestIds = RequestIds()
+    private val photoRequestIds = RequestIds()
 
     /** The open chat as the repository last gave it. */
     private var received: List<QueryMessage> = emptyList()
@@ -65,8 +75,11 @@ class QueriesViewModel(
     private var sent: List<QueryMessage> = emptyList()
 
     /** The chat the screen was opened for, until it is open. */
-    private var requested: QueriesContract.Intent.Load? = null
+    private var requested: Request? = null
     private var hasLoaded = false
+
+    /** @param isFromRoute The screen was opened for it, instead of being open already. */
+    private class Request(val threadId: String, val rate: Boolean = false, val isFromRoute: Boolean = false)
 
     fun handleIntent(intent: QueriesContract.Intent) {
         when (intent) {
@@ -74,9 +87,33 @@ class QueriesViewModel(
             is QueriesContract.Intent.OnChatRequested -> requestChat(intent.threadId)
             QueriesContract.Intent.OnRetryClicked -> queriesRepository.refreshInbox()
             is QueriesContract.Intent.OnThreadClicked -> openThread(intent.thread)
-            QueriesContract.Intent.OnChatDismissed -> closeChat()
+            QueriesContract.Intent.OnChatDismissed -> leaveChat()
+            QueriesContract.Intent.OnHidden -> chatJob?.cancel()
             is QueriesContract.Intent.OnDraftChanged -> changeDraft(intent.text)
-            QueriesContract.Intent.OnSendClicked -> sendMessage()
+            is QueriesContract.Intent.OnPhotoPicked -> pickPhoto(intent.jpeg)
+            QueriesContract.Intent.OnSendClicked -> send()
+            is QueriesContract.Intent.RatingIntent -> handleRatingIntent(intent)
+            is QueriesContract.Intent.LeaveIntent -> leaveFor(intent)
+        }
+    }
+
+    private fun leaveFor(intent: QueriesContract.Intent.LeaveIntent) {
+        val thread = _state.value.selectedThread
+        val effect = when (intent) {
+            QueriesContract.Intent.OnFindCoachClicked -> QueriesContract.Effect.NavigateToHome
+            is QueriesContract.Intent.OnBookClicked ->
+                thread?.let { QueriesContract.Effect.NavigateToBookSession(it.coachId, intent.startsAtEpochMs) }
+            QueriesContract.Intent.OnSuggestTimeClicked ->
+                thread?.let { QueriesContract.Effect.NavigateToSuggestTime(it.id, it.coachId, it.coacheeName) }
+            QueriesContract.Intent.OnNotesClicked ->
+                thread?.let { QueriesContract.Effect.NavigateToLearner(it.id, it.coacheeName) }
+            QueriesContract.Intent.OnBackClicked -> QueriesContract.Effect.NavigateBack
+        }
+        effect?.let(::emit)
+    }
+
+    private fun handleRatingIntent(intent: QueriesContract.Intent.RatingIntent) {
+        when (intent) {
             QueriesContract.Intent.OnRateNowClicked -> openRating()
             is QueriesContract.Intent.OnRatingChanged -> _state.update {
                 it.copy(ratingValue = intent.rating)
@@ -86,9 +123,6 @@ class QueriesViewModel(
             }
             QueriesContract.Intent.OnRatingSubmitted -> submitRating()
             QueriesContract.Intent.OnRatingDialogDismissed -> dismissRating()
-            QueriesContract.Intent.OnBackClicked -> viewModelScope.launch {
-                _effect.emit(QueriesContract.Effect.NavigateBack)
-            }
         }
     }
 
@@ -98,13 +132,15 @@ class QueriesViewModel(
         loadJob?.cancel()
         // The screen loads again when it is recreated. By then the chat may have been closed.
         if (!hasLoaded && intent.threadId != null) {
-            requested = intent
+            requested = Request(intent.threadId, intent.rate, isFromRoute = true)
             // It can be newer than the inbox that is already here.
             queriesRepository.refreshInbox()
         }
         hasLoaded = true
         val isCoachView = session.activeRole == UserRole.COACH
         _state.update { it.copy(isCoachView = isCoachView) }
+        // It stopped when another screen covered this one.
+        _state.value.selectedThread?.let { followChat(it.id) }
         loadJob = viewModelScope.launch {
             queriesRepository.inbox(isCoachView).collect { inbox ->
                 _state.update {
@@ -123,6 +159,15 @@ class QueriesViewModel(
         }
     }
 
+    private fun emit(effect: QueriesContract.Effect) {
+        viewModelScope.launch { _effect.emit(effect) }
+    }
+
+    /** Back to where the chat was opened: this inbox, or the screen before it. */
+    private fun leaveChat() {
+        if (_state.value.isOnlyChat) emit(QueriesContract.Effect.NavigateBack) else closeChat()
+    }
+
     private fun changeDraft(text: String) {
         if (text.isBlank()) requestIds.forget()
         _state.update { it.copy(draftMessage = text) }
@@ -130,7 +175,7 @@ class QueriesViewModel(
 
     private fun requestChat(threadId: String) {
         if (_state.value.selectedThread?.id == threadId) return
-        requested = QueriesContract.Intent.Load(threadId)
+        requested = Request(threadId)
         queriesRepository.refreshInbox()
         openRequested()
     }
@@ -138,7 +183,9 @@ class QueriesViewModel(
     private fun openRequested() {
         val request = requested ?: return
         val thread = _state.value.threads.firstOrNull { it.id == request.threadId } ?: return
+        val isFirstChat = _state.value.selectedThread == null
         openThread(thread)
+        _state.update { it.copy(isOnlyChat = isFirstChat && request.isFromRoute) }
         if (request.rate) openRating()
     }
 
@@ -146,8 +193,14 @@ class QueriesViewModel(
         requested = null
         closeChat()
         _state.update { it.copy(selectedThread = thread, isChatLoading = true) }
+        followChat(thread.id)
+    }
+
+    private fun followChat(threadId: String) {
+        chatJob?.cancel()
         chatJob = viewModelScope.launch {
-            queriesRepository.messages(thread.id)
+            launch { followBookedTimes() }
+            queriesRepository.messages(threadId)
                 .retryWhen { cause, attempt ->
                     if (attempt == 0L) showError(cause, "Couldn't load messages")
                     delay(CHAT_RETRY_MS)
@@ -160,6 +213,20 @@ class QueriesViewModel(
         }
     }
 
+    /** Only while a suggestion is on screen, which is the only place that needs them. */
+    private suspend fun followBookedTimes() {
+        if (_state.value.isCoachView) return
+        _state.first { it.messages.any { m -> m.suggestedStartsAtEpochMs != null } }
+        bookingRepository.upcoming(asCoach = false).collect { result ->
+            result.onSuccess { sessions ->
+                _state.update {
+                    val withThisCoach = sessions.filter { s -> s.coachId == it.selectedThread?.coachId }
+                    it.copy(bookedTimes = withThisCoach.mapTo(mutableSetOf()) { s -> s.startsAtEpochMs })
+                }
+            }
+        }
+    }
+
     private fun closeChat() {
         chatJob?.cancel()
         ratingJob?.cancel()
@@ -168,7 +235,15 @@ class QueriesViewModel(
         received = emptyList()
         sent = emptyList()
         _state.update {
-            it.copy(selectedThread = null, messages = emptyList(), isChatLoading = false, draftMessage = "")
+            it.copy(
+                selectedThread = null,
+                messages = emptyList(),
+                isChatLoading = false,
+                draftMessage = "",
+                photoDraft = null,
+                bookedTimes = emptySet(),
+                isOnlyChat = false
+            )
         }
     }
 
@@ -183,37 +258,78 @@ class QueriesViewModel(
         QueriesContract.Effect.ShowSnackbar(cause.message ?: fallback, CoachSnackbarType.Error)
     )
 
-    private fun sendMessage() {
+    /** The photo first, so that the text can say something about it. */
+    private fun send() {
         val current = _state.value
         val thread = current.selectedThread ?: return
-        val draft = current.draftMessage.trim()
-        if (draft.isBlank() || current.isSending) return
+        if (!current.canSend) return
+        val text = current.draftMessage.trim()
         _state.update { it.copy(isSending = true) }
-        val requestId = requestIds.idFor(thread.id to draft)
         viewModelScope.launch {
-            try {
-                val message = queriesRepository.sendMessage(
-                    threadId = thread.id,
-                    text = draft,
-                    senderIsCoach = current.isCoachView,
-                    requestId = requestId
-                )
-                requestIds.confirm(requestId)
-                _state.update { it.copy(isSending = false) }
-                // Another chat may be open by now.
-                if (_state.value.selectedThread?.id == thread.id) {
-                    sent = sent + message
-                    // Keep what was typed after it while it was on its way.
-                    _state.update {
-                        it.copy(draftMessage = it.draftMessage.trimStart().removePrefix(draft).trimStart())
+            val screen = coroutineContext
+            // Leaving the chat ends this ViewModel, which must not take back what was sent.
+            withContext(NonCancellable) {
+                try {
+                    current.photoDraft?.let { sendPhoto(thread.id, it, current.isCoachView) }
+                    if (text.isNotEmpty()) sendText(thread.id, text, current.isCoachView)
+                } catch (e: Exception) {
+                    if ((e as? ApiException)?.isAccountDeleted == true) queriesRepository.refreshInbox()
+                    if (screen.isActive) {
+                        showError(e, "Couldn't send message")
+                    } else {
+                        // Nobody follows the effects any more, and a photo takes long enough to leave meanwhile.
+                        CoachSnackbarManager.show(
+                            "Your message to ${current.nameOf(thread)} wasn't sent",
+                            CoachSnackbarType.Error
+                        )
                     }
-                    showMessages()
                 }
-            } catch (e: Exception) {
-                _state.update { it.copy(isSending = false) }
-                if ((e as? ApiException)?.isAccountDeleted == true) queriesRepository.refreshInbox()
-                showError(e, "Couldn't send message")
             }
+            _state.update { it.copy(isSending = false) }
+        }
+    }
+
+    private fun QueriesContract.State.nameOf(thread: QueryThread) =
+        if (isCoachView) thread.coacheeName.ifBlank { "your learner" } else thread.coachName.ifBlank { "your coach" }
+
+    private suspend fun sendPhoto(threadId: String, photo: QueriesContract.PhotoDraft, isCoachView: Boolean) {
+        val requestId = photoRequestIds.idFor(photo)
+        val message = queriesRepository.sendPhoto(threadId, photoRepository.upload(photo.jpeg), isCoachView, requestId)
+        photoRequestIds.confirm(requestId)
+        showSent(message, threadId) { if (it.photoDraft == photo) it.copy(photoDraft = null) else it }
+    }
+
+    private suspend fun sendText(threadId: String, text: String, isCoachView: Boolean) {
+        val requestId = requestIds.idFor(threadId to text)
+        val message = queriesRepository.sendMessage(threadId, text, isCoachView, requestId)
+        requestIds.confirm(requestId)
+        // Keep what was typed after it while it was on its way.
+        showSent(message, threadId) {
+            it.copy(draftMessage = it.draftMessage.trimStart().removePrefix(text).trimStart())
+        }
+    }
+
+    private fun showSent(
+        message: QueryMessage,
+        threadId: String,
+        withoutDraft: (QueriesContract.State) -> QueriesContract.State
+    ) {
+        // Another chat may be open by now.
+        if (_state.value.selectedThread?.id != threadId) return
+        sent = sent + message
+        _state.update(withoutDraft)
+        showMessages()
+    }
+
+    private fun pickPhoto(jpeg: ByteArray?) = _state.update {
+        if (it.isSending || it.selectedThread == null) {
+            it
+        } else {
+            it.copy(
+                photoDraft = jpeg?.let { bytes ->
+                    QueriesContract.PhotoDraft(bytes)
+                }
+            )
         }
     }
 

@@ -54,7 +54,11 @@ sealed interface Routes : NavKey {
     data class Queries(val threadId: String? = null, val rate: Boolean = false) : Routes
 
     @Serializable
-    data class BookSession(val coachId: String) : Routes
+    data class BookSession(
+        val coachId: String,
+        /** The free time that was already picked on the coach's page. */
+        val startsAtEpochMs: Long? = null
+    ) : Routes
 
     @Serializable
     data object Sessions : Routes
@@ -62,9 +66,29 @@ sealed interface Routes : NavKey {
     @Serializable
     data class SessionDetail(val bookingId: String) : Routes
 
+    /** Another time for a session the signed-in learner booked. */
+    @Serializable
+    data class MoveSession(val bookingId: String) : Routes
+
+    /** The signed-in coach proposes a session to the learner of a conversation. */
+    @Serializable
+    data class SuggestTime(val threadId: String, val coachId: String, val name: String) : Routes
+
+    /** The signed-in coach's notes about the learner of a conversation. */
+    @Serializable
+    data class Learner(val threadId: String, val name: String) : Routes
+
     /** When the signed-in coach can be booked. */
     @Serializable
     data object SessionHours : Routes
+
+    /** Single times of the signed-in coach, to close and open. */
+    @Serializable
+    data object SessionTimes : Routes
+
+    /** What learners wrote about the signed-in coach. */
+    @Serializable
+    data object MyReviews : Routes
 
     // section is ProfileSection.name; kept as String so the route stays @Serializable-simple
     @Serializable

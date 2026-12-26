@@ -1,5 +1,8 @@
 package com.example.coach.designsystem.theme
 
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -15,7 +18,7 @@ import androidx.compose.ui.graphics.Color
  * Text_Primary: #101828 (High contrast text for titles)
  * Text_Secondary: #475467 (Medium contrast text for body/descriptions)
  * Text_Disabled: #98A2B3 (Gray text for disabled states)
- * Text_OnPrimary: #FFFFFF (White text on Brand_Primary background)
+ * Text_OnPrimary: #FFFFFF (White text on Brand_Primary and Feedback_* backgrounds; dark in dark mode)
  * Text_Error: #D92D20 (Red text for error states)
  * Input_Border: #D0D5DD (Standard border for inputs)
  * Input_Border_Focused: #101828 (Border for focused state)
@@ -45,6 +48,51 @@ data class CoachColors(
     val feedbackInfo: Color,
     val isLight: Boolean
 )
+
+/**
+ * The same colors by their Material names. Material components use these for whatever they aren't
+ * given a color for, such as a placeholder, a ripple or text inside a card.
+ */
+internal fun CoachColors.toMaterial(): ColorScheme {
+    val base = if (isLight) lightColorScheme() else darkColorScheme()
+    return base.copy(
+        primary = brandPrimary,
+        onPrimary = textOnPrimary,
+        primaryContainer = surfaceSecondary,
+        onPrimaryContainer = textPrimary,
+        inversePrimary = textOnPrimary,
+        secondary = brandAccent,
+        onSecondary = textOnPrimary,
+        secondaryContainer = surfaceSecondary,
+        onSecondaryContainer = textPrimary,
+        tertiary = brandAccent,
+        onTertiary = textOnPrimary,
+        tertiaryContainer = surfaceSecondary,
+        onTertiaryContainer = textPrimary,
+        background = backgroundMain,
+        onBackground = textPrimary,
+        surface = surfacePrimary,
+        onSurface = textPrimary,
+        surfaceVariant = surfaceSecondary,
+        onSurfaceVariant = textSecondary,
+        surfaceTint = surfacePrimary,
+        inverseSurface = brandPrimary,
+        inverseOnSurface = textOnPrimary,
+        error = feedbackError,
+        onError = textOnPrimary,
+        errorContainer = surfaceSecondary,
+        onErrorContainer = textError,
+        outline = inputBorder,
+        outlineVariant = divider,
+        surfaceBright = surfacePrimary,
+        surfaceDim = backgroundMain,
+        surfaceContainerLowest = surfacePrimary,
+        surfaceContainerLow = surfacePrimary,
+        surfaceContainer = surfacePrimary,
+        surfaceContainerHigh = surfacePrimary,
+        surfaceContainerHighest = surfaceSecondary
+    )
+}
 
 val LightCoachColors = CoachColors(
     backgroundMain = Color(0xFFF9FAFB),
@@ -78,13 +126,13 @@ val DarkCoachColors = CoachColors(
     textSecondary = Color(0xFF98A2B3),
     textDisabled = Color(0xFF475467),
     textOnPrimary = Color(0xFF101828),
-    textError = Color(0xFFF04438),
+    textError = Color(0xFFF97066),
     inputBorder = Color(0xFF344054),
     inputBorderFocused = Color(0xFFFFFFFF),
     divider = Color(0xFF1D2939),
     iconPrimary = Color(0xFFFFFFFF),
     feedbackSuccess = Color(0xFF12B76A),
-    feedbackError = Color(0xFFF04438),
+    feedbackError = Color(0xFFF97066),
     feedbackWarning = Color(0xFFF79009),
     feedbackInfo = Color(0xFF2E90FA),
     isLight = false

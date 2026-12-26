@@ -209,6 +209,7 @@ private fun RailItem(
 private fun SortByPane(draft: CoachFilters, onDraftChange: (CoachFilters) -> Unit) {
     val options = listOf(
         SortOption.RECOMMENDED to "Recommended",
+        SortOption.SOONEST_FREE to "Free Soonest",
         SortOption.RATING to "Top Rated",
         SortOption.PRICE_LOW_TO_HIGH to "Price: Low to High",
         SortOption.EXPERIENCE to "Most Experienced"

@@ -1,6 +1,7 @@
 package com.example.coach.navigation
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -17,6 +18,30 @@ class NavViewModel : ViewModel() {
 
     /** The chat that is open in the inbox, if any. */
     var openThreadId by mutableStateOf<String?>(null)
+
+    /** The open screen holds changes that aren't saved. Its own back button asks about them, a tab wouldn't. */
+    var hasUnsavedChanges by mutableStateOf(false)
+
+    /** Goes up when the open screen is asked for again, which is when it should load what is new. */
+    var refreshes by mutableIntStateOf(0)
+        private set
+
+    fun refreshCurrent() {
+        refreshes++
+    }
+
+    /** The open tab, or null while there are none to show. A chat takes up the whole screen. */
+    val selectedTab: HomeTab?
+        get() {
+            // The id stays set until a closed chat has moved out of sight.
+            val isInChat = openThreadId != null && backStack.last() is Routes.Queries
+            return backStack.selectedTab().takeIf { !hasUnsavedChanges && !isInChat }
+        }
+
+    /** Opens [tab] and closes everything above the home screen, for a tap on it or a finished form that leads there. */
+    fun openTab(tab: HomeTab) {
+        backStack = backStack.withTab(tab)
+    }
 
     private val _chatRequests = Channel<String>(Channel.CONFLATED)
 
@@ -46,15 +71,6 @@ class NavViewModel : ViewModel() {
     /** Same, with more than one screen, for when back should have somewhere to go. */
     fun resetTo(stack: List<Routes>) {
         backStack = stack
-    }
-
-    /**
-     * Replaces the current top with [route]. Use when leaving a one-shot screen
-     * (submitted form, confirmation step) that must not be reachable via back —
-     * e.g. SendInterest -> Queries, so back can't re-submit the form.
-     */
-    fun replaceTop(route: Routes) {
-        backStack = backStack.dropLast(1) + route
     }
 
     fun pop() {

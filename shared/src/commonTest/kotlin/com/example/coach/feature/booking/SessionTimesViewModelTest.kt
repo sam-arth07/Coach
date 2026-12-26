@@ -1,0 +1,133 @@
+package com.example.coach.feature.booking
+
+import com.example.coach.core.auth.AuthState
+import com.example.coach.core.model.OwnTime
+import com.example.coach.core.network.ApiException
+import com.example.coach.core.session.FakeAuthClient
+import com.example.coach.core.session.FakeUserRepository
+import com.example.coach.core.session.InMemorySessionStore
+import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.UserRole
+import com.example.coach.core.time.startLabel
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SessionTimesViewModelTest {
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val bookings = FakeBookings()
+    private val auth = FakeAuthClient(AuthState.SignedIn("coach-1", null))
+    private lateinit var viewModel: SessionTimesViewModel
+
+    private fun TestScope.open() {
+        val users = FakeUserRepository(listOf(UserRole.COACH), setOf(UserRole.COACH))
+        val session = SessionManager(auth, users, InMemorySessionStore(), backgroundScope)
+        runCurrent()
+        viewModel = SessionTimesViewModel(bookings, session)
+        viewModel.handleIntent(SessionTimesContract.Intent.Load)
+        runCurrent()
+    }
+
+    private fun first(): OwnTime = viewModel.state.value.shownTimes.first()
+
+    private fun TestScope.tapFirst() {
+        viewModel.handleIntent(SessionTimesContract.Intent.OnTimeClicked(first()))
+        runCurrent()
+    }
+
+    @Test
+    fun aTapClosesATimeAndAnotherOpensIt() = runTest {
+        open()
+        assertFalse(first().closed)
+
+        tapFirst()
+        assertTrue(first().closed)
+        assertEquals(setOf(FUTURE_MS), bookings.closed)
+
+        tapFirst()
+        assertFalse(first().closed)
+        assertTrue(bookings.closed.isEmpty())
+    }
+
+    @Test
+    fun aTapShowsBeforeItIsSavedAndTheLastOneCounts() = runTest {
+        open()
+        val saving = CompletableDeferred<Unit>()
+        bookings.closePending = saving
+
+        tapFirst()
+        assertTrue(first().closed)
+        tapFirst()
+        assertFalse(first().closed)
+
+        saving.complete(Unit)
+        runCurrent()
+        assertFalse(first().closed)
+        assertTrue(bookings.closed.isEmpty())
+        assertTrue(viewModel.state.value.pending.isEmpty())
+    }
+
+    @Test
+    fun aTimeThatCannotBeSavedIsOpenAgain() = runTest {
+        open()
+        bookings.failure = ApiException("offline")
+        tapFirst()
+
+        assertFalse(first().closed)
+        assertTrue(viewModel.state.value.pending.isEmpty())
+    }
+
+    @Test
+    fun aTimeThatWasJustBookedDisappears() = runTest {
+        open()
+        bookings.failure = ApiException("taken", code = "SLOT_TAKEN", httpStatus = 409)
+        bookings.freeTimes -= FUTURE_MS
+        tapFirst()
+
+        assertEquals(FUTURE_MS + HOUR_MS, first().startsAtEpochMs)
+    }
+
+    @Test
+    fun aQueuedTapIsNotSavedForWhoSignedInMeanwhile() = runTest {
+        open()
+        val saving = CompletableDeferred<Unit>()
+        bookings.closePending = saving
+        tapFirst()
+        viewModel.handleIntent(SessionTimesContract.Intent.OnTimeClicked(viewModel.state.value.shownTimes[1]))
+        runCurrent()
+
+        auth.state.value = AuthState.SignedIn("coach-2", null)
+        runCurrent()
+        saving.complete(Unit)
+        runCurrent()
+
+        assertEquals(setOf(FUTURE_MS), bookings.closed)
+    }
+
+    @Test
+    fun aFailureNamesTheTime() {
+        val time = 0L.startLabel(TimeZone.UTC)
+        val taken = ApiException("taken", code = "SLOT_TAKEN", httpStatus = 409)
+        assertEquals("$time was just booked or has passed", notSavedMessage(taken, 0, TimeZone.UTC))
+        assertEquals("Couldn't save $time. Try again.", notSavedMessage(ApiException("offline"), 0, TimeZone.UTC))
+    }
+}

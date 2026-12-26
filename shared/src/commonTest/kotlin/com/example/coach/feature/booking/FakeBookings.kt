@@ -7,6 +7,8 @@ import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.FreeTimes
+import com.example.coach.core.model.OwnTime
+import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.network.PagedResponse
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
@@ -64,7 +66,24 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
         return respond { hours.also { this.hours = it } }
     }
 
+    /** Closing or opening a time takes until this completes. */
+    var closePending: Job? = null
+    val closed = mutableSetOf<Long>()
+
+    override suspend fun getOwnTimes() = OwnTimes(freeTimes.map { OwnTime(it, it in closed) })
+
+    override suspend fun setTimeClosed(startsAtEpochMs: Long, closed: Boolean): OwnTimes {
+        closePending?.join()
+        respond { if (closed) this.closed += startsAtEpochMs else this.closed -= startsAtEpochMs }
+        return getOwnTimes()
+    }
+
     override suspend fun getFreeTimes(coachId: String) = FreeTimes(60, freeTimes)
+
+    val nextFree = MutableStateFlow(emptyMap<String, Long>())
+
+    override fun nextFreeTimes(): Flow<Result<Map<String, Long>>> =
+        nextFree.map { times -> failure?.let { Result.failure(it) } ?: Result.success(times) }
 
     override suspend fun book(
         coachId: String,
@@ -87,6 +106,15 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
 
     override fun booking(id: String): Flow<Result<Booking>> =
         all.map { list -> failure?.let { Result.failure(it) } ?: Result.success(list.first { it.id == id }) }
+
+    override suspend fun getTimesToMove(id: String) = FreeTimes(60, freeTimes)
+
+    override suspend fun move(id: String, startsAtEpochMs: Long) = respond {
+        all.value = all.value.map {
+            if (it.id == id) it.copy(startsAtEpochMs = startsAtEpochMs, endsAtEpochMs = startsAtEpochMs + HOUR_MS) else it
+        }
+        all.value.first { it.id == id }
+    }
 
     override suspend fun cancel(id: String, reason: String) = respond {
         cancelReason = reason

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.auth.AuthException
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
+import com.example.coach.core.data.UserRepository
 import com.example.coach.core.session.AccountDataException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 class CoachProfileViewModel(
     private val profileRepository: CoachProfileRepository,
     private val coachRepository: CoachRepository,
+    private val userRepository: UserRepository,
     private val session: SessionManager
 ) : ViewModel() {
 
@@ -51,6 +53,7 @@ class CoachProfileViewModel(
                     _effect.emit(CoachProfileContract.Effect.NavigateToEdit)
                 }
             }
+            CoachProfileContract.Intent.OnPageClicked -> openPage()
             CoachProfileContract.Intent.OnBackClicked -> {
                 viewModelScope.launch {
                     _effect.emit(CoachProfileContract.Effect.NavigateBack)
@@ -62,6 +65,27 @@ class CoachProfileViewModel(
             CoachProfileContract.Intent.OnSignOutConfirmed -> signOut()
             CoachProfileContract.Intent.OnDeleteAccountClicked -> {
                 viewModelScope.launch { _effect.emit(CoachProfileContract.Effect.NavigateToDeleteAccount) }
+            }
+        }
+    }
+
+    private fun openPage() {
+        if (_state.value.isOpeningPage) return
+        viewModelScope.launch {
+            _state.update { it.copy(isOpeningPage = true) }
+            try {
+                _effect.emit(CoachProfileContract.Effect.NavigateToPage(userRepository.getId()))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("SwallowedException") e: Exception) {
+                _effect.emit(
+                    CoachProfileContract.Effect.ShowSnackbar(
+                        "Couldn't open your page. Check your connection and try again",
+                        CoachSnackbarType.Error
+                    )
+                )
+            } finally {
+                _state.update { it.copy(isOpeningPage = false) }
             }
         }
     }
@@ -134,7 +158,8 @@ class CoachProfileViewModel(
                         sessionDays = profile.sessionDays,
                         audienceTypes = profile.audienceTypes,
                         batchTypes = profile.batchTypes,
-                        completionPercent = profile.completionPercent
+                        completionPercent = profile.completionPercent,
+                        hasPage = profile.missingForListing.isEmpty()
                     )
                 }
             }

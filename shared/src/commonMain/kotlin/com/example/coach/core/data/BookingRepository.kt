@@ -4,12 +4,13 @@ import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.FreeTimes
+import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.network.PagedResponse
 import kotlinx.coroutines.flow.Flow
 
 /**
  * Sessions between coaches and learners. A learner books a free time and has it
- * right away, and either side can cancel before it starts.
+ * right away. Either side can cancel before it starts, and the learner can move it.
  *
  * The flows stay up to date while they are collected. They give a failure only
  * until something has loaded, and go on trying.
@@ -21,8 +22,17 @@ interface BookingRepository {
     /** Replaces them. Sessions that are booked already stay. */
     suspend fun saveHours(hours: BookingHours): BookingHours
 
+    /** What learners can book of the signed-in coach, and what the coach closed. */
+    suspend fun getOwnTimes(): OwnTimes
+
+    /** Closes one of [getOwnTimes] or opens it again. Repeating it does nothing. */
+    suspend fun setTimeClosed(startsAtEpochMs: Long, closed: Boolean): OwnTimes
+
     /** The times in the next two weeks at which [coachId] can be booked. */
     suspend fun getFreeTimes(coachId: String): FreeTimes
+
+    /** When each coach can be booked next, by their id. Coaches without a free time are left out. */
+    fun nextFreeTimes(): Flow<Result<Map<String, Long>>>
 
     /** Repeating a [requestId] does not book again; see [RequestIds]. */
     suspend fun book(
@@ -40,6 +50,12 @@ interface BookingRepository {
     suspend fun getPast(asCoach: Boolean, offset: Int): PagedResponse<Booking>
 
     fun booking(id: String): Flow<Result<Booking>>
+
+    /** The other times a booked session can have. It keeps its length, even if the coach's sessions have another by now. */
+    suspend fun getTimesToMove(id: String): FreeTimes
+
+    /** Gives a session another free time. The coach gets a message, and repeating it does nothing. */
+    suspend fun move(id: String, startsAtEpochMs: Long): Booking
 
     /** The other side gets the [reason], which may be empty, in the chat. */
     suspend fun cancel(id: String, reason: String): Booking

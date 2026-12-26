@@ -3,17 +3,23 @@ package com.example.coach.feature.queries
 import com.example.coach.core.auth.AuthState
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.MockReviewRepository
+import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.ReviewRepository
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
+import com.example.coach.core.model.Review
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.InMemorySessionStore
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
+import com.example.coach.feature.booking.FUTURE_MS
+import com.example.coach.feature.booking.FakeBookings
+import com.example.coach.feature.booking.HOUR_MS
+import com.example.coach.feature.booking.booking
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -76,7 +82,25 @@ class QueriesViewModelTest {
             requestIds += requestId
             return sending.await()
         }
+
+        val photos = mutableListOf<String>()
+        val photoRequestIds = mutableListOf<String>()
+        var isPhotoRefused = false
+
+        override suspend fun sendPhoto(
+            threadId: String,
+            photoRef: String,
+            senderIsCoach: Boolean,
+            requestId: String
+        ): QueryMessage {
+            photos += photoRef
+            photoRequestIds += requestId
+            if (isPhotoRefused) error("offline")
+            return QueryMessage("photo-${photos.size}", threadId, senderIsCoach, "📷 Photo", 0, photoRef)
+        }
     }
+
+    private val bookings = FakeBookings()
 
     private class FakeReviews : ReviewRepository {
         private val mock = MockReviewRepository()
@@ -89,10 +113,15 @@ class QueriesViewModelTest {
             if (isOffline) error("offline") else mock.getMyReview(coachId)
 
         override suspend fun getReviewsForCoach(coachId: String) = mock.getReviewsForCoach(coachId)
+
+        override suspend fun reply(review: Review, text: String) = mock.reply(review, text)
     }
 
     private val queries = FakeQueries()
     private val reviews = FakeReviews()
+    private val uploads = object : ProfileImageRepository {
+        override suspend fun upload(bytes: ByteArray) = "ref-${bytes.first()}"
+    }
 
     private fun TestScope.viewModel(): QueriesViewModel {
         val session = SessionManager(
@@ -102,7 +131,7 @@ class QueriesViewModelTest {
             backgroundScope
         )
         runCurrent()
-        return QueriesViewModel(queries, reviews, session)
+        return QueriesViewModel(queries, reviews, uploads, bookings, session)
     }
 
     private fun thread(id: String) = QueryThread(id, "c1", "Asha", "Ravi", "", 0)
@@ -129,6 +158,61 @@ class QueriesViewModelTest {
         queries.chat("t1").value = listOf(message("m1"), message("m2"), message("m3"))
         runCurrent()
         assertEquals(listOf("m1", "m2", "m3"), viewModel.shownIds())
+    }
+
+    @Test
+    fun aPhotoIsSentBeforeTheTextAboutIt() = runTest {
+        val viewModel = viewModel()
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        assertFalse(viewModel.state.value.canSend)
+        viewModel.handleIntent(QueriesContract.Intent.OnPhotoPicked(byteArrayOf(1)))
+        viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged("My first try"))
+        assertTrue(viewModel.state.value.canSend)
+        assertTrue(queries.photos.isEmpty())
+
+        viewModel.handleIntent(QueriesContract.Intent.OnSendClicked)
+        runCurrent()
+        assertEquals(listOf("ref-1"), queries.photos)
+        assertNull(viewModel.state.value.photoDraft)
+
+        queries.sending.complete(message("m2"))
+        runCurrent()
+        assertEquals(listOf("photo-1", "m2"), viewModel.shownIds())
+        assertEquals("", viewModel.state.value.draftMessage)
+        assertFalse(viewModel.state.value.isSending)
+    }
+
+    @Test
+    fun aPhotoThatFailedStaysAndIsSentAgainAsTheSameOne() = runTest {
+        val viewModel = viewModel()
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        viewModel.handleIntent(QueriesContract.Intent.OnPhotoPicked(byteArrayOf(1)))
+        viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged("My first try"))
+        queries.isPhotoRefused = true
+        viewModel.handleIntent(QueriesContract.Intent.OnSendClicked)
+        runCurrent()
+        // The text waits for the photo it is about.
+        assertTrue(queries.requestIds.isEmpty())
+        assertEquals("My first try", viewModel.state.value.draftMessage)
+        assertTrue(viewModel.state.value.canSend)
+
+        queries.isPhotoRefused = false
+        viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged(""))
+        viewModel.handleIntent(QueriesContract.Intent.OnSendClicked)
+        runCurrent()
+        assertEquals(2, queries.photoRequestIds.size)
+        assertEquals(1, queries.photoRequestIds.distinct().size)
+        assertNull(viewModel.state.value.photoDraft)
+    }
+
+    @Test
+    fun aPhotoIsNotCarriedIntoAnotherChat() = runTest {
+        val viewModel = viewModel()
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        viewModel.handleIntent(QueriesContract.Intent.OnPhotoPicked(byteArrayOf(1)))
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t2")))
+
+        assertNull(viewModel.state.value.photoDraft)
     }
 
     @Test
@@ -165,6 +249,63 @@ class QueriesViewModelTest {
         assertEquals(emptyList(), viewModel.shownIds())
         assertEquals("for t2", viewModel.state.value.draftMessage)
         assertFalse(viewModel.state.value.isSending)
+    }
+
+    @Test
+    fun chatOpenedOnItsOwnLeavesTheScreen() = runTest {
+        val viewModel = viewModel()
+        queries.inbox.value = Inbox.Loaded(listOf(thread("t1")))
+        viewModel.handleIntent(QueriesContract.Intent.Load("t1"))
+        runCurrent()
+        assertEquals("t1", viewModel.state.value.selectedThread?.id)
+
+        val effects = mutableListOf<QueriesContract.Effect>()
+        backgroundScope.launch { viewModel.effect.collect { effects += it } }
+        runCurrent()
+        viewModel.handleIntent(QueriesContract.Intent.OnBookClicked(FUTURE_MS))
+        viewModel.handleIntent(QueriesContract.Intent.OnChatDismissed)
+        runCurrent()
+        assertEquals(
+            listOf(QueriesContract.Effect.NavigateToBookSession("c1", FUTURE_MS), QueriesContract.Effect.NavigateBack),
+            effects
+        )
+    }
+
+    @Test
+    fun suggestedTimesTheLearnerHasBookedAreKnown() = runTest {
+        val viewModel = viewModel()
+        queries.inbox.value = Inbox.Loaded(listOf(thread("t1")))
+        queries.chat("t1").value = listOf(message("m1").copy(suggestedStartsAtEpochMs = FUTURE_MS))
+        viewModel.handleIntent(QueriesContract.Intent.Load("t1"))
+        runCurrent()
+        assertEquals(emptySet(), viewModel.state.value.bookedTimes)
+
+        bookings.all.value = listOf(booking("b1"), booking("b2", FUTURE_MS + HOUR_MS).copy(coachId = "c2"))
+        runCurrent()
+        assertEquals(setOf(FUTURE_MS), viewModel.state.value.bookedTimes)
+    }
+
+    @Test
+    fun chatIsNotFollowedWhileAnotherScreenCoversIt() = runTest {
+        val viewModel = viewModel()
+        viewModel.handleIntent(QueriesContract.Intent.Load())
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        runCurrent()
+        viewModel.handleIntent(QueriesContract.Intent.OnHidden)
+        runCurrent()
+        assertEquals(0, queries.chat("t1").subscriptionCount.value)
+
+        viewModel.handleIntent(QueriesContract.Intent.Load())
+        runCurrent()
+        assertEquals(1, queries.chat("t1").subscriptionCount.value)
+    }
+
+    @Test
+    fun chatOpenedFromTheListLeadsBackToIt() = runTest {
+        val viewModel = viewModel()
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        viewModel.handleIntent(QueriesContract.Intent.OnChatDismissed)
+        assertEquals(null, viewModel.state.value.selectedThread)
     }
 
     @Test
@@ -284,11 +425,11 @@ class QueriesViewModelTest {
         assertEquals("t1", viewModel.state.value.selectedThread?.id)
         assertTrue(viewModel.state.value.isRatingDialogOpen)
 
-        viewModel.handleIntent(QueriesContract.Intent.OnChatDismissed)
+        viewModel.handleIntent(QueriesContract.Intent.OnRatingDialogDismissed)
         // The screen was recreated, for example because the phone was turned.
         viewModel.handleIntent(load)
         runCurrent()
-        assertNull(viewModel.state.value.selectedThread)
+        assertFalse(viewModel.state.value.isRatingDialogOpen)
     }
 
     @Test

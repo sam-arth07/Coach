@@ -51,9 +51,11 @@ Navigation uses Navigation3 (`NavDisplay` + `entryProvider`). `navigation/NavVie
 
 **Back-stack hygiene (mandatory when wiring navigation):** when leaving a one-shot screen — a submitted form, an OTP/verification step, a confirmation screen — it must NOT remain on the back stack (back would re-enter it and allow duplicate submission). Pick the right primitive in `NavViewModel`:
 - `navigateTo(route)` — plain push; only for screens the user should return to (lists, detail pages).
-- `replaceTop(route)` — leaving a completed one-shot screen (e.g. SendInterest → Queries).
+- `openTab(tab)` — a finished form that leads to a tab (e.g. SendInterest → Chats); closes everything above the home screen.
 - `navigateTo(route, popUpTo = X)` — completing a multi-step chain; trims intermediate steps back to X (e.g. the last page of a form that leads to a confirmation).
 - `resetTo(route)` — flow boundary; new root (e.g. onboarding → home).
+
+**Tabs:** someone who is signed in has the same four tabs in either role, `navigation/HomeTab.kt`. They show on the home screen and on a tab directly above it, and nowhere else. `feature/home/HomeTabs.kt` draws them around `NavDisplay`. A screen that is a tab takes `isTab` and shows no back arrow then. While a tab holds unsaved changes, set `NavViewModel.hasUnsavedChanges`: that hides the tabs, which would leave without asking.
 
 A form that can lose edits asks before leaving, also for the system's back button and gesture: see `hasUnsavedChanges` and `NavigationBackHandler` in `EditCoachProfile*` and `CoacheeProfile*`.
 
@@ -68,7 +70,7 @@ Adding a screen requires touching four places:
 `core/session/SessionManager.kt` is the single owner of who is signed in, in which role, and whether onboarding is done. It restores the session at launch, and `navigation/SessionRoutes.kt` maps its state to the back stack the app opens with. Don't add another place that stores the role or decides the start screen.
 
 - Repositories live as long as the process, so anything they cache for the signed-in person must go through `AccountScoped` (or follow `SessionManager.userIdAs`), or the next person to sign in will see it.
-- Anything that polls the backend must follow `AppVisibility`, as `RemoteQueriesRepository` does. Fetching a chat marks it as read, so polling while the app is hidden would mark messages nobody has seen.
+- Anything that polls the backend must follow `AppVisibility`, as `RemoteQueriesRepository` does. Fetching a chat marks it as read, so polling while the app is hidden would mark messages nobody has seen. For the same reason `QueriesViewModel` stops following its chat while another screen covers it.
 - Signing out needs no navigation from the screen: `App.kt` follows `SessionManager.signOuts`. The same goes for changing role: it follows `roleSwitches`.
 - `SessionManager.deleteAccount()` deletes the account (`feature/account/`) and ends the session like a sign-out, with `SignOutReason.AccountDeleted`. Someone who is gone stays in the other person's chats and sessions with `accountDeleted` set: don't offer writing to or rating them.
 - ViewModels are scoped to their back stack entry and are recreated when a screen is opened again.
@@ -82,11 +84,33 @@ Adding a screen requires touching four places:
 
 ### Sessions (booking)
 
-`feature/booking/` is the learner's and the coach's side of booking; `BookingRepository` is the only way to the data. A learner has a session as soon as they book it, the coach doesn't accept it, and either side can cancel. The coach's days come from their session hours, so nothing else edits `sessionDays`. Show times with `core/time/SessionTime.kt`. The coach's hours are kept in the zone they were saved in, everything else is shown in the phone's zone.
+`feature/booking/` is the learner's and the coach's side of booking; `BookingRepository` is the only way to the data. A learner has a session as soon as they book it, the coach doesn't accept it, and either side can cancel. Only the learner can move one (`MoveSession*`), and both forms pick a time with `TimeChoice.kt`. The coach's days come from their session hours, so nothing else edits `sessionDays`; `daysOff` are single dates without sessions, and `SessionTimes*` closes single times. Show times with `core/time/SessionTime.kt`. `nextFreeTimes()` has when each coach is free next, for the lists, which must work without it. A coach has one `meetingLink` for all their online sessions, set with the hours; `JoinSession.kt` opens it. The coach's hours are kept in the zone they were saved in, everything else is shown in the phone's zone.
+
+### Notes about learners
+
+`feature/learner/` is for coaches: the sessions with one learner so far and the coach's private note, both found by the conversation's id. Never show the note in the learner's view.
+
+### Reviews
+
+A coach reads and answers their reviews on `feature/reviews/MyReviews*`; the answer is public and shows below the review on the coach's page. The backend refuses it if the learner has changed the review meanwhile (`isReviewChanged`) and drops it if they change it later.
+
+### Suggested times
+
+A coach can't book for a learner, but can suggest a free time in the chat (`SuggestTime*`). It is a message with `suggestedStartsAtEpochMs`; the learner's "Book this time" opens the normal booking form with that time picked.
+
+### Saved coaches
+
+`SavedCoachRepository` holds the learner's whole list. A tap on a heart shows at once and is taken back if the request fails, so take the state of a heart from there and don't keep your own.
+
+### Shared links
+
+Share a coach with `coachPageUrl(id)` (`core/link/AppLinks.kt`), a page on the backend that also works without the app. Its button opens `coachapp://coach/{id}`, which both platforms hand to `AppLinks.open`; `navigation/LinkRoutes.kt` then opens the coach on top of what is on screen. A coach's id is the backend's user id, from `UserRepository.getId()`; `SessionManager` only knows Clerk's.
 
 ### Design system
 
 `designsystem/` is a token-based design system, not raw Material3. `CoachTheme` (theme/CoachTheme.kt) provides colors, typography, spacing, and shapes through CompositionLocals — access tokens via `CoachTheme.colors`, `CoachTheme.typography`, etc., rather than `MaterialTheme`. Reusable components are the `Coach*` composables in `designsystem/components/` (CoachButton, CoachTextField, CoachSnackbar, ...); prefer these over ad-hoc Material widgets. Global snackbars go through the `CoachSnackbarManager` singleton.
+
+The app follows the phone's light or dark setting. `App()` applies `CoachTheme` once, around everything, so screens, sheets and dialogs don't need their own. Take every color from `CoachTheme.colors`; `Color.White` and `Color.Black` are only for what sits on a photo. Text and icons on a `brandPrimary` or `feedback*` background use `textOnPrimary`. `CoachColorsTest` checks that text is readable in both modes.
 
 ### Push notifications
 
@@ -95,6 +119,8 @@ Adding a screen requires touching four places:
 ### Photos
 
 Show a photo by passing its ref to `CoachPhoto` or `CoachProfileAvatar`. Coil (`core/image/`) downloads, scales and caches it, and the placeholder covers a missing or failed one. ViewModels keep refs in their state, never downloaded bytes.
+
+A chat message with a `photoRef` is a photo; its text only says so. `CoachPhotoViewer` shows one photo in full.
 
 ### Platform-specific code
 

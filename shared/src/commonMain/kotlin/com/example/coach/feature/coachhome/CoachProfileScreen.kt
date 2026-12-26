@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.IndianRupee
@@ -44,6 +42,7 @@ import com.example.coach.designsystem.components.CoachDivider
 import com.example.coach.designsystem.components.CoachPhoto
 import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachSignOutAction
+import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
 import kotlinx.datetime.DayOfWeek
 
@@ -64,7 +63,8 @@ private fun BatchType.displayName(): String = when (this) {
 @Composable
 fun CoachProfileScreen(
     state: CoachProfileContract.State,
-    onIntent: (CoachProfileContract.Intent) -> Unit
+    onIntent: (CoachProfileContract.Intent) -> Unit,
+    isTab: Boolean
 ) {
     val accountActions = @Composable {
         CoachSignOutAction(
@@ -89,25 +89,10 @@ fun CoachProfileScreen(
         onRetry = { onIntent(CoachProfileContract.Intent.Retry) },
         errorActions = { accountActions() },
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = CoachTheme.spacing.small, vertical = CoachTheme.spacing.small),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = { onIntent(CoachProfileContract.Intent.OnBackClicked) }) {
-                    Icon(
-                        imageVector = Lucide.ArrowLeft,
-                        contentDescription = "Back",
-                        tint = CoachTheme.colors.textPrimary
-                    )
-                }
-                Text(
-                    text = "My profile",
-                    style = CoachTheme.typography.titleLarge,
-                    color = CoachTheme.colors.textPrimary
-                )
-            }
+            CoachTopBar(
+                title = "My profile",
+                onBack = { onIntent(CoachProfileContract.Intent.OnBackClicked) }.takeUnless { isTab }
+            )
         }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
@@ -153,6 +138,17 @@ fun CoachProfileScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall)) {
                         state.categoryNames.forEach { CategoryPill(label = it) }
                     }
+                }
+
+                if (state.hasPage) {
+                    Spacer(Modifier.height(CoachTheme.spacing.medium))
+                    CoachButton(
+                        text = "See and share my page",
+                        onClick = { onIntent(CoachProfileContract.Intent.OnPageClicked) },
+                        loading = state.isOpeningPage,
+                        variant = CoachButtonVariant.Outlined,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
                 Spacer(Modifier.height(CoachTheme.spacing.large))

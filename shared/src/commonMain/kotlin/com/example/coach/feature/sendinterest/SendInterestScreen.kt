@@ -3,6 +3,8 @@ package com.example.coach.feature.sendinterest
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,21 +15,22 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ArrowLeft
-import com.composables.icons.lucide.Lucide
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachCheckbox
+import com.example.coach.designsystem.components.CoachConfirmDialog
 import com.example.coach.designsystem.components.CoachCounterTextField
 import com.example.coach.designsystem.components.CoachFilterChip
+import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
 
 /**
@@ -45,28 +48,31 @@ fun SendInterestScreen(
     state: SendInterestContract.State,
     onIntent: (SendInterestContract.Intent) -> Unit
 ) {
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = state.shouldHandleBack,
+        onBackCompleted = { onIntent(SendInterestContract.Intent.OnBackClicked) }
+    )
+    if (state.isConfirmingDiscard) {
+        CoachConfirmDialog(
+            title = "Leave without sending?",
+            message = "Your message will be lost.",
+            confirmText = "Leave",
+            dismissText = "Stay",
+            onConfirm = { onIntent(SendInterestContract.Intent.OnDiscardConfirmed) },
+            onDismiss = { onIntent(SendInterestContract.Intent.OnDiscardDismissed) }
+        )
+    }
+
     CoachBaseScreen(
         isLoading = state.isLoading,
         error = state.error,
         onRetry = { onIntent(SendInterestContract.Intent.OnRetryClicked) },
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        horizontal = CoachTheme.spacing.small,
-                        vertical = CoachTheme.spacing.extraSmall
-                    ),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = { onIntent(SendInterestContract.Intent.OnBackClicked) }) {
-                    Icon(
-                        imageVector = Lucide.ArrowLeft,
-                        contentDescription = "Back",
-                        tint = CoachTheme.colors.textPrimary
-                    )
-                }
-            }
+            CoachTopBar(
+                title = if (state.coachName.isBlank()) "Send a message" else "Message ${state.coachName}",
+                onBack = { onIntent(SendInterestContract.Intent.OnBackClicked) }.takeUnless { state.isSubmitting }
+            )
         }
     ) { padding ->
         Column(
@@ -80,15 +86,6 @@ fun SendInterestScreen(
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
             ) {
-                // Big friendly header (Playo style)
-                Text(
-                    text = "Hi! What's your query?",
-                    style = CoachTheme.typography.headlineMedium,
-                    color = CoachTheme.colors.textPrimary
-                )
-
-                Spacer(Modifier.height(CoachTheme.spacing.large))
-
                 // Form card — white on soft background
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -103,10 +100,10 @@ fun SendInterestScreen(
                             .padding(CoachTheme.spacing.medium),
                         verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
                     ) {
-                        // "Interested in *" label
+                        // "What is it about? *" label
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "Interested in ",
+                                text = "What is it about? ",
                                 style = CoachTheme.typography.labelMedium,
                                 color = CoachTheme.colors.textPrimary
                             )
@@ -156,10 +153,11 @@ fun SendInterestScreen(
                                 onIntent(SendInterestContract.Intent.OnMessageChanged(text))
                             },
                             maxLength = 200,
-                            placeholder = "Send a message",
+                            placeholder = "Your level, your goal, or a question",
                             minLines = 5,
                             modifier = Modifier.fillMaxWidth()
                         )
+                        if (state.message.isEmpty()) MessageOpeners(onIntent)
                     }
                 }
 
@@ -198,13 +196,35 @@ fun SendInterestScreen(
 
                 // Full-width submit button — disabled until canSubmit, spinner when submitting
                 CoachButton(
-                    text = "SEND INTEREST",
+                    text = "Send message",
                     onClick = { onIntent(SendInterestContract.Intent.OnSubmitClicked) },
                     enabled = state.canSubmit,
                     loading = state.isSubmitting,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+        }
+    }
+}
+
+/** First lines for someone who doesn't know what to write. They fill in the text field, to be finished there. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MessageOpeners(onIntent: (SendInterestContract.Intent) -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
+        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+    ) {
+        listOf(
+            "Hi! I'm a beginner. Where do we start?",
+            "Hi! Do you offer a trial session?",
+            "Hi! Which days are you free?"
+        ).forEach { opener ->
+            CoachFilterChip(
+                label = opener,
+                selected = false,
+                onClick = { onIntent(SendInterestContract.Intent.OnMessageChanged(opener)) }
+            )
         }
     }
 }

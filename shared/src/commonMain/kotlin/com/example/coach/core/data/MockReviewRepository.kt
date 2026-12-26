@@ -41,4 +41,10 @@ class MockReviewRepository : ReviewRepository {
         delay(300)
         return reviews.filter { it.coachId == coachId }
     }
+
+    override suspend fun reply(review: Review, text: String) {
+        delay(300)
+        val index = reviews.indexOfFirst { it.id == review.id }
+        if (index >= 0) reviews[index] = reviews[index].copy(reply = text.ifEmpty { null })
+    }
 }

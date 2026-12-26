@@ -34,7 +34,8 @@ fun CoachCounterTextField(
     modifier: Modifier = Modifier,
     placeholder: String? = null,
     label: String? = null,
-    minLines: Int = 1
+    minLines: Int = 1,
+    enabled: Boolean = true
 ) {
     val colors = CoachTheme.colors
     val atLimit = value.length >= maxLength
@@ -45,6 +46,7 @@ fun CoachCounterTextField(
             onValueChange = { onValueChange(it.take(maxLength)) },
             modifier = Modifier.fillMaxWidth(),
             label = label,
+            enabled = enabled,
             placeholder = placeholder,
             // minLines > 1 maps to singleLine = false; explicit minLines is not
             // forwarded because CoachTextField does not expose that parameter.

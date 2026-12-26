@@ -3,8 +3,6 @@ package com.example.coach.feature.booking
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,9 +19,7 @@ import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Lucide
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
-import com.example.coach.core.time.dayLabel
 import com.example.coach.core.time.rangeLabel
-import com.example.coach.core.time.timeLabel
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachCard
@@ -60,7 +56,7 @@ fun BookSessionScreen(
         }
     ) { padding ->
         val coach = state.coach ?: return@CoachBaseScreen
-        if (state.freeTimes.isEmpty()) {
+        if (state.times.freeTimes.isEmpty()) {
             CoachEmptyState(
                 modifier = Modifier.fillMaxSize(),
                 icon = Lucide.CalendarClock,
@@ -91,7 +87,7 @@ fun BookSessionScreen(
                             }
                         )
                     },
-                    enabled = if (state.isReviewing) state.canBook else state.selectedTime != null,
+                    enabled = if (state.isReviewing) state.canBook else state.times.selectedTime != null,
                     loading = state.isBooking,
                     modifier = Modifier.weight(1f)
                 )
@@ -100,71 +96,30 @@ fun BookSessionScreen(
     }
 
     if (state.isConfirmingDiscard) {
-        CoachTheme {
-            CoachConfirmDialog(
-                title = "Leave without booking?",
-                message = "Your note will be lost.",
-                confirmText = "Leave",
-                dismissText = "Stay",
-                onConfirm = { onIntent(BookSessionContract.Intent.OnDiscardConfirmed) },
-                onDismiss = { onIntent(BookSessionContract.Intent.OnDiscardDismissed) }
-            )
-        }
+        CoachConfirmDialog(
+            title = "Leave without booking?",
+            message = "Your note will be lost.",
+            confirmText = "Leave",
+            dismissText = "Stay",
+            onConfirm = { onIntent(BookSessionContract.Intent.OnDiscardConfirmed) },
+            onDismiss = { onIntent(BookSessionContract.Intent.OnDiscardDismissed) }
+        )
     }
 }
 
 @Composable
-private fun SecondaryText(text: String) {
-    Text(text = text, style = CoachTheme.typography.bodyMedium, color = CoachTheme.colors.textSecondary)
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ColumnScope.TimeStep(
+private fun TimeStep(
     state: BookSessionContract.State,
     coach: Coach,
     onIntent: (BookSessionContract.Intent) -> Unit
 ) {
-    if (state.takenTime != null) {
-        CoachCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(CoachTheme.spacing.medium)) {
-                Text(
-                    text = "${state.takenTime.timeLabel(state.timeZone)} was just taken",
-                    style = CoachTheme.typography.titleMedium,
-                    color = CoachTheme.colors.textPrimary
-                )
-                SecondaryText("Pick another time. Your note is kept.")
-            }
-        }
-    }
-    SecondaryText("${state.sessionMinutes} minutes with ${coach.name}")
-    BookingSectionTitle("Day")
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
-        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
-    ) {
-        state.days.forEach { day ->
-            CoachFilterChip(
-                label = day.dayLabel(),
-                selected = day == state.selectedDay,
-                onClick = { onIntent(BookSessionContract.Intent.OnDaySelected(day)) }
-            )
-        }
-    }
-    BookingSectionTitle("Time")
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
-        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
-    ) {
-        state.timesOnSelectedDay.forEach { time ->
-            CoachFilterChip(
-                label = time.timeLabel(state.timeZone),
-                selected = time == state.selectedTime,
-                onClick = { onIntent(BookSessionContract.Intent.OnTimeSelected(time)) }
-            )
-        }
-    }
-    SecondaryText("Times are in your time zone (${state.timeZone.id}).")
+    SecondaryText("${state.times.sessionMinutes} minutes with ${coach.name}")
+    FreeTimePicker(
+        choice = state.times,
+        onDayClick = { onIntent(BookSessionContract.Intent.OnDaySelected(it)) },
+        onTimeClick = { onIntent(BookSessionContract.Intent.OnTimeSelected(it)) },
+        keptHint = if (state.note.isBlank()) "" else "Your note is kept."
+    )
 }
 
 @Composable
@@ -173,12 +128,12 @@ private fun ColumnScope.ReviewStep(
     coach: Coach,
     onIntent: (BookSessionContract.Intent) -> Unit
 ) {
-    val time = state.selectedTime ?: return
+    val time = state.times.selectedTime ?: return
     val firstName = coach.name.substringBefore(' ')
     CoachCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(CoachTheme.spacing.medium)) {
             Text(
-                text = rangeLabel(time, time + state.sessionMinutes * 60_000L, state.timeZone),
+                text = rangeLabel(time, time + state.times.sessionMinutes * 60_000L, state.times.timeZone),
                 style = CoachTheme.typography.titleLarge,
                 color = CoachTheme.colors.textPrimary
             )

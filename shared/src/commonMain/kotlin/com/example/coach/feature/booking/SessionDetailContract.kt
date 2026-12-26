@@ -2,8 +2,12 @@ package com.example.coach.feature.booking
 
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
+import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.Learner
+import com.example.coach.core.model.isMeetingLink
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
 
 /** One session, seen by the coach or by the learner. */
 interface SessionDetailContract {
@@ -11,16 +15,35 @@ interface SessionDetailContract {
         val isCoachView: Boolean = false,
         val booking: Booking? = null,
         val error: String? = null,
+        /** What the coach knows about the learner. Null in the learner's view, and until it has loaded. */
+        val learner: Learner? = null,
         val isConfirmingCancel: Boolean = false,
         val cancelReason: String = "",
         val isCancelling: Boolean = false
     ) {
         val canCancel: Boolean get() = booking?.canCancel(Clock.System.now().toEpochMilliseconds()) == true
 
+        /** Only the learner moves a session, because the coach doesn't know when they are free. */
+        val canMove: Boolean get() = !isCoachView && canCancel && booking?.accountDeleted == false
+
+        /** It is online and not over, so there should be a way to join. */
+        val isOnlineAhead: Boolean
+            get() = booking != null && booking.upcoming && !booking.accountDeleted && booking.deliveryMode == DeliveryMode.REMOTE
+
+        val joinLink: String? get() = booking?.meetingLink?.takeIf { isOnlineAhead && isMeetingLink(it) }
+
         /** Learners rate a coach once a session took place. */
         val canRate: Boolean
             get() = !isCoachView && booking != null && !booking.accountDeleted &&
                 booking.status == BookingStatus.CONFIRMED && !booking.upcoming
+
+        /** Learners pick another time with the same coach once this one is over or cancelled. */
+        val canBookAgain: Boolean
+            get() = !isCoachView && booking != null && !booking.accountDeleted && !booking.upcoming
+
+        /** Most people meet weekly. Whether the coach is free then shows on the next screen. */
+        val sameTimeNextWeek: Long?
+            get() = booking?.takeIf { canBookAgain }?.sameTimeNextWeek(Clock.System.now(), TimeZone.currentSystemDefault())
     }
 
     sealed interface Intent {
@@ -28,16 +51,31 @@ interface SessionDetailContract {
         data object OnRetryClicked : Intent
         data object OnMessageClicked : Intent
         data object OnRateClicked : Intent
-        data object OnCancelClicked : Intent
-        data class OnCancelReasonChanged(val text: String) : Intent
-        data object OnCancelConfirmed : Intent
-        data object OnCancelDismissed : Intent
+
+        /** @param startsAtEpochMs The time to book, null to pick one. */
+        data class OnBookAgainClicked(val startsAtEpochMs: Long? = null) : Intent
+        data object OnCalendarAppMissing : Intent
+        data object OnChangeTimeClicked : Intent
+        data object OnNotesClicked : Intent
+        data object OnAddLinkClicked : Intent
+        data object OnLinkNotOpened : Intent
+
+        sealed interface CancelIntent : Intent
+        data object OnCancelClicked : CancelIntent
+        data class OnCancelReasonChanged(val text: String) : CancelIntent
+        data object OnCancelConfirmed : CancelIntent
+        data object OnCancelDismissed : CancelIntent
+
         data object OnBackClicked : Intent
     }
 
     sealed interface Effect {
         data object NavigateBack : Effect
         data class NavigateToChat(val threadId: String, val rate: Boolean = false) : Effect
+        data class NavigateToBookSession(val coachId: String, val startsAtEpochMs: Long? = null) : Effect
+        data class NavigateToLearner(val threadId: String, val name: String) : Effect
+        data object NavigateToSessionHours : Effect
+        data class NavigateToMoveSession(val bookingId: String) : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info

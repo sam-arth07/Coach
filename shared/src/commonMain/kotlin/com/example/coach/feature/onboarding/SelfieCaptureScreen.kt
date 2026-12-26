@@ -21,10 +21,9 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachConfirmDialog
-import com.example.coach.designsystem.theme.CoachTheme
+import com.example.coach.designsystem.components.rememberPhoto
 import com.preat.peekaboo.image.picker.SelectionMode
 import com.preat.peekaboo.image.picker.rememberImagePickerLauncher
-import com.preat.peekaboo.image.picker.toImageBitmap
 
 /**
  * The last step: a photo for the profile. The camera takes it by itself once the face is well
@@ -86,17 +85,15 @@ fun SelfieCaptureScreen(
 
 @Composable
 private fun LeaveDialog(onIntent: (SelfieCaptureContract.Intent) -> Unit) {
-    CoachTheme {
-        CoachConfirmDialog(
-            title = "Leave without a photo?",
-            message = "It's the last step, and people like to see who they are talking to. " +
-                "You can also add it later: the app will ask again.",
-            confirmText = "Leave",
-            dismissText = "Keep going",
-            onConfirm = { onIntent(SelfieCaptureContract.Intent.OnCancelConfirmed) },
-            onDismiss = { onIntent(SelfieCaptureContract.Intent.OnCancelDismissed) }
-        )
-    }
+    CoachConfirmDialog(
+        title = "Leave without a photo?",
+        message = "It's the last step, and people like to see who they are talking to. " +
+            "You can also add it later: the app will ask again.",
+        confirmText = "Leave",
+        dismissText = "Keep going",
+        onConfirm = { onIntent(SelfieCaptureContract.Intent.OnCancelConfirmed) },
+        onDismiss = { onIntent(SelfieCaptureContract.Intent.OnCancelDismissed) }
+    )
 }
 
 @Composable
@@ -142,15 +139,5 @@ private fun SelfieReview(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun rememberPhoto(bytes: ByteArray?): ImageBitmap? = remember(bytes) {
-    try {
-        bytes?.toImageBitmap()
-    } catch (@Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception) {
-        // Each platform throws its own when a file from the gallery isn't a picture.
-        null
     }
 }

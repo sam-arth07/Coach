@@ -3,6 +3,8 @@ package com.example.coach.feature.booking
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.BookingRepository
+import com.example.coach.core.data.LearnerRepository
+import com.example.coach.core.model.Booking
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
 import com.example.coach.designsystem.components.CoachSnackbarType
@@ -20,6 +22,7 @@ internal const val MAX_REASON_LENGTH = 300
 /** ViewModel for one session, implementing MVI via [SessionDetailContract]. */
 class SessionDetailViewModel(
     private val bookingRepository: BookingRepository,
+    private val learnerRepository: LearnerRepository,
     session: SessionManager
 ) : ViewModel() {
 
@@ -33,23 +36,39 @@ class SessionDetailViewModel(
 
     private var bookingId: String? = null
     private var followJob: Job? = null
+    private var learnerJob: Job? = null
 
     fun handleIntent(intent: SessionDetailContract.Intent) {
         when (intent) {
-            is SessionDetailContract.Intent.Load -> if (bookingId != intent.bookingId) {
-                bookingId = intent.bookingId
-                follow(intent.bookingId)
-            }
+            is SessionDetailContract.Intent.Load -> load(intent.bookingId)
             SessionDetailContract.Intent.OnRetryClicked -> bookingId?.let(::follow)
-            SessionDetailContract.Intent.OnMessageClicked -> openChat(rate = false)
-            SessionDetailContract.Intent.OnRateClicked -> openChat(rate = true)
+            SessionDetailContract.Intent.OnMessageClicked -> leaveFor { chat(it, rate = false) }
+            SessionDetailContract.Intent.OnRateClicked -> leaveFor { chat(it, rate = true) }
+            is SessionDetailContract.Intent.OnBookAgainClicked ->
+                leaveFor { SessionDetailContract.Effect.NavigateToBookSession(it.coachId, intent.startsAtEpochMs) }
+            SessionDetailContract.Intent.OnCalendarAppMissing -> emit(
+                SessionDetailContract.Effect.ShowSnackbar("There is no calendar app on this phone", CoachSnackbarType.Error)
+            )
+            SessionDetailContract.Intent.OnChangeTimeClicked ->
+                leaveFor { SessionDetailContract.Effect.NavigateToMoveSession(it.id) }
+            SessionDetailContract.Intent.OnNotesClicked ->
+                leaveFor { SessionDetailContract.Effect.NavigateToLearner(it.threadId, it.coacheeName) }
+            SessionDetailContract.Intent.OnAddLinkClicked -> emit(SessionDetailContract.Effect.NavigateToSessionHours)
+            SessionDetailContract.Intent.OnLinkNotOpened ->
+                emit(SessionDetailContract.Effect.ShowSnackbar("Couldn't open the meeting link", CoachSnackbarType.Error))
+            is SessionDetailContract.Intent.CancelIntent -> handleCancelIntent(intent)
+            SessionDetailContract.Intent.OnBackClicked -> emit(SessionDetailContract.Effect.NavigateBack)
+        }
+    }
+
+    private fun handleCancelIntent(intent: SessionDetailContract.Intent.CancelIntent) {
+        when (intent) {
             SessionDetailContract.Intent.OnCancelClicked -> _state.update { it.copy(isConfirmingCancel = true) }
             is SessionDetailContract.Intent.OnCancelReasonChanged ->
                 _state.update { it.copy(cancelReason = intent.text.take(MAX_REASON_LENGTH)) }
             SessionDetailContract.Intent.OnCancelConfirmed -> cancel()
             SessionDetailContract.Intent.OnCancelDismissed ->
                 _state.update { if (it.isCancelling) it else it.copy(isConfirmingCancel = false) }
-            SessionDetailContract.Intent.OnBackClicked -> emit(SessionDetailContract.Effect.NavigateBack)
         }
     }
 
@@ -57,8 +76,23 @@ class SessionDetailViewModel(
         viewModelScope.launch { _effect.emit(effect) }
     }
 
-    private fun openChat(rate: Boolean) {
-        _state.value.booking?.let { emit(SessionDetailContract.Effect.NavigateToChat(it.threadId, rate)) }
+    private fun leaveFor(screen: (Booking) -> SessionDetailContract.Effect) {
+        _state.value.booking?.let { emit(screen(it)) }
+    }
+
+    private fun chat(booking: Booking, rate: Boolean) =
+        SessionDetailContract.Effect.NavigateToChat(booking.threadId, rate)
+
+    private fun load(id: String) {
+        if (bookingId == id) {
+            // Back from another screen, which may be the one where the coach edits the note.
+            _state.value.booking?.let(::loadLearner)
+            // Or the one where the coach adds the link.
+            bookingRepository.refresh()
+            return
+        }
+        bookingId = id
+        follow(id)
     }
 
     private fun follow(id: String) {
@@ -67,8 +101,26 @@ class SessionDetailViewModel(
         followJob = viewModelScope.launch {
             bookingRepository.booking(id).collect { result ->
                 result
-                    .onSuccess { booking -> _state.update { it.copy(booking = booking, error = null) } }
+                    .onSuccess { booking ->
+                        _state.update { it.copy(booking = booking, error = null) }
+                        if (_state.value.learner == null) loadLearner(booking)
+                    }
                     .onFailure { e -> _state.update { it.copy(error = e.message ?: "Couldn't load this session") } }
+            }
+        }
+    }
+
+    /** The page works without it, so a failure isn't shown. The next booking that arrives tries again. */
+    private fun loadLearner(booking: Booking) {
+        if (!_state.value.isCoachView || booking.accountDeleted || learnerJob?.isActive == true) return
+        learnerJob = viewModelScope.launch {
+            try {
+                val learner = learnerRepository.get(booking.threadId)
+                _state.update { it.copy(learner = learner) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("SwallowedException") e: Exception) {
+                // The button to the notes shows the error if it is still there.
             }
         }
     }

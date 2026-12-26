@@ -8,9 +8,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import com.preat.peekaboo.image.picker.toImageBitmap
 
 /**
  * A photo from the backend, cropped to fill [modifier]'s size.
@@ -37,5 +39,16 @@ fun CoachPhoto(
                 contentScale = ContentScale.Crop
             )
         }
+    }
+}
+
+/** A photo that isn't uploaded yet. Null if [bytes] is, or isn't a picture. */
+@Composable
+internal fun rememberPhoto(bytes: ByteArray?): ImageBitmap? = remember(bytes) {
+    try {
+        bytes?.toImageBitmap()
+    } catch (@Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception) {
+        // Each platform throws its own when a file from the gallery isn't a picture.
+        null
     }
 }

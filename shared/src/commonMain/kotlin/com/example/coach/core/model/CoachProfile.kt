@@ -90,6 +90,15 @@ data class CoachProfile(
             else -> ListingStatus.LISTED
         }
 
+    /** What to fill in next: first what keeps the coach out of the lists. Being paused is a choice, not a gap. */
+    val nextStep: ChecklistItem?
+        get() {
+            val open = checklist().filter {
+                !it.done && it.section != null && it.section != ProfileSection.AVAILABILITY
+            }
+            return open.firstOrNull { it.section in missingForListing } ?: open.firstOrNull()
+        }
+
     val completionPercent: Int
         get() {
             val items = checklist()

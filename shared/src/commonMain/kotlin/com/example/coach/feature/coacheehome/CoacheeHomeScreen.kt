@@ -1,9 +1,7 @@
 package com.example.coach.feature.coacheehome
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,34 +11,33 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.Heart
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
-import com.composables.icons.lucide.MessageCircle
-import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.SlidersHorizontal
 import com.composables.icons.lucide.WifiOff
 import com.composables.icons.lucide.Wrench
-import com.composables.icons.lucide.X
 import com.example.coach.BuildInfo
 import com.example.coach.core.model.Category
 import com.example.coach.core.model.Coach
-import com.example.coach.designsystem.components.CoachBadge
 import com.example.coach.designsystem.components.CoachBaseScreen
+import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachEmptyState
@@ -49,6 +46,7 @@ import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachShimmerBox
 import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.theme.CoachTheme
+import com.example.coach.feature.booking.NextSessionCard
 
 @Composable
 fun CoacheeHomeScreen(
@@ -79,48 +77,60 @@ fun CoacheeHomeScreen(
             )
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(padding)
-        ) {
-            // Header: avatar + greeting + location
-            DiscoveryHeader(
-                greeting = state.greeting,
-                userName = state.userName,
-                photoRef = state.photoRef,
-                isGuest = state.isGuest,
-                selectedLocation = state.selectedLocation,
-                onGalleryClick = { onIntent(CoacheeHomeContract.Intent.OnGalleryClicked) },
-                onLocationClick = { onIntent(CoacheeHomeContract.Intent.OnLocationClicked) },
-                onProfileClick = { onIntent(CoacheeHomeContract.Intent.OnProfileClicked) }
-            )
-
-            Spacer(Modifier.height(CoachTheme.spacing.medium))
-
-            // Search bar
-            CoachTextField(
-                value = state.searchQuery,
-                onValueChange = { onIntent(CoacheeHomeContract.Intent.OnSearchQueryChanged(it)) },
-                placeholder = "What do you want to learn?",
-                leadingIcon = {
-                    Icon(
-                        imageVector = Lucide.Search,
-                        contentDescription = "Search",
-                        tint = CoachTheme.colors.textSecondary
-                    )
-                }
-            )
-
-            Spacer(Modifier.height(CoachTheme.spacing.large))
-
+        // Lazy, because it ends with every coach there is.
+        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = padding) {
+            item { HomeTop(state = state, onIntent = onIntent) }
             if (state.searchQuery.isNotBlank()) {
-                SearchResults(state = state, onIntent = onIntent)
+                searchResults(state = state, onIntent = onIntent)
             } else {
-                BrowseContent(state = state, onIntent = onIntent)
+                item { BrowseTop(state = state, onIntent = onIntent) }
+                discoveryGrid(state = state, onIntent = onIntent)
             }
         }
+    }
+}
+
+/** What stays above both the coaches and the search results. */
+@Composable
+private fun HomeTop(
+    state: CoacheeHomeContract.State,
+    onIntent: (CoacheeHomeContract.Intent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        // Header: avatar + greeting + location
+        DiscoveryHeader(
+            greeting = state.greeting,
+            userName = state.userName,
+            photoRef = state.photoRef,
+            isGuest = state.isGuest,
+            selectedLocation = state.selectedLocation,
+            onGalleryClick = { onIntent(CoacheeHomeContract.Intent.OnGalleryClicked) },
+            onLocationClick = { onIntent(CoacheeHomeContract.Intent.OnLocationClicked) },
+            onProfileClick = { onIntent(CoacheeHomeContract.Intent.OnProfileClicked) }
+        )
+
+        Spacer(Modifier.height(CoachTheme.spacing.medium))
+
+        if (state.searchQuery.isBlank()) {
+            TopCard(state = state, onIntent = onIntent)
+        }
+
+        // Search bar
+        CoachTextField(
+            value = state.searchQuery,
+            onValueChange = { onIntent(CoacheeHomeContract.Intent.OnSearchQueryChanged(it)) },
+            placeholder = "What do you want to learn?",
+            leadingIcon = {
+                Icon(
+                    imageVector = Lucide.Search,
+                    contentDescription = "Search",
+                    tint = CoachTheme.colors.textSecondary
+                )
+            }
+        )
+
+        Spacer(Modifier.height(CoachTheme.spacing.large))
     }
 }
 
@@ -201,12 +211,38 @@ private fun DiscoveryHeader(
 // Search results
 // ---------------------------------------------------------------------------
 
-@Composable
-private fun SearchResults(
+private fun LazyListScope.searchResults(
     state: CoacheeHomeContract.State,
     onIntent: (CoacheeHomeContract.Intent) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+    if (state.isSearching || state.searchFailed || state.searchResults.isEmpty()) {
+        item { NoSearchResults(state = state, onIntent = onIntent) }
+        return
+    }
+    val savedIds = state.savedIds
+    items(state.searchResults, key = { it.id }) { coach ->
+        CoachListItem(
+            coach = coach,
+            isSaved = coach.id in savedIds,
+            nextFreeEpochMs = state.nextFree[coach.id],
+            onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(coach.id)) },
+            onSaveClick = { onIntent(CoacheeHomeContract.Intent.OnSaveClicked(coach)) },
+            modifier = Modifier.padding(bottom = CoachTheme.spacing.small)
+        )
+    }
+}
+
+/** While searching, and when that failed or found no one. */
+@Composable
+private fun NoSearchResults(
+    state: CoacheeHomeContract.State,
+    onIntent: (CoacheeHomeContract.Intent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+    ) {
         if (state.isSearching) {
             repeat(3) {
                 CoachShimmerBox(
@@ -223,7 +259,7 @@ private fun SearchResults(
                 actionLabel = "Try again",
                 onAction = { onIntent(CoacheeHomeContract.Intent.OnSearchRetried) }
             )
-        } else if (state.searchResults.isEmpty()) {
+        } else {
             Spacer(Modifier.height(CoachTheme.spacing.large))
             Text(
                 text = "No coaches found for \"${state.searchQuery}\"",
@@ -231,13 +267,6 @@ private fun SearchResults(
                 color = CoachTheme.colors.textSecondary,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
-        } else {
-            state.searchResults.forEach { coach ->
-                CoachListItem(
-                    coach = coach,
-                    onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(coach.id)) }
-                )
-            }
         }
     }
 }
@@ -246,250 +275,176 @@ private fun SearchResults(
 // Browse content
 // ---------------------------------------------------------------------------
 
+/** Everything between the search bar and the coaches. */
 @Composable
-private fun BrowseContent(
+private fun BrowseTop(
     state: CoacheeHomeContract.State,
-    onIntent: (CoacheeHomeContract.Intent) -> Unit
+    onIntent: (CoacheeHomeContract.Intent) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    // Quick actions: "Become a Coach" + "Queries"
-    QuickActionsRow(state = state, onIntent = onIntent)
-
-    Spacer(Modifier.height(CoachTheme.spacing.medium))
-
-    // Dismissible promo banner
-    if (!state.promoBannerDismissed) {
-        PromoBanner(onDismiss = { onIntent(CoacheeHomeContract.Intent.OnPromoBannerDismissed) })
-        Spacer(Modifier.height(CoachTheme.spacing.medium))
-    }
-
-    // Personalised section headline
-    Text(
-        text = state.headline,
-        style = CoachTheme.typography.headlineMedium,
-        color = CoachTheme.colors.textPrimary
-    )
-
-    Spacer(Modifier.height(CoachTheme.spacing.medium))
-
-    // Categories
-    if (state.isLoading) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
-            items(4) {
-                CoachShimmerBox(
-                    isLoading = true,
-                    modifier = Modifier.size(88.dp)
-                ) {}
-            }
+    Column(modifier = modifier) {
+        if (state.myCoaches.isNotEmpty()) {
+            MyCoaches(
+                coaches = state.myCoaches,
+                onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(it)) }
+            )
+            Spacer(Modifier.height(CoachTheme.spacing.large))
         }
-    } else {
-        CategoryRow(categories = state.categories, onIntent = onIntent)
-    }
 
-    Spacer(Modifier.height(CoachTheme.spacing.large))
-
-    // "All coaches · N" section header
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+        // Personalised section headline
         Text(
-            text = "All coaches",
-            style = CoachTheme.typography.titleMedium,
-            color = CoachTheme.colors.textPrimary,
-            modifier = Modifier.weight(1f)
+            text = state.headline,
+            style = CoachTheme.typography.headlineMedium,
+            color = CoachTheme.colors.textPrimary
         )
-        Text(
-            text = "${state.filteredCoaches.size}",
-            style = CoachTheme.typography.bodyMedium,
-            color = CoachTheme.colors.textSecondary
-        )
-    }
 
-    Spacer(Modifier.height(CoachTheme.spacing.small))
+        Spacer(Modifier.height(CoachTheme.spacing.medium))
 
-    // Filter chip row
-    FilterChipRow(state = state, onIntent = onIntent)
-
-    Spacer(Modifier.height(CoachTheme.spacing.medium))
-
-    // Discovery grid (chunked rows to avoid nested scroll conflict)
-    if (state.isLoading) {
-        Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)) {
-            repeat(2) {
-                Row(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)) {
-                    repeat(2) {
-                        CoachShimmerBox(
-                            isLoading = true,
-                            modifier = Modifier.weight(1f).height(220.dp)
-                        ) {}
-                    }
+        // Categories
+        if (state.isLoading) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+                items(4) {
+                    CoachShimmerBox(
+                        isLoading = true,
+                        modifier = Modifier.size(88.dp)
+                    ) {}
                 }
             }
+        } else {
+            CategoryRow(categories = state.categories, onIntent = onIntent)
         }
-    } else if (state.filteredCoaches.isEmpty()) {
-        // With no coaches at all, changing the filters can't help.
-        val noCoachesAtAll = state.allCoaches.isEmpty()
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = CoachTheme.spacing.extraLarge),
-            horizontalAlignment = Alignment.CenterHorizontally
+
+        Spacer(Modifier.height(CoachTheme.spacing.large))
+
+        // "All coaches · N" section header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (noCoachesAtAll) "No coaches yet" else "No coaches match your filters",
+                text = if (state.isShowingSaved) "Saved coaches" else "All coaches",
                 style = CoachTheme.typography.titleMedium,
-                color = CoachTheme.colors.textPrimary
+                color = CoachTheme.colors.textPrimary,
+                modifier = Modifier.weight(1f)
             )
-            Spacer(Modifier.height(CoachTheme.spacing.small))
             Text(
-                text = if (noCoachesAtAll) "Check back soon!" else "Try adjusting your location or filters",
+                text = "${state.filteredCoaches.size}",
                 style = CoachTheme.typography.bodyMedium,
                 color = CoachTheme.colors.textSecondary
             )
         }
-    } else {
-        CoachDiscoveryGrid(coaches = state.filteredCoaches, onIntent = onIntent)
-    }
 
-    Spacer(Modifier.height(CoachTheme.spacing.large))
+        Spacer(Modifier.height(CoachTheme.spacing.small))
+
+        // Filter chip row
+        FilterChipRow(state = state, onIntent = onIntent)
+
+        Spacer(Modifier.height(CoachTheme.spacing.medium))
+    }
+}
+
+@Composable
+private fun NoCoaches(state: CoacheeHomeContract.State, modifier: Modifier = Modifier) {
+    val (title, message) = when {
+        state.isShowingSaved && state.savedCoaches.isEmpty() ->
+            "No saved coaches" to "Tap the heart on a coach to keep them here."
+        // With no coaches at all, changing the filters can't help.
+        !state.isShowingSaved && state.allCoaches.isEmpty() -> "No coaches yet" to "Check back soon!"
+        else -> "No coaches match your filters" to "Try adjusting your location or filters"
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = CoachTheme.spacing.extraLarge),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+    ) {
+        Text(text = title, style = CoachTheme.typography.titleMedium, color = CoachTheme.colors.textPrimary)
+        Text(text = message, style = CoachTheme.typography.bodyMedium, color = CoachTheme.colors.textSecondary)
+    }
 }
 
 // ---------------------------------------------------------------------------
-// Quick actions
+// What matters now
 // ---------------------------------------------------------------------------
 
+/** The learner's next session, or what a guest gets by signing up. */
 @Composable
-private fun QuickActionsRow(
+private fun TopCard(
     state: CoacheeHomeContract.State,
     onIntent: (CoacheeHomeContract.Intent) -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
-    ) {
-        QuickActionCard(
-            label = "Become a Coach",
-            icon = {
-                Icon(
-                    imageVector = Lucide.Plus,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = CoachTheme.colors.brandPrimary
-                )
-            },
-            badge = null,
-            onClick = { onIntent(CoacheeHomeContract.Intent.OnBecomeCoachClicked) },
-            modifier = Modifier.weight(1f)
+    val nextSession = state.nextSession
+    if (nextSession != null) {
+        NextSessionCard(
+            booking = nextSession,
+            isCoachView = false,
+            onClick = { onIntent(CoacheeHomeContract.Intent.OnSessionClicked(nextSession.id)) },
+            modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
         )
-        QuickActionCard(
-            label = "Queries",
-            icon = {
-                Box {
-                    Icon(
-                        imageVector = Lucide.MessageCircle,
-                        contentDescription = if (state.unreadQueries) "Unread messages" else null,
-                        modifier = Modifier.size(20.dp),
-                        tint = CoachTheme.colors.brandPrimary
-                    )
-                    if (state.unreadQueries) {
-                        CoachBadge(
-                            modifier = Modifier.align(Alignment.TopEnd)
-                        )
-                    }
-                }
-            },
-            badge = null,
-            onClick = { onIntent(CoacheeHomeContract.Intent.OnQueriesClicked) },
-            modifier = Modifier.weight(1f)
+    } else if (state.isGuest) {
+        SignUpCard(
+            onClick = { onIntent(CoacheeHomeContract.Intent.OnSignUpClicked) },
+            modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
         )
-        if (!state.isGuest) {
-            QuickActionCard(
-                label = "Sessions",
-                icon = {
-                    Icon(
-                        imageVector = Lucide.CalendarClock,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = CoachTheme.colors.brandPrimary
-                    )
-                },
-                badge = null,
-                onClick = { onIntent(CoacheeHomeContract.Intent.OnSessionsClicked) },
-                modifier = Modifier.weight(1f)
-            )
-        }
     }
 }
 
 @Composable
-private fun QuickActionCard(
-    label: String,
-    icon: @Composable () -> Unit,
-    badge: @Composable (() -> Unit)?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    CoachCard(
-        modifier = modifier,
-        variant = CoachCardVariant.Outlined
-    ) {
+private fun SignUpCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    CoachCard(modifier = modifier.fillMaxWidth(), variant = CoachCardVariant.Outlined) {
         Column(
-            modifier = Modifier
-                .clickable(onClick = onClick)
-                .fillMaxWidth()
-                .padding(CoachTheme.spacing.medium),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(CoachTheme.spacing.medium),
             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
         ) {
-            icon()
             Text(
-                text = label,
-                style = CoachTheme.typography.labelMedium,
-                color = CoachTheme.colors.textPrimary,
-                textAlign = TextAlign.Center
+                text = "Found someone you like?",
+                style = CoachTheme.typography.titleMedium,
+                color = CoachTheme.colors.textPrimary
             )
+            Text(
+                text = "Sign up with your phone number to message coaches and book sessions.",
+                style = CoachTheme.typography.bodyMedium,
+                color = CoachTheme.colors.textSecondary
+            )
+            CoachButton(text = "Sign up", onClick = onClick, modifier = Modifier.fillMaxWidth())
         }
     }
 }
 
-// ---------------------------------------------------------------------------
-// Promo banner
-// ---------------------------------------------------------------------------
-
 @Composable
-private fun PromoBanner(onDismiss: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                color = CoachTheme.colors.brandPrimary,
-                shape = CoachTheme.shapes.extraLarge
-            )
-            .padding(CoachTheme.spacing.medium)
-    ) {
-        Column {
-            Text(
-                text = "LEVEL UP YOUR GAME SKILLS",
-                style = CoachTheme.typography.titleLarge,
-                color = CoachTheme.colors.textOnPrimary
-            )
-            Spacer(Modifier.height(CoachTheme.spacing.extraSmall))
-            Text(
-                text = "Find your coach today",
-                style = CoachTheme.typography.bodyMedium,
-                color = CoachTheme.colors.textOnPrimary.copy(alpha = 0.75f)
-            )
-        }
-        IconButton(
-            onClick = onDismiss,
-            modifier = Modifier.align(Alignment.TopEnd)
-        ) {
-            Icon(
-                imageVector = Lucide.X,
-                contentDescription = "Dismiss",
-                tint = CoachTheme.colors.textOnPrimary,
-                modifier = Modifier.size(18.dp)
-            )
+private fun MyCoaches(
+    coaches: List<CoacheeHomeContract.MyCoach>,
+    onClick: (coachId: String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+        Text(
+            text = "Your coaches",
+            style = CoachTheme.typography.titleMedium,
+            color = CoachTheme.colors.textPrimary
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+            items(coaches, key = { it.id }) { coach ->
+                Column(
+                    modifier = Modifier
+                        .width(72.dp)
+                        .clip(CoachTheme.shapes.medium)
+                        .clickable { onClick(coach.id) }
+                        .padding(vertical = CoachTheme.spacing.extraSmall),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall)
+                ) {
+                    CoachProfileAvatar(photoRef = coach.photoUrl, name = coach.name, size = 56.dp)
+                    Text(
+                        text = coach.firstName,
+                        style = CoachTheme.typography.labelSmall,
+                        color = CoachTheme.colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }
@@ -556,6 +511,26 @@ private fun FilterChipRow(
                 leadingIcon = Lucide.SlidersHorizontal
             )
         }
+        if (state.nextFree.isNotEmpty()) {
+            item {
+                CoachFilterChip(
+                    label = "Free soonest",
+                    selected = state.filters.sort == SortOption.SOONEST_FREE,
+                    onClick = { onIntent(CoacheeHomeContract.Intent.OnFiltersApplied(state.filters.toggleSoonestFree())) },
+                    leadingIcon = Lucide.CalendarClock
+                )
+            }
+        }
+        if (state.savedCoaches.isNotEmpty() || state.isShowingSaved) {
+            item {
+                CoachFilterChip(
+                    label = "Saved · ${state.savedCoaches.size}",
+                    selected = state.isShowingSaved,
+                    onClick = { onIntent(CoacheeHomeContract.Intent.OnSavedChipClicked) },
+                    leadingIcon = Lucide.Heart
+                )
+            }
+        }
         item {
             CoachFilterChip(
                 label = "Category",
@@ -591,27 +566,64 @@ private fun FilterChipRow(
 // Discovery grid
 // ---------------------------------------------------------------------------
 
-@Composable
-private fun CoachDiscoveryGrid(
-    coaches: List<Coach>,
+private fun LazyListScope.discoveryGrid(
+    state: CoacheeHomeContract.State,
     onIntent: (CoacheeHomeContract.Intent) -> Unit
 ) {
-    // Chunked rows (2 per row) to avoid LazyVerticalGrid nested-scroll conflict.
-    Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)) {
-        coaches.chunked(2).forEach { rowCoaches ->
-            Row(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)) {
-                rowCoaches.forEach { coach ->
-                    DiscoveryCoachCard(
-                        coach = coach,
-                        onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(coach.id)) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                // Fill empty slot when last row has one coach
-                if (rowCoaches.size == 1) {
-                    Spacer(Modifier.weight(1f))
-                }
+    when {
+        state.isLoading -> items(2) { LoadingRow(Modifier.padding(bottom = CoachTheme.spacing.medium)) }
+
+        state.filteredCoaches.isEmpty() -> item { NoCoaches(state) }
+
+        else -> {
+            val savedIds = state.savedIds
+            items(state.filteredCoaches.chunked(2)) { coaches ->
+                CoachRow(
+                    coaches = coaches,
+                    savedIds = savedIds,
+                    nextFree = state.nextFree,
+                    onIntent = onIntent,
+                    modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun LoadingRow(modifier: Modifier = Modifier) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)) {
+        repeat(2) {
+            CoachShimmerBox(
+                isLoading = true,
+                modifier = Modifier.weight(1f).height(220.dp)
+            ) {}
+        }
+    }
+}
+
+@Composable
+private fun CoachRow(
+    coaches: List<Coach>,
+    savedIds: Set<String>,
+    nextFree: Map<String, Long>,
+    onIntent: (CoacheeHomeContract.Intent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)) {
+        coaches.forEach { coach ->
+            DiscoveryCoachCard(
+                coach = coach,
+                isSaved = coach.id in savedIds,
+                nextFreeEpochMs = nextFree[coach.id],
+                onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(coach.id)) },
+                onSaveClick = { onIntent(CoacheeHomeContract.Intent.OnSaveClicked(coach)) },
+                modifier = Modifier.weight(1f)
+            )
+        }
+        // Fill the empty slot when the last row has one coach
+        if (coaches.size == 1) {
+            Spacer(Modifier.weight(1f))
         }
     }
 }

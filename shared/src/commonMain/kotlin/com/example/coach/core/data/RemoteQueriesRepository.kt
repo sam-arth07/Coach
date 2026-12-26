@@ -7,6 +7,8 @@ import com.example.coach.core.model.ThreadStats
 import com.example.coach.core.network.CreateThreadRequestBody
 import com.example.coach.core.network.PagedResponse
 import com.example.coach.core.network.SendMessageRequestBody
+import com.example.coach.core.network.SendPhotoRequestBody
+import com.example.coach.core.network.SuggestTimeRequestBody
 import com.example.coach.core.network.bodyOrThrow
 import com.example.coach.core.session.AppVisibility
 import com.example.coach.core.session.SessionManager
@@ -152,6 +154,21 @@ class RemoteQueriesRepository(
     ): QueryMessage =
         client.post("/threads/$threadId/messages") {
             setBody(SendMessageRequestBody(text, requestId))
+        }.bodyOrThrow<QueryMessage>().also { refreshInbox() }
+
+    override suspend fun sendPhoto(
+        threadId: String,
+        photoRef: String,
+        senderIsCoach: Boolean,
+        requestId: String
+    ): QueryMessage =
+        client.post("/threads/$threadId/messages") {
+            setBody(SendPhotoRequestBody(photoRef, requestId))
+        }.bodyOrThrow<QueryMessage>().also { refreshInbox() }
+
+    override suspend fun suggestTime(threadId: String, startsAtEpochMs: Long, requestId: String): QueryMessage =
+        client.post("/threads/$threadId/messages") {
+            setBody(SuggestTimeRequestBody(startsAtEpochMs, requestId))
         }.bodyOrThrow<QueryMessage>().also { refreshInbox() }
 
     override suspend fun createThread(

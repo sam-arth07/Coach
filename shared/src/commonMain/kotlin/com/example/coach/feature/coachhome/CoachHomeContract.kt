@@ -3,6 +3,7 @@ package com.example.coach.feature.coachhome
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.CoachProfile
 import com.example.coach.core.model.ProfileSection
+import com.example.coach.core.model.QueryThread
 import com.example.coach.core.model.ThreadStats
 import com.example.coach.designsystem.components.CoachSnackbarType
 
@@ -18,19 +19,21 @@ interface CoachHomeContract {
         /** The next sessions. Null until they have loaded. */
         val sessions: List<Booking>? = null,
         val sessionsFailed: Boolean = false,
+        /** Conversations with something the coach hasn't read, latest first. */
+        val unreadThreads: List<QueryThread> = emptyList(),
         val isLoading: Boolean = true,
         val error: String? = null
     )
 
     sealed interface Intent {
         data class OnChecklistItemClicked(val section: ProfileSection?) : Intent
-        data object OnEditProfileClicked : Intent
         data object OnProfileClicked : Intent
         data object OnAvailabilityToggled : Intent
-        data object OnQueriesClicked : Intent
+        data object OnChatsClicked : Intent
+        data class OnChatClicked(val threadId: String) : Intent
         data object OnSessionHoursClicked : Intent
         data class OnSessionClicked(val bookingId: String) : Intent
-        data object OnAllSessionsClicked : Intent
+        data object OnReviewsClicked : Intent
         data object OnGalleryClicked : Intent
         data object Refresh : Intent
     }
@@ -38,10 +41,11 @@ interface CoachHomeContract {
     sealed interface Effect {
         data class NavigateToEditProfile(val section: ProfileSection?) : Effect
         data object NavigateToCoachProfile : Effect
-        data object NavigateToQueries : Effect
+        data object NavigateToChats : Effect
+        data class NavigateToChat(val threadId: String) : Effect
         data object NavigateToSessionHours : Effect
-        data object NavigateToSessions : Effect
         data class NavigateToSession(val bookingId: String) : Effect
+        data object NavigateToReviews : Effect
         data object NavigateToGallery : Effect
         data class ShowSnackbar(
             val message: String,

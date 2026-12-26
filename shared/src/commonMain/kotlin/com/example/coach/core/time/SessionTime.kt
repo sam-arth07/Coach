@@ -1,10 +1,13 @@
 package com.example.coach.core.time
 
+import com.example.coach.core.model.Booking
 import com.example.coach.core.model.MINUTES_PER_DAY
 import kotlin.time.Instant
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 
 private fun String.shortName(): String = take(3).lowercase().replaceFirstChar { it.uppercase() }
@@ -45,3 +48,34 @@ fun rangeLabel(startEpochMs: Long, endEpochMs: Long, timeZone: TimeZone): String
     val from = if (amPm(start.minuteOfDay) == amPm(end)) clock(start.minuteOfDay) else minuteLabel(start.minuteOfDay)
     return "${start.date.dateLabel()}, $from to ${minuteLabel(end)}"
 }
+
+private const val MINUTE_MS = 60_000L
+
+/** "Today, 5:00 PM", "Tomorrow, 5:00 PM" or "Mon 28 Dec, 5:00 PM" */
+fun Long.nearStartLabel(nowEpochMs: Long, timeZone: TimeZone): String {
+    val today = nowEpochMs.dateIn(timeZone)
+    return when (dateIn(timeZone)) {
+        today -> "Today, ${timeLabel(timeZone)}"
+        today.plus(1, DateTimeUnit.DAY) -> "Tomorrow, ${timeLabel(timeZone)}"
+        else -> startLabel(timeZone)
+    }
+}
+
+/** "Happening now", "In 25 minutes", "Today, 5:00 PM", "Tomorrow, 5:00 PM" or "Mon 28 Dec, 5:00 PM" */
+fun Booking.untilStartLabel(nowEpochMs: Long, timeZone: TimeZone): String {
+    // Rounded up, so that it never says 0.
+    val minutesLeft = (startsAtEpochMs - nowEpochMs + MINUTE_MS - 1) / MINUTE_MS
+    return when {
+        minutesLeft <= 0 -> "Happening now"
+        minutesLeft == 1L -> "In 1 minute"
+        minutesLeft < 60 -> "In $minutesLeft minutes"
+        else -> startsAtEpochMs.nearStartLabel(nowEpochMs, timeZone)
+    }
+}
+
+/** "Free tomorrow, 5:00 PM". Null for a time that has passed since it was loaded. */
+fun nextFreeLabel(startsAtEpochMs: Long?, nowEpochMs: Long, timeZone: TimeZone): String? =
+    startsAtEpochMs?.takeIf { it > nowEpochMs }?.let { startsAt ->
+        // "Free today" reads better than "Free Today"; names of days keep their capital.
+        "Free " + startsAt.nearStartLabel(nowEpochMs, timeZone).replace("Today", "today").replace("Tomorrow", "tomorrow")
+    }

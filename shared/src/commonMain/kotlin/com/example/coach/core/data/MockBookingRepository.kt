@@ -5,6 +5,8 @@ import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.FreeTimes
+import com.example.coach.core.model.OwnTime
+import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.network.PagedResponse
 import kotlin.time.Clock
@@ -65,10 +67,28 @@ class MockBookingRepository(
         return hours
     }
 
+    private var closedTimes = emptySet<Long>()
+
+    override suspend fun getOwnTimes(): OwnTimes =
+        OwnTimes(getFreeTimes("self").startsAtEpochMs.map { OwnTime(it, closed = it in closedTimes) })
+
+    override suspend fun setTimeClosed(startsAtEpochMs: Long, closed: Boolean): OwnTimes {
+        closedTimes = if (closed) closedTimes + startsAtEpochMs else closedTimes - startsAtEpochMs
+        return getOwnTimes()
+    }
+
     override suspend fun getFreeTimes(coachId: String): FreeTimes {
         delay(300)
         val taken = bookings.value.filter { it.coachId == coachId && it.upcoming }.map { it.startsAtEpochMs }
         return FreeTimes(SESSION_MINUTES, freeTimes - taken.toSet())
+    }
+
+    override fun nextFreeTimes(): Flow<Result<Map<String, Long>>> = bookings.map {
+        Result.success(
+            coachRepository.getAllCoaches().mapNotNull { coach ->
+                getFreeTimes(coach.id).startsAtEpochMs.firstOrNull()?.let { coach.id to it }
+            }.toMap()
+        )
     }
 
     override suspend fun book(
@@ -119,6 +139,23 @@ class MockBookingRepository(
     }
 
     override fun booking(id: String): Flow<Result<Booking>> = bookings.map { all -> Result.success(all.first { it.id == id }) }
+
+    override suspend fun getTimesToMove(id: String): FreeTimes =
+        getFreeTimes(bookings.value.first { it.id == id }.coachId)
+
+    override suspend fun move(id: String, startsAtEpochMs: Long): Booking {
+        delay(300)
+        bookings.update { all ->
+            all.map {
+                if (it.id == id) {
+                    it.copy(startsAtEpochMs = startsAtEpochMs, endsAtEpochMs = startsAtEpochMs + HOUR_MS)
+                } else {
+                    it
+                }
+            }
+        }
+        return bookings.value.first { it.id == id }
+    }
 
     override suspend fun cancel(id: String, reason: String): Booking {
         delay(300)

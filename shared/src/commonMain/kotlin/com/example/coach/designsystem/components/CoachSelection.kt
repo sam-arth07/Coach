@@ -110,7 +110,8 @@ fun CoachSwitch(
         colors = SwitchDefaults.colors(
             checkedThumbColor = CoachTheme.colors.surfacePrimary,
             checkedTrackColor = CoachTheme.colors.brandPrimary,
-            uncheckedThumbColor = CoachTheme.colors.surfacePrimary,
+            // White on gray in light mode; a dark thumb would vanish on the dark track.
+            uncheckedThumbColor = with(CoachTheme.colors) { if (isLight) surfacePrimary else textSecondary },
             uncheckedTrackColor = CoachTheme.colors.inputBorder
         )
     )

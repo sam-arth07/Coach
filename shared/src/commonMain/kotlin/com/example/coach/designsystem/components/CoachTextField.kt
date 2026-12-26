@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,7 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.coach.designsystem.theme.CoachTheme
@@ -66,6 +69,7 @@ fun CoachTextField(
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
     val colors = CoachTheme.colors
+    val field = rememberField(value, onValueChange)
 
     val visualTransformation = if (isPassword && !passwordVisible) {
         PasswordVisualTransformation()
@@ -94,8 +98,8 @@ fun CoachTextField(
         when (variant) {
             CoachTextFieldVariant.Standard -> {
                 TextField(
-                    value = value,
-                    onValueChange = onValueChange,
+                    value = field.value,
+                    onValueChange = field.onValueChange,
                     modifier = Modifier.fillMaxWidth(),
                     label = label?.let { { Text(text = it) } },
                     placeholder = placeholder?.let { { Text(text = it) } },
@@ -126,8 +130,8 @@ fun CoachTextField(
             }
             CoachTextFieldVariant.Outlined -> {
                 OutlinedTextField(
-                    value = value,
-                    onValueChange = onValueChange,
+                    value = field.value,
+                    onValueChange = field.onValueChange,
                     modifier = Modifier.fillMaxWidth(),
                     label = label?.let { { Text(text = it) } },
                     placeholder = placeholder?.let { { Text(text = it) } },
@@ -162,5 +166,27 @@ fun CoachTextField(
                 modifier = Modifier.padding(start = CoachTheme.spacing.medium, top = 4.dp)
             )
         }
+    }
+}
+
+private class Field(val value: TextFieldValue, val onValueChange: (TextFieldValue) -> Unit)
+
+/**
+ * Keeps the cursor for a field whose text is a plain string, as Material does. On top
+ * of that, text that a button puts into an empty field gets the cursor at its end.
+ */
+@Composable
+private fun rememberField(value: String, onValueChange: (String) -> Unit): Field {
+    var last by remember { mutableStateOf(TextFieldValue(value)) }
+    val shown = when {
+        last.text == value -> last
+        last.text.isEmpty() -> TextFieldValue(value, selection = TextRange(value.length))
+        else -> last.copy(text = value)
+    }
+    SideEffect { last = shown }
+    return Field(shown) { changed ->
+        val isNewText = changed.text != last.text
+        last = changed
+        if (isNewText) onValueChange(changed.text)
     }
 }

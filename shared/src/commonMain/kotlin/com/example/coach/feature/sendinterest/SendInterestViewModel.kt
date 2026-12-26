@@ -63,12 +63,26 @@ class SendInterestViewModel(
                 _state.update { it.copy(consentGiven = !it.consentGiven) }
             }
             SendInterestContract.Intent.OnSubmitClicked -> submit()
-            SendInterestContract.Intent.OnBackClicked -> {
-                viewModelScope.launch {
-                    _effect.send(SendInterestContract.Effect.NavigateBack)
-                }
+            SendInterestContract.Intent.OnBackClicked -> onBack()
+            SendInterestContract.Intent.OnDiscardConfirmed -> {
+                _state.update { it.copy(isConfirmingDiscard = false) }
+                leave()
             }
+            SendInterestContract.Intent.OnDiscardDismissed -> _state.update { it.copy(isConfirmingDiscard = false) }
         }
+    }
+
+    private fun onBack() {
+        val s = _state.value
+        when {
+            s.isSubmitting -> Unit
+            s.shouldHandleBack -> _state.update { it.copy(isConfirmingDiscard = true) }
+            else -> leave()
+        }
+    }
+
+    private fun leave() {
+        viewModelScope.launch { _effect.send(SendInterestContract.Effect.NavigateBack) }
     }
 
     private fun load(coachId: String) {
@@ -126,7 +140,7 @@ class SendInterestViewModel(
                 _state.update { it.copy(isSubmitting = false, message = "") }
                 _effect.send(
                     SendInterestContract.Effect.ShowSnackbar(
-                        message = "Interest sent to ${s.coachName}!",
+                        message = "Message sent to ${s.coachName}",
                         type = CoachSnackbarType.Success
                     )
                 )
@@ -138,7 +152,7 @@ class SendInterestViewModel(
                         message = if ((e as? ApiException)?.isCoachNotAccepting == true) {
                             "${s.coachName} isn't accepting new coachees right now"
                         } else {
-                            "Failed to send interest. Please try again."
+                            "Couldn't send your message. Try again."
                         },
                         type = CoachSnackbarType.Error
                     )

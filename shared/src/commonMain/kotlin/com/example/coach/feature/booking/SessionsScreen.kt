@@ -1,6 +1,7 @@
 package com.example.coach.feature.booking
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -9,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Lucide
@@ -23,6 +25,7 @@ import com.example.coach.designsystem.theme.CoachTheme
 fun SessionsScreen(
     state: SessionsContract.State,
     onIntent: (SessionsContract.Intent) -> Unit,
+    isTab: Boolean,
     modifier: Modifier = Modifier
 ) {
     CoachBaseScreen(
@@ -30,21 +33,25 @@ fun SessionsScreen(
         isLoading = state.isLoading,
         error = state.error,
         onRetry = { onIntent(SessionsContract.Intent.OnRetryClicked) },
-        topBar = { CoachTopBar("My sessions", onBack = { onIntent(SessionsContract.Intent.OnBackClicked) }) }
+        topBar = {
+            CoachTopBar(
+                title = "My sessions",
+                onBack = { onIntent(SessionsContract.Intent.OnBackClicked) }.takeUnless { isTab }
+            ) {
+                if (state.isCoachView) {
+                    CoachButton(
+                        text = "My hours",
+                        onClick = { onIntent(SessionsContract.Intent.OnHoursClicked) },
+                        variant = CoachButtonVariant.Text
+                    )
+                }
+            }
+        }
     ) { padding ->
         val upcoming = state.upcoming ?: return@CoachBaseScreen
         val past = state.past ?: return@CoachBaseScreen
         if (upcoming.isEmpty() && past.isEmpty()) {
-            CoachEmptyState(
-                modifier = Modifier.fillMaxSize(),
-                icon = Lucide.CalendarClock,
-                title = "No sessions yet",
-                message = if (state.isCoachView) {
-                    "Set your session hours, and coachees can book you."
-                } else {
-                    "Open a coach's page to book your first one."
-                }
-            )
+            NoSessions(state.isCoachView, onIntent)
             return@CoachBaseScreen
         }
         LazyColumn(
@@ -60,6 +67,11 @@ fun SessionsScreen(
                         style = CoachTheme.typography.bodyMedium,
                         color = CoachTheme.colors.textSecondary
                     )
+                }
+            }
+            if (state.isCoachView) {
+                item {
+                    CloseTimeButton(onIntent)
                 }
             }
             items(upcoming, key = { "upcoming-${it.id}" }) { booking ->
@@ -92,4 +104,35 @@ fun SessionsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun NoSessions(isCoachView: Boolean, onIntent: (SessionsContract.Intent) -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CoachEmptyState(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            icon = Lucide.CalendarClock,
+            title = "No sessions yet",
+            message = if (isCoachView) {
+                "Coachees can book you in your session hours."
+            } else {
+                "Open a coach's page to book your first one."
+            },
+            actionLabel = if (isCoachView) "My session hours" else "Find a coach",
+            onAction = { onIntent(SessionsContract.Intent.OnGetStartedClicked) }
+        )
+        if (isCoachView) CloseTimeButton(onIntent)
+    }
+}
+
+@Composable
+private fun CloseTimeButton(onIntent: (SessionsContract.Intent) -> Unit) {
+    CoachButton(
+        text = "Busy at some point? Close a time",
+        onClick = { onIntent(SessionsContract.Intent.OnCloseTimeClicked) },
+        variant = CoachButtonVariant.Text
+    )
 }

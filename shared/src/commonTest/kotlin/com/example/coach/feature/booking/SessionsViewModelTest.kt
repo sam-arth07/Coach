@@ -1,7 +1,9 @@
 package com.example.coach.feature.booking
 
+import com.example.coach.core.data.MockLearnerRepository
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
+import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.session.UserRole
 import kotlin.test.AfterTest
@@ -16,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -80,7 +83,7 @@ class SessionsViewModelTest {
     @Test
     fun cancellingSendsTheReasonAndShowsTheResult() = runTest {
         val bookings = FakeBookings(booking("b1"))
-        val viewModel = SessionDetailViewModel(bookings, signedInAs(UserRole.COACH))
+        val viewModel = SessionDetailViewModel(bookings, MockLearnerRepository(), signedInAs(UserRole.COACH))
         viewModel.handleIntent(SessionDetailContract.Intent.Load("b1"))
         runCurrent()
         assertTrue(viewModel.state.value.canCancel)
@@ -99,7 +102,7 @@ class SessionsViewModelTest {
     @Test
     fun refusedCancelSaysWhyAndKeepsTheSession() = runTest {
         val bookings = FakeBookings(booking("b1"))
-        val viewModel = SessionDetailViewModel(bookings, signedInAs(UserRole.COACH))
+        val viewModel = SessionDetailViewModel(bookings, MockLearnerRepository(), signedInAs(UserRole.COACH))
         val effects = mutableListOf<SessionDetailContract.Effect>()
         backgroundScope.launch { viewModel.effect.collect { effects += it } }
         viewModel.handleIntent(SessionDetailContract.Intent.Load("b1"))
@@ -115,6 +118,54 @@ class SessionsViewModelTest {
     }
 
     @Test
+    fun onlyTheLearnerBooksAgainOnceASessionIsOver() = runTest {
+        val bookings = FakeBookings(booking("b1"), *past.toTypedArray())
+        val learner = SessionDetailViewModel(bookings, MockLearnerRepository(), signedInAs(UserRole.COACHEE))
+        val effects = mutableListOf<SessionDetailContract.Effect>()
+        backgroundScope.launch { learner.effect.collect { effects += it } }
+        learner.handleIntent(SessionDetailContract.Intent.Load("b1"))
+        runCurrent()
+        assertFalse(learner.state.value.canBookAgain)
+
+        bookings.cancel("b1", "")
+        runCurrent()
+        assertTrue(learner.state.value.canBookAgain)
+        learner.handleIntent(SessionDetailContract.Intent.OnBookAgainClicked(FUTURE_MS))
+        runCurrent()
+        val coachId = assertNotNull(learner.state.value.booking).coachId
+        assertEquals<List<SessionDetailContract.Effect>>(
+            listOf(SessionDetailContract.Effect.NavigateToBookSession(coachId, FUTURE_MS)),
+            effects
+        )
+
+        val coach = SessionDetailViewModel(bookings, MockLearnerRepository(), signedInAs(UserRole.COACH))
+        coach.handleIntent(SessionDetailContract.Intent.Load("p1"))
+        runCurrent()
+        assertFalse(coach.state.value.canBookAgain)
+    }
+
+    @Test
+    fun onlyTheLearnerMovesASessionThatIsStillToCome() = runTest {
+        fun state(isCoachView: Boolean, booking: Booking) =
+            SessionDetailContract.State(isCoachView = isCoachView, booking = booking)
+        assertTrue(state(isCoachView = false, booking("b1")).canMove)
+        assertFalse(state(isCoachView = true, booking("b1")).canMove)
+        assertFalse(state(isCoachView = false, past.first()).canMove)
+        assertFalse(state(isCoachView = false, booking("b1").copy(accountDeleted = true)).canMove)
+    }
+
+    @Test
+    fun onlyAnOnlineSessionThatIsntOverCanBeJoined() {
+        val link = "https://meet.google.com/abc-defg-hij"
+        fun state(booking: Booking) = SessionDetailContract.State(booking = booking)
+        assertEquals(link, state(booking("b1").copy(meetingLink = link)).joinLink)
+        assertNull(state(booking("b1")).joinLink)
+        assertTrue(state(booking("b1")).isOnlineAhead)
+        assertFalse(state(booking("b1").copy(deliveryMode = DeliveryMode.IN_PERSON)).isOnlineAhead)
+        assertNull(state(booking("b1", upcoming = false).copy(meetingLink = link)).joinLink)
+    }
+
+    @Test
     fun onlyTheLearnerRatesAndOnlyAfterwards() = runTest {
         val done = booking("b1", startsAt = 0, upcoming = false)
         fun state(isCoachView: Boolean, booking: Booking) =
@@ -123,5 +174,25 @@ class SessionsViewModelTest {
         assertFalse(state(isCoachView = true, done).canRate)
         assertFalse(state(isCoachView = false, booking("b2")).canRate)
         assertFalse(state(isCoachView = false, done.copy(status = BookingStatus.CANCELLED)).canRate)
+    }
+
+    @Test
+    fun theCoachSeesTheirNoteAndTheLearnerDoesNot() = runTest {
+        val learners = MockLearnerRepository()
+        learners.saveNote("t1", "Beginner")
+        val coach = SessionDetailViewModel(FakeBookings(booking("b1")), learners, signedInAs(UserRole.COACH))
+        coach.handleIntent(SessionDetailContract.Intent.Load("b1"))
+        advanceUntilIdle()
+        assertEquals("Beginner", coach.state.value.learner?.note)
+
+        learners.saveNote("t1", "Works on the backhand")
+        coach.handleIntent(SessionDetailContract.Intent.Load("b1"))
+        advanceUntilIdle()
+        assertEquals("Works on the backhand", coach.state.value.learner?.note)
+
+        val learner = SessionDetailViewModel(FakeBookings(booking("b1")), learners, signedInAs(UserRole.COACHEE))
+        learner.handleIntent(SessionDetailContract.Intent.Load("b1"))
+        advanceUntilIdle()
+        assertNull(learner.state.value.learner)
     }
 }
