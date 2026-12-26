@@ -1,5 +1,6 @@
 package com.example.coach.feature.queries
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -29,11 +30,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,9 +45,11 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.Image
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Send
 import com.composables.icons.lucide.Star
+import com.composables.icons.lucide.X
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
 import com.example.coach.core.time.dateIn
@@ -53,10 +59,17 @@ import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachCircularProgress
 import com.example.coach.designsystem.components.CoachDivider
 import com.example.coach.designsystem.components.CoachFilterChip
+import com.example.coach.designsystem.components.CoachPhoto
+import com.example.coach.designsystem.components.CoachPhotoViewer
 import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.components.InitialsAvatar
+import com.example.coach.designsystem.components.rememberPhoto
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.feature.booking.currentMinute
+import com.example.coach.readablePhotoSize
+import com.preat.peekaboo.image.picker.ResizeOptions
+import com.preat.peekaboo.image.picker.SelectionMode
+import com.preat.peekaboo.image.picker.rememberImagePickerLauncher
 import kotlinx.datetime.TimeZone
 
 /** A whole conversation. Learners can book and rate from here. */
@@ -67,6 +80,7 @@ internal fun ChatScreen(
     onIntent: (QueriesContract.Intent) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var openPhoto by remember { mutableStateOf<String?>(null) }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         onBackCompleted = { onIntent(QueriesContract.Intent.OnChatDismissed) }
@@ -81,7 +95,11 @@ internal fun ChatScreen(
                 if (state.isChatLoading) {
                     CoachCircularProgress(modifier = Modifier.align(Alignment.Center))
                 } else {
-                    ChatMessages(messages = state.messages, isCoachView = state.isCoachView)
+                    ChatMessages(
+                        messages = state.messages,
+                        isCoachView = state.isCoachView,
+                        onPhotoClick = { openPhoto = it }
+                    )
                 }
             }
             if (thread.accountDeleted) {
@@ -92,17 +110,23 @@ internal fun ChatScreen(
                     modifier = Modifier.padding(CoachTheme.spacing.medium)
                 )
             } else {
-                if (state.draftMessage.isEmpty()) {
+                if (state.draftMessage.isEmpty() && state.photoDraft == null) {
                     QuickReplies(
                         replies = quickReplies(state.messages, state.isCoachView),
                         onPick = { onIntent(QueriesContract.Intent.OnDraftChanged(it)) }
                     )
                 }
                 CoachDivider(color = CoachTheme.colors.divider)
-                MessageInput(state.draftMessage, state.isSending, onIntent)
+                state.photoDraft?.let {
+                    PhotoToSend(it, state.isSending, onRemove = { onIntent(QueriesContract.Intent.OnPhotoPicked(null)) })
+                }
+                MessageInput(state, onIntent)
             }
         }
 
+        openPhoto?.let {
+            CoachPhotoViewer(photoRef = it, contentDescription = "Photo", onDismiss = { openPhoto = null })
+        }
         if (state.isRatingDialogOpen) {
             RatingDialog(coachName = thread.coachName, state = state, onIntent = onIntent)
         }
@@ -181,7 +205,8 @@ private fun QuickReplies(replies: List<String>, onPick: (String) -> Unit) {
 @Composable
 private fun ChatMessages(
     messages: List<QueryMessage>,
-    isCoachView: Boolean
+    isCoachView: Boolean,
+    onPhotoClick: (String) -> Unit
 ) {
     val now by currentMinute()
     val timeZone = TimeZone.currentSystemDefault()
@@ -220,7 +245,8 @@ private fun ChatMessages(
                 is ChatItem.Message -> MessageBubble(
                     message = item.message,
                     time = item.time,
-                    isOwnMessage = item.message.senderIsCoach == isCoachView
+                    isOwnMessage = item.message.senderIsCoach == isCoachView,
+                    onPhotoClick = onPhotoClick
                 )
             }
         }
@@ -231,7 +257,8 @@ private fun ChatMessages(
 private fun MessageBubble(
     message: QueryMessage,
     time: String?,
-    isOwnMessage: Boolean
+    isOwnMessage: Boolean,
+    onPhotoClick: (String) -> Unit
 ) {
     val bubbleColor =
         if (isOwnMessage) CoachTheme.colors.brandPrimary else CoachTheme.colors.surfaceSecondary
@@ -249,18 +276,32 @@ private fun MessageBubble(
         horizontalAlignment = if (isOwnMessage) Alignment.End else Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall)
     ) {
-        Box(
-            modifier = Modifier
-                .widthIn(max = 280.dp)
-                .clip(bubbleShape)
-                .background(bubbleColor)
-                .padding(horizontal = CoachTheme.spacing.medium, vertical = CoachTheme.spacing.small)
-        ) {
-            Text(
-                text = message.text,
-                style = CoachTheme.typography.bodyMedium,
-                color = textColor
-            )
+        if (message.photoRef != null) {
+            CoachPhoto(
+                photoRef = message.photoRef,
+                contentDescription = if (isOwnMessage) "Photo you sent" else "Photo you received",
+                modifier = Modifier
+                    .size(220.dp)
+                    .clip(bubbleShape)
+                    .background(CoachTheme.colors.surfaceSecondary)
+                    .clickable(onClickLabel = "Open photo") { onPhotoClick(message.photoRef) }
+            ) {
+                Icon(imageVector = Lucide.Image, contentDescription = "Photo", tint = CoachTheme.colors.textSecondary)
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .widthIn(max = 280.dp)
+                    .clip(bubbleShape)
+                    .background(bubbleColor)
+                    .padding(horizontal = CoachTheme.spacing.medium, vertical = CoachTheme.spacing.small)
+            ) {
+                Text(
+                    text = message.text,
+                    style = CoachTheme.typography.bodyMedium,
+                    color = textColor
+                )
+            }
         }
         if (time != null) {
             Text(
@@ -283,24 +324,69 @@ private fun DayLabel(label: String) {
     )
 }
 
-/** Text field with a circular send button. */
+/** The picked photo, until it was sent. */
 @Composable
-private fun MessageInput(draft: String, isSending: Boolean, onIntent: (QueriesContract.Intent) -> Unit) {
+private fun PhotoToSend(photo: QueriesContract.PhotoDraft, isSending: Boolean, onRemove: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = CoachTheme.spacing.medium, vertical = CoachTheme.spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
+    ) {
+        rememberPhoto(photo.jpeg)?.let {
+            Image(
+                bitmap = it,
+                contentDescription = "Photo to send",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(72.dp).clip(CoachTheme.shapes.medium)
+            )
+        }
+        Text(
+            text = if (isSending) "Sending…" else "Tap send to share this photo",
+            style = CoachTheme.typography.bodyMedium,
+            color = CoachTheme.colors.textSecondary,
+            modifier = Modifier.weight(1f)
+        )
+        if (isSending) {
+            CoachCircularProgress(modifier = Modifier.size(24.dp))
+        } else {
+            IconButton(onClick = onRemove) {
+                Icon(imageVector = Lucide.X, contentDescription = "Remove photo", tint = CoachTheme.colors.textPrimary)
+            }
+        }
+    }
+}
+
+/** Text field with a button for a photo and a circular send button. */
+@Composable
+private fun MessageInput(state: QueriesContract.State, onIntent: (QueriesContract.Intent) -> Unit) {
+    val photoPicker = rememberImagePickerLauncher(
+        selectionMode = SelectionMode.Single,
+        scope = rememberCoroutineScope(),
+        resizeOptions = ResizeOptions(readablePhotoSize, readablePhotoSize, compressionQuality = 0.85),
+        onResult = { images -> images.firstOrNull()?.let { onIntent(QueriesContract.Intent.OnPhotoPicked(it)) } }
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(CoachTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        IconButton(onClick = { photoPicker.launch() }, enabled = !state.isSending) {
+            Icon(
+                imageVector = Lucide.Image,
+                contentDescription = "Add a photo",
+                tint = if (state.isSending) CoachTheme.colors.textDisabled else CoachTheme.colors.textPrimary
+            )
+        }
         CoachTextField(
-            value = draft,
+            value = state.draftMessage,
             onValueChange = { onIntent(QueriesContract.Intent.OnDraftChanged(it)) },
             placeholder = "Type a message",
             modifier = Modifier.weight(1f),
             singleLine = false
         )
         Spacer(Modifier.width(CoachTheme.spacing.small))
-        val sendEnabled = draft.isNotBlank() && !isSending
+        val sendEnabled = state.canSend
         Box(
             modifier = Modifier
                 .size(48.dp)

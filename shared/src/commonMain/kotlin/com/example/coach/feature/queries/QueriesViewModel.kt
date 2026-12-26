@@ -2,6 +2,7 @@ package com.example.coach.feature.queries
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.RequestIds
 import com.example.coach.core.data.ReviewRepository
@@ -37,6 +38,7 @@ private const val CHAT_RETRY_MS = 5_000L
 class QueriesViewModel(
     private val queriesRepository: QueriesRepository,
     private val reviewRepository: ReviewRepository,
+    private val photoRepository: ProfileImageRepository,
     private val session: SessionManager
 ) : ViewModel() {
 
@@ -55,6 +57,7 @@ class QueriesViewModel(
     /** Looks up the earlier review for the open rating dialog. */
     private var ratingJob: Job? = null
     private val requestIds = RequestIds()
+    private val photoRequestIds = RequestIds()
 
     /** The open chat as the repository last gave it. */
     private var received: List<QueryMessage> = emptyList()
@@ -82,7 +85,8 @@ class QueriesViewModel(
             QueriesContract.Intent.OnChatDismissed -> leaveChat()
             QueriesContract.Intent.OnHidden -> chatJob?.cancel()
             is QueriesContract.Intent.OnDraftChanged -> changeDraft(intent.text)
-            QueriesContract.Intent.OnSendClicked -> sendMessage()
+            is QueriesContract.Intent.OnPhotoPicked -> pickPhoto(intent.jpeg)
+            QueriesContract.Intent.OnSendClicked -> send()
             is QueriesContract.Intent.RatingIntent -> handleRatingIntent(intent)
             is QueriesContract.Intent.LeaveIntent -> leaveFor(intent)
         }
@@ -209,7 +213,14 @@ class QueriesViewModel(
         received = emptyList()
         sent = emptyList()
         _state.update {
-            it.copy(selectedThread = null, messages = emptyList(), isChatLoading = false, draftMessage = "", isOnlyChat = false)
+            it.copy(
+                selectedThread = null,
+                messages = emptyList(),
+                isChatLoading = false,
+                draftMessage = "",
+                photoDraft = null,
+                isOnlyChat = false
+            )
         }
     }
 
@@ -224,40 +235,67 @@ class QueriesViewModel(
         QueriesContract.Effect.ShowSnackbar(cause.message ?: fallback, CoachSnackbarType.Error)
     )
 
-    private fun sendMessage() {
+    /** The photo first, so that the text can say something about it. */
+    private fun send() {
         val current = _state.value
         val thread = current.selectedThread ?: return
-        val draft = current.draftMessage.trim()
-        if (draft.isBlank() || current.isSending) return
+        if (!current.canSend) return
+        val text = current.draftMessage.trim()
         _state.update { it.copy(isSending = true) }
-        val requestId = requestIds.idFor(thread.id to draft)
         viewModelScope.launch {
             try {
                 // Leaving the chat ends this ViewModel, which must not take back what was sent.
-                val message = withContext(NonCancellable) {
-                    queriesRepository.sendMessage(
-                        threadId = thread.id,
-                        text = draft,
-                        senderIsCoach = current.isCoachView,
-                        requestId = requestId
-                    )
+                withContext(NonCancellable) {
+                    current.photoDraft?.let { sendPhoto(thread.id, it, current.isCoachView) }
+                    if (text.isNotEmpty()) sendText(thread.id, text, current.isCoachView)
                 }
-                requestIds.confirm(requestId)
                 _state.update { it.copy(isSending = false) }
-                // Another chat may be open by now.
-                if (_state.value.selectedThread?.id == thread.id) {
-                    sent = sent + message
-                    // Keep what was typed after it while it was on its way.
-                    _state.update {
-                        it.copy(draftMessage = it.draftMessage.trimStart().removePrefix(draft).trimStart())
-                    }
-                    showMessages()
-                }
             } catch (e: Exception) {
                 _state.update { it.copy(isSending = false) }
                 if ((e as? ApiException)?.isAccountDeleted == true) queriesRepository.refreshInbox()
                 showError(e, "Couldn't send message")
             }
+        }
+    }
+
+    private suspend fun sendPhoto(threadId: String, photo: QueriesContract.PhotoDraft, isCoachView: Boolean) {
+        val requestId = photoRequestIds.idFor(photo)
+        val message = queriesRepository.sendPhoto(threadId, photoRepository.upload(photo.jpeg), isCoachView, requestId)
+        photoRequestIds.confirm(requestId)
+        showSent(message, threadId) { if (it.photoDraft == photo) it.copy(photoDraft = null) else it }
+    }
+
+    private suspend fun sendText(threadId: String, text: String, isCoachView: Boolean) {
+        val requestId = requestIds.idFor(threadId to text)
+        val message = queriesRepository.sendMessage(threadId, text, isCoachView, requestId)
+        requestIds.confirm(requestId)
+        // Keep what was typed after it while it was on its way.
+        showSent(message, threadId) {
+            it.copy(draftMessage = it.draftMessage.trimStart().removePrefix(text).trimStart())
+        }
+    }
+
+    private fun showSent(
+        message: QueryMessage,
+        threadId: String,
+        withoutDraft: (QueriesContract.State) -> QueriesContract.State
+    ) {
+        // Another chat may be open by now.
+        if (_state.value.selectedThread?.id != threadId) return
+        sent = sent + message
+        _state.update(withoutDraft)
+        showMessages()
+    }
+
+    private fun pickPhoto(jpeg: ByteArray?) = _state.update {
+        if (it.isSending || it.selectedThread == null) {
+            it
+        } else {
+            it.copy(
+                photoDraft = jpeg?.let { bytes ->
+                    QueriesContract.PhotoDraft(bytes)
+                }
+            )
         }
     }
 

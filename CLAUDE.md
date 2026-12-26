@@ -112,6 +112,8 @@ The app follows the phone's light or dark setting. `App()` applies `CoachTheme` 
 
 Show a photo by passing its ref to `CoachPhoto` or `CoachProfileAvatar`. Coil (`core/image/`) downloads, scales and caches it, and the placeholder covers a missing or failed one. ViewModels keep refs in their state, never downloaded bytes.
 
+A chat message with a `photoRef` is a photo; its text only says so. `CoachPhotoViewer` shows one photo in full.
+
 ### Platform-specific code
 
 `Platform.kt` declares `expect` functions (`getPlatform()`, `SystemAppearance(isDark)`) with `actual` implementations in `androidMain`/`iosMain`. Follow this pattern for any new platform-divergent behavior.

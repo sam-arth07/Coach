@@ -44,6 +44,9 @@ interface QueriesRepository {
     /** Repeating a [requestId] does not send the message again; see [RequestIds]. */
     suspend fun sendMessage(threadId: String, text: String, senderIsCoach: Boolean, requestId: String): QueryMessage
 
+    /** Like [sendMessage], for a photo uploaded with [ProfileImageRepository]. */
+    suspend fun sendPhoto(threadId: String, photoRef: String, senderIsCoach: Boolean, requestId: String): QueryMessage
+
     /**
      * Idempotent per (coachId, coacheeName): if a thread between the pair
      * already exists, [firstMessage] is appended to it and the existing

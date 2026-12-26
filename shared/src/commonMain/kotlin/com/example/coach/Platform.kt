@@ -45,3 +45,9 @@ data class CalendarEvent(
  */
 @Composable
 expect fun rememberAddToCalendar(): (CalendarEvent) -> Boolean
+
+/**
+ * How large the photo picker leaves a picture that has to stay readable, about 2000 pixels on
+ * its long side. Its two versions measure differently, so they need different numbers.
+ */
+expect val readablePhotoSize: Int

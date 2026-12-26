@@ -96,6 +96,7 @@ class CoachListViewModel(
     }
 
     private fun load(categoryId: String?) {
+        viewModelScope.launch { savedCoachRepository.tryRefresh() }
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             try {

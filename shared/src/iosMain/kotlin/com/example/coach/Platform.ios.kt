@@ -42,3 +42,6 @@ actual fun rememberShareText(): (String) -> Unit = remember {
             ?.presentViewController(activityVC, animated = true, completion = null)
     }
 }
+
+/** Points, which are 2 or 3 pixels each. */
+actual val readablePhotoSize: Int = 800
