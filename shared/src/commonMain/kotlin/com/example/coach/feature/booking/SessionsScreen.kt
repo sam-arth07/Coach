@@ -109,7 +109,7 @@ private fun LazyListScope.pastHeader(state: SessionsContract.State, onIntent: (S
     if (state.past.orEmpty().isNotEmpty() || state.isUnpaidOnly) item { BookingSectionTitle("Past") }
     state.shownEarnings?.let { earnings -> item { EarningsSummary(earnings) } }
     if (state.canFilterPast) item { PastFilter(state, onIntent) }
-    if (state.isUnpaidOnly && state.past.orEmpty().isEmpty()) item { SecondaryText("Everyone has paid") }
+    if (state.isUnpaidOnly && state.pastTotal == 0) item { SecondaryText("Everyone has paid") }
 }
 
 @Composable

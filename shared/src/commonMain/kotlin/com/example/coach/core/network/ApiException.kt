@@ -33,6 +33,9 @@ class ApiException(
     /** Someone else booked this time first, or it is too soon by now. */
     val isTimeTaken: Boolean get() = code == "SLOT_TAKEN"
 
+    /** The time itself is free, but one of the later weeks to book with it isn't. */
+    val isLaterTimeTaken: Boolean get() = code == "LATER_SLOT_TAKEN"
+
     /** The session has started, or was cancelled or moved from another device. */
     val isSessionChanged: Boolean get() = code == "SESSION_CHANGED"
 

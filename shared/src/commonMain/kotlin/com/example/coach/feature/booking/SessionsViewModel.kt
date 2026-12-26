@@ -89,7 +89,8 @@ class SessionsViewModel(
                 else -> s.copy(past = past.map { if (it.id == changed.id) changed else it })
             }
         }
-        loadEarnings()
+        // The loaded ones are all paid, but there are more.
+        if (_state.value.past.orEmpty().isEmpty() && _state.value.hasMorePast) loadPast() else loadEarnings()
     }
 
     /** The list works without it, so a failure isn't shown. */

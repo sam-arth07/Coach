@@ -13,6 +13,9 @@ interface BookSessionContract {
         /** Null while a coach who offers both hasn't been given one yet. */
         val deliveryMode: DeliveryMode? = null,
         val note: String = "",
+        /** The later weeks in which the coach is free at the picked time, and the ones to book with it. */
+        val laterWeeks: List<Long> = emptyList(),
+        val pickedWeeks: Set<Long> = emptySet(),
         /** On the second step, "Check and book". */
         val isReviewing: Boolean = false,
         val isBooking: Boolean = false,
@@ -20,6 +23,8 @@ interface BookSessionContract {
         val error: String? = null,
         val isConfirmingDiscard: Boolean = false
     ) {
+        val sessionCount: Int get() = 1 + pickedWeeks.size
+
         val hasToPickMode: Boolean get() = coach?.deliveryMode == DeliveryMode.BOTH
 
         val canBook: Boolean
@@ -36,6 +41,7 @@ interface BookSessionContract {
         data class OnDaySelected(val day: LocalDate) : Intent
         data class OnTimeSelected(val startsAtEpochMs: Long) : Intent
         data object OnContinueClicked : Intent
+        data class OnWeekToggled(val startsAtEpochMs: Long) : Intent
         data class OnModeSelected(val mode: DeliveryMode) : Intent
         data class OnNoteChanged(val text: String) : Intent
         data object OnBookClicked : Intent

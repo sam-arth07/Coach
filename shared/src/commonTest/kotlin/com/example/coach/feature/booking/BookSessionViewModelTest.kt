@@ -24,6 +24,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
+private const val WEEK_MS = 7 * 24 * HOUR_MS
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class BookSessionViewModelTest {
     @BeforeTest
@@ -94,6 +96,54 @@ class BookSessionViewModelTest {
         assertEquals("Beginner", state.note)
         assertEquals(listOf(FUTURE_MS + HOUR_MS), state.times.timesOnSelectedDay)
         assertEquals(emptyList(), effects)
+    }
+
+    @Test
+    fun laterWeeksAreBookedAlongWithTheFirst() = runTest {
+        val weeks = listOf(FUTURE_MS + WEEK_MS, FUTURE_MS + 3 * WEEK_MS)
+        bookings.laterWeeks = weeks
+        openReview()
+        assertEquals(weeks, viewModel.state.value.laterWeeks)
+        send(
+            BookSessionContract.Intent.OnModeSelected(DeliveryMode.REMOTE),
+            BookSessionContract.Intent.OnWeekToggled(weeks[1]),
+            BookSessionContract.Intent.OnWeekToggled(weeks[0])
+        )
+        assertEquals(3, viewModel.state.value.sessionCount)
+
+        // Someone else was faster with one of them.
+        bookings.laterWeeks = weeks.take(1)
+        bookings.failure = ApiException("taken", code = "LATER_SLOT_TAKEN", httpStatus = 409)
+        send(BookSessionContract.Intent.OnBookClicked)
+        assertTrue(viewModel.state.value.isReviewing)
+        assertEquals(setOf(weeks[0]), viewModel.state.value.pickedWeeks)
+
+        bookings.failure = null
+        send(BookSessionContract.Intent.OnBookClicked)
+        assertEquals(listOf(weeks.sorted(), weeks.take(1)), bookings.requests.map { it.laterStartsAtEpochMs })
+        assertEquals(2, bookings.requestIds.distinct().size)
+        assertEquals(BookSessionContract.Effect.NavigateToSessions, effects.last())
+    }
+
+    @Test
+    fun anotherTimeForgetsTheLaterWeeks() = runTest {
+        bookings.laterWeeks = listOf(FUTURE_MS + WEEK_MS)
+        openReview()
+        send(
+            BookSessionContract.Intent.OnWeekToggled(FUTURE_MS + WEEK_MS),
+            BookSessionContract.Intent.OnBackClicked,
+            BookSessionContract.Intent.OnContinueClicked
+        )
+        assertEquals(2, viewModel.state.value.sessionCount)
+
+        bookings.laterWeeks = listOf(FUTURE_MS + HOUR_MS + WEEK_MS)
+        send(
+            BookSessionContract.Intent.OnBackClicked,
+            BookSessionContract.Intent.OnTimeSelected(FUTURE_MS + HOUR_MS),
+            BookSessionContract.Intent.OnContinueClicked
+        )
+        assertEquals(1, viewModel.state.value.sessionCount)
+        assertEquals(bookings.laterWeeks, viewModel.state.value.laterWeeks)
     }
 
     @Test

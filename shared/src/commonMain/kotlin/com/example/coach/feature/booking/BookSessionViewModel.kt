@@ -7,10 +7,12 @@ import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.RequestIds
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.network.ApiException
+import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.time.dateIn
 import com.example.coach.core.time.startLabel
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,6 +42,9 @@ class BookSessionViewModel(
     /** The time the learner came with. */
     private var pickedTime: Long? = null
 
+    private var laterWeeksJob: Job? = null
+    private var laterWeeksOf: Long? = null
+
     fun handleIntent(intent: BookSessionContract.Intent) {
         when (intent) {
             is BookSessionContract.Intent.Load -> if (loadedCoachId != intent.coachId) {
@@ -52,8 +57,11 @@ class BookSessionViewModel(
                 _state.update { it.copy(times = it.times.withDay(intent.day)) }
             is BookSessionContract.Intent.OnTimeSelected ->
                 _state.update { it.copy(times = it.times.withTime(intent.startsAtEpochMs)) }
-            BookSessionContract.Intent.OnContinueClicked ->
+            BookSessionContract.Intent.OnContinueClicked -> {
                 _state.update { it.copy(isReviewing = it.times.selectedTime != null) }
+                loadLaterWeeks()
+            }
+            is BookSessionContract.Intent.OnWeekToggled -> _state.update { it.withToggled(intent.startsAtEpochMs) }
             is BookSessionContract.Intent.OnModeSelected -> _state.update { it.copy(deliveryMode = intent.mode) }
             is BookSessionContract.Intent.OnNoteChanged ->
                 _state.update { it.copy(note = intent.text.take(MAX_NOTE_LENGTH)) }
@@ -97,12 +105,37 @@ class BookSessionViewModel(
                         times = it.times.withFreeTimes(free)
                     ).withPickedTime()
                 }
+                loadLaterWeeks()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load the free times") }
             }
         }
+    }
+
+    /** Only an offer, so a failure isn't shown. */
+    private fun loadLaterWeeks() {
+        laterWeeksJob?.cancel()
+        val s = _state.value
+        val coach = s.coach
+        val time = s.times.selectedTime
+        if (!s.isReviewing || coach == null || time == null) return
+        // Those of the time that was picked before can't be booked with this one.
+        if (time != laterWeeksOf) _state.update { it.copy(laterWeeks = emptyList(), pickedWeeks = emptySet()) }
+        laterWeeksOf = time
+        laterWeeksJob = viewModelScope.launch {
+            runCatching { bookingRepository.getLaterWeeks(coach.id, time) }.onSuccess { weeks ->
+                _state.update { it.copy(laterWeeks = weeks, pickedWeeks = it.pickedWeeks intersect weeks.toSet()) }
+            }
+        }
+    }
+
+    private fun BookSessionContract.State.withToggled(week: Long) = when {
+        // What is being sent can't change any more.
+        isBooking || week !in laterWeeks -> this
+        week in pickedWeeks -> copy(pickedWeeks = pickedWeeks - week)
+        else -> copy(pickedWeeks = pickedWeeks + week)
     }
 
     /** Goes on to the last step, unless someone else was faster. */
@@ -126,15 +159,16 @@ class BookSessionViewModel(
         val time = checkNotNull(s.times.selectedTime)
         val mode = checkNotNull(s.deliveryMode)
         val note = s.note.trim()
-        val requestId = requestIds.idFor(Triple(time, mode, note))
+        val later = s.pickedWeeks.sorted()
+        val requestId = requestIds.idFor(listOf(time, later, mode, note))
         _state.update { it.copy(isBooking = true) }
         viewModelScope.launch {
             try {
-                bookingRepository.book(coach.id, time, mode, note, requestId)
+                bookingRepository.book(CreateBookingRequestBody(coach.id, time, later, mode, note, requestId))
                 requestIds.confirm(requestId)
                 _effect.send(
                     BookSessionContract.Effect.ShowSnackbar(
-                        "Booked: ${time.startLabel(s.times.timeZone)} with ${coach.name}",
+                        bookedMessage(s, time, coach.name),
                         CoachSnackbarType.Success
                     )
                 )
@@ -158,15 +192,26 @@ class BookSessionViewModel(
             }
             return
         }
+        if (api?.isLaterTimeTaken == true) loadLaterWeeks()
         _effect.send(
             BookSessionContract.Effect.ShowSnackbar(
-                message = if (api?.isCoachNotAccepting == true) {
-                    "$coachName isn't accepting new coachees right now"
-                } else {
-                    cause.message ?: "Couldn't book the session"
+                message = when {
+                    api?.isCoachNotAccepting == true -> "$coachName isn't accepting new coachees right now"
+                    api?.isLaterTimeTaken == true -> "One of the later weeks is no longer free. Nothing was booked yet."
+                    else -> cause.message ?: "Couldn't book the session"
                 },
                 type = CoachSnackbarType.Error
             )
         )
     }
+}
+
+private fun bookedMessage(state: BookSessionContract.State, time: Long, coachName: String): String {
+    val start = time.startLabel(state.times.timeZone)
+    val later = when (val count = state.pickedWeeks.size) {
+        0 -> ""
+        1 -> " and 1 later week"
+        else -> " and $count later weeks"
+    }
+    return "Booked: $start$later with $coachName"
 }
