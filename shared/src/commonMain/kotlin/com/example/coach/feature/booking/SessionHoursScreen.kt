@@ -81,6 +81,7 @@ fun SessionHoursScreen(
                 }
                 if (state.freeDays.isNotEmpty()) FreeDays(state.freeDays, onIntent)
                 TimeZoneNote(state, onIntent)
+                DaysOff(state.hours.daysOff, onIntent)
             }
             CoachStickyBottomBar {
                 Column(
@@ -103,6 +104,13 @@ fun SessionHoursScreen(
     }
 
     if (state.picking != null) TimePickerSheet(state, onIntent)
+    if (state.isPickingDayOff) {
+        DayOffPicker(
+            timeZone = state.hours.timeZone,
+            onPick = { onIntent(SessionHoursContract.Intent.OnDayOffPicked(it)) },
+            onDismiss = { onIntent(SessionHoursContract.Intent.OnPickerDismissed) }
+        )
+    }
 
     if (state.isConfirmingDiscard) {
         CoachConfirmDialog(

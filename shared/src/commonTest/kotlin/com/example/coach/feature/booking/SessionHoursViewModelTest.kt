@@ -22,6 +22,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionHoursViewModelTest {
@@ -148,5 +151,22 @@ class SessionHoursViewModelTest {
     fun fullDayTakesNoMoreHours() {
         val hours = BookingHours("Asia/Kolkata", 60, listOf(window(DayOfWeek.MONDAY, 18, 23)))
         assertNull(hours.nextWindow(DayOfWeek.MONDAY))
+    }
+
+    @Test
+    fun daysOffAreKeptInOrderAndSaved() = runTest {
+        val (monday, tuesday) = listOf(LocalDate(2027, 1, 4), LocalDate(2027, 1, 5))
+        open()
+        send(SessionHoursContract.Intent.OnAddDayOffClicked)
+        assertTrue(state.isPickingDayOff)
+        send(SessionHoursContract.Intent.OnDayOffPicked(tuesday))
+        assertFalse(state.isPickingDayOff)
+        // Picking one twice changes nothing.
+        send(SessionHoursContract.Intent.OnDayOffPicked(monday), SessionHoursContract.Intent.OnDayOffPicked(tuesday))
+        assertEquals(listOf(monday, tuesday), state.hours.daysOff)
+
+        send(SessionHoursContract.Intent.OnDayOffRemoved(tuesday), SessionHoursContract.Intent.OnSaveClicked)
+        assertEquals(listOf(monday), bookings.hours.daysOff)
+        assertTrue("\"daysOff\":[\"2027-01-04\"]" in Json.encodeToString(bookings.hours))
     }
 }
