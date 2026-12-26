@@ -1,22 +1,17 @@
-"""variant.py key=value... : rewrites the release build type."""
-import sys,re
+import sys,subprocess
 o=dict(a.split('=',1) for a in sys.argv[1:])
-f='androidApp/build.gradle.kts'
-import subprocess
-s=subprocess.run(['git','show','f1708bd:'+f],capture_output=True,text=True,check=True).stdout
-b=''
-if o.get('min'):
-    b='''isMinifyEnabled = true
+show=lambda f:subprocess.run(['git','show','f1708bd:'+f],capture_output=True,text=True,check=True).stdout
+f='androidApp/build.gradle.kts'; s=show(f)
+ign='optimization.keepRules { it.ignoreFrom("com.clerk:clerk-android-api") }' if o.get('clerk') else ''
+rules=', "proguard-rules.pro"' if o.get('clerk')=='1' else ', "../lab/wide.pro"' if o.get('clerk')=='wide' else ''
+s=s.replace('isMinifyEnabled = false','''isMinifyEnabled = true
             isShrinkResources = %s
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")'''%('true' if o.get('res') else 'false')
-else: b='isMinifyEnabled = false'
-s=s.replace('isMinifyEnabled = false',b)
-x=''
-if o.get('abi'): x+='    defaultConfig { ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") } }\n'
-if o.get('loc'): x+='    androidResources { localeFilters += "en" }\n'
-s=s.replace('    buildTypes {',x+'    buildTypes {',1)
+            %s
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt")%s)
+            signingConfig = signingConfigs.getByName("debug")'''%('false' if o.get('nores') else 'true',ign,rules))
+if not o.get('noloc'): s=s.replace('    buildTypes {','    androidResources { localeFilters += "en" }\n    buildTypes {',1)
 open(f,'w').write(s)
-st=subprocess.run(['git','show','f1708bd:settings.gradle.kts'],capture_output=True,text=True,check=True).stdout
+st=show('settings.gradle.kts')
 if o.get('r8'):
     st=st.replace('pluginManagement {','pluginManagement {\n    buildscript {\n        repositories {\n            google()\n            mavenCentral()\n        }\n        dependencies { classpath("com.android.tools:r8:%s") }\n    }'%o['r8'],1)
 open('settings.gradle.kts','w').write(st)
