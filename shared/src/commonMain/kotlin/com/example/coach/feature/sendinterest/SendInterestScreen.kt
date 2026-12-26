@@ -71,7 +71,7 @@ fun SendInterestScreen(
         topBar = {
             CoachTopBar(
                 title = if (state.coachName.isBlank()) "Send a message" else "Message ${state.coachName}",
-                onBack = { onIntent(SendInterestContract.Intent.OnBackClicked) }
+                onBack = { onIntent(SendInterestContract.Intent.OnBackClicked) }.takeUnless { state.isSubmitting }
             )
         }
     ) { padding ->

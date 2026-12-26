@@ -57,7 +57,6 @@ class CoachDetailViewModel(
             is CoachDetailContract.Intent.Load -> {
                 if (coachId != intent.coachId) {
                     coachId = intent.coachId
-                    findOutWhoIsLooking(intent.coachId)
                     load(intent.coachId)
                 } else {
                     refreshFreeTimes(intent.coachId)
@@ -107,14 +106,10 @@ class CoachDetailViewModel(
     }
 
     /** Asks the backend whether the page is the coach's own, because the session only knows Clerk's id. */
-    private fun findOutWhoIsLooking(coachId: String) {
-        if (session.activeRole != UserRole.COACH) return
-        _state.update { it.copy(viewer = CoachDetailContract.Viewer.OTHER_COACH) }
-        viewModelScope.launch {
-            runCatching { userRepository.getId() }.onSuccess { id ->
-                if (id == coachId) _state.update { it.copy(viewer = CoachDetailContract.Viewer.OWNER) }
-            }
-        }
+    private suspend fun viewerOf(coachId: String): CoachDetailContract.Viewer = when {
+        session.account?.role != UserRole.COACH -> CoachDetailContract.Viewer.LEARNER
+        userRepository.getId() == coachId -> CoachDetailContract.Viewer.OWNER
+        else -> CoachDetailContract.Viewer.OTHER_COACH
     }
 
     /** Opens a screen about this coach. A guest has to sign in first, because the backend refuses them there. */
@@ -151,6 +146,7 @@ class CoachDetailViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             try {
+                val viewer = viewerOf(coachId)
                 val coach = coachRepository.getCoachById(coachId)
                 val categoryNames = if (coach != null) {
                     val categories = coachRepository.getCategories()
@@ -166,6 +162,7 @@ class CoachDetailViewModel(
                 _state.update {
                     it.copy(
                         isLoading = false,
+                        viewer = viewer,
                         coach = coach,
                         freeTimes = freeTimes.take(SHOWN_FREE_TIMES),
                         categoryNames = categoryNames,

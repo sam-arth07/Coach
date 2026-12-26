@@ -153,8 +153,8 @@ private fun CoachApp() {
                 Push.opened.collectLatest { navViewModel.openNotification(it, session) }
             }
 
-            LaunchedEffect(Unit) {
-                AppLinks.openedCoaches.collectLatest { navViewModel.openSharedCoach(it) }
+            LaunchedEffect(session) {
+                AppLinks.openedCoaches.collectLatest { navViewModel.openSharedCoach(it, session) }
             }
 
             // The first screen on the stack, because guests see a home screen too.
