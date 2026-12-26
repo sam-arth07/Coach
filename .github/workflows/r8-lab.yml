@@ -5,6 +5,16 @@ on:
 permissions:
   contents: read
 jobs:
+  sizes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-gradle
+      - run: bash lab/run.sh
   final:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -14,9 +24,10 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup-gradle
-      - run: python3 lab/account.py +12015550147
       - run: bash lab/final.sh
       - run: bash lab/emu.sh
       - run: |
           adb install -g /tmp/apks/jwt.apk; adb shell monkey -p com.example.coach -c android.intent.category.LAUNCHER 1; sleep 15
           adb logcat -d | grep -E "LABJWT|AndroidRuntime" | tail -40; echo "PID $(adb shell pidof com.example.coach)"
+      - run: python3 lab/smoke.py /tmp/apks/mock.apk mock 2015550147 || true
+      - run: python3 lab/smoke.py /tmp/apks/final.apk

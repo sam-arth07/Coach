@@ -6,4 +6,6 @@ v() { name=$1; shift; flags=$1; shift
   ./gradlew :androidApp:assembleRelease $flags -q > /tmp/out.txt 2>&1 || { echo FAILED; grep -v "^\s*at " /tmp/out.txt | head -60; cat $out/mapping/release/missing_rules.txt 2>/dev/null; return 1; }
   python3 lab/apk.py $apk; cp $apk /tmp/apks/$name.apk
 }
-v jwt "" clerk=1 jwt=1
+v final "" x=1
+v jwt "" jwt=1
+v mock "" mock=1

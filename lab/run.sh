@@ -6,10 +6,9 @@ v() { name=$1; shift; flags=$1; shift
   ./gradlew :androidApp:assembleRelease $flags -q > /tmp/out.txt 2>&1 || { echo FAILED; grep -v "^\s*at " /tmp/out.txt | head -60; cat $out/mapping/release/missing_rules.txt 2>/dev/null; return 1; }
   python3 lab/apk.py $apk; cp $apk /tmp/apks/$name.apk
 }
-v final-compat "-Pandroid.enableR8.fullMode=false" clerk=1
-v final-nores "" clerk=1 nores=1
-v final-noloc "" clerk=1 noloc=1
-v final-newr8 "-Dcom.android.tools.r8.dumpkeepradiushtmltodirectory=/tmp/r8" clerk=1 r8=9.4.14
+v off "" off=1
+v compat "-Pandroid.enableR8.fullMode=false" x=1
+v newr8 "-Dcom.android.tools.r8.dumpkeepradiushtmltodirectory=/tmp/r8" r8=9.4.14
 f=$(ls /tmp/r8/*.html | head -1)
 google-chrome --headless --no-sandbox --virtual-time-budget=20000 --dump-dom "file://$f" > /tmp/dom.html 2>/dev/null
 python3 - <<'P'

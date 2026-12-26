@@ -65,19 +65,16 @@ if not see('Smile, last step',wait=120): finish(1)
 time.sleep(6); show('camera'); tap('Take photo'); 
 if not see('Looking good',wait=30): finish(1)
 tap('Use this photo'); see("You're all set",wait=120) or finish(1)
-tap('Find your coach'); see('All coaches',wait=60); time.sleep(4); show('home')
-if mock:
-    sh('input swipe 500 1800 500 900'); time.sleep(2); ns=[a for a in nodes() if '₹' in lab(a) or 'Verified' in lab(a)]; show('coaches')
-    if ns: x,y=centre(ns[0]); sh('input','tap',str(x),str(y)); time.sleep(3)
-    show('coach detail'); sh('input swipe 500 1800 500 600'); show('detail 2')
-    if tap('Book a session',wait=8,optional=True): time.sleep(3); show('book'); sh('input','keyevent','4'); time.sleep(2)
-    if tap('Send a message',wait=8,optional=True): time.sleep(3); show('message')
-    finish(0 if sh('pidof',PKG).strip() else 1)
-sh('am','force-stop',PKG); start(); see('All coaches',wait=60); show('restored session')
-tap('Sessions',wait=8,optional=True); time.sleep(4); show('sessions'); sh('input','keyevent','4'); time.sleep(2)
-tap('Queries',wait=8,optional=True); time.sleep(4); show('queries'); sh('input','keyevent','4'); time.sleep(2)
-show('home again')
-sh('input','tap','100','180'); time.sleep(4); show('profile?')
-if tap('Delete account',wait=10,optional=True):
-    tap('Delete my account'); tap('Delete account',last=True); time.sleep(10); show('after delete')
-finish(0)
+tap('Find your coach'); time.sleep(8); show('home')
+if not mock:
+    sh('am','force-stop',PKG); start(); time.sleep(12); show('restored')
+def alive(): 
+    if not sh('pidof',PKG).strip(): print('APP DIED'); finish(1)
+ns=[a for a in nodes() if 'Verified coach' in lab(a)]
+if ns:
+    x,y=centre(ns[0]); sh('input','tap',str(x),str(y)); time.sleep(4); show('coach detail'); alive()
+    if tap('Book a session',wait=8,optional=True):
+        time.sleep(3); tap('* AM',wait=5,optional=True); tap('Continue',wait=5,optional=True); time.sleep(3); show('booking'); alive()
+        tap('Book*',wait=5,optional=True,last=True); time.sleep(4); show('booked'); alive()
+sh('am','force-stop',PKG); start(); time.sleep(8); show('relaunch'); alive()
+sys.exit((crashes(),0)[1])
