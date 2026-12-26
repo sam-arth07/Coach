@@ -21,7 +21,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageSquare
-import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Users
 import com.example.coach.core.model.ListedLearner
 import com.example.coach.designsystem.components.CoachBaseScreen
@@ -30,7 +29,7 @@ import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachEmptyState
 import com.example.coach.designsystem.components.CoachProfileAvatar
-import com.example.coach.designsystem.components.CoachTextField
+import com.example.coach.designsystem.components.CoachSearchField
 import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.feature.booking.SecondaryText
@@ -64,7 +63,14 @@ fun LearnersScreen(
         }
         val now by currentMinute()
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (state.canSearch) SearchField(state.query, onIntent)
+            if (state.canSearch) {
+                CoachSearchField(
+                    query = state.query,
+                    onQueryChange = { onIntent(LearnersContract.Intent.OnQueryChanged(it)) },
+                    placeholder = "Search by name",
+                    modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
+                )
+            }
             if (learners.isEmpty()) SecondaryText("Nobody with that name")
             LazyColumn(
                 modifier = Modifier.weight(1f).navigationBarsPadding(),
@@ -85,19 +91,6 @@ fun LearnersScreen(
             }
         }
     }
-}
-
-@Composable
-private fun SearchField(query: String, onIntent: (LearnersContract.Intent) -> Unit) {
-    CoachTextField(
-        value = query,
-        onValueChange = { onIntent(LearnersContract.Intent.OnQueryChanged(it)) },
-        placeholder = "Search by name",
-        leadingIcon = {
-            Icon(imageVector = Lucide.Search, contentDescription = null, tint = CoachTheme.colors.textSecondary)
-        },
-        modifier = Modifier.fillMaxWidth().padding(bottom = CoachTheme.spacing.medium)
-    )
 }
 
 @Composable

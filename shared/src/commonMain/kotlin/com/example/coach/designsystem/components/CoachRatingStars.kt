@@ -21,8 +21,7 @@ import com.example.coach.designsystem.theme.CoachTheme
  *
  * ## Display mode (`interactive = false`)
  * Renders a single star icon followed by the rating text — `"4.5"`, `"4.5 (12)"`, or
- * `"--"` when [rating] is null. The row always carries a fixed minimum width so a
- * caller's layout (e.g. a card grid) never collapses for unrated items.
+ * `"--"` when [rating] is null.
  *
  * ## Interactive mode (`interactive = true`)
  * Renders five individually tappable stars. Stars up to the rounded [rating] value

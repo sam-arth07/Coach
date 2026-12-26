@@ -1,6 +1,7 @@
 package com.example.coach.feature.queries
 
 import com.example.coach.core.auth.AuthState
+import com.example.coach.core.data.INBOX_SIZE
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.MockReviewRepository
 import com.example.coach.core.data.ProfileImageRepository
@@ -61,6 +62,18 @@ class QueriesViewModelTest {
         var refreshCount = 0
 
         override fun inbox(asCoach: Boolean) = inbox
+
+        /** Older than what the inbox holds. */
+        var older = emptyList<QueryThread>()
+        val searches = mutableListOf<String>()
+
+        override suspend fun search(asCoach: Boolean, name: String): List<QueryThread> {
+            searches += name
+            if (isOffline) error("offline")
+            return older.filter { it.coachName.contains(name, ignoreCase = true) }
+        }
+
+        override suspend fun thread(threadId: String): QueryThread = older.first { it.id == threadId }
 
         override fun refreshInbox() {
             refreshCount++
@@ -446,5 +459,85 @@ class QueriesViewModelTest {
         viewModel.handleIntent(QueriesContract.Intent.OnChatRequested("t1"))
         runCurrent()
         assertEquals("half a reply", viewModel.state.value.draftMessage)
+    }
+
+    @Test
+    fun chatThatIsTooOldForTheInboxOpensToo() = runTest {
+        val viewModel = viewModel()
+        queries.inbox.value = Inbox.Loaded(listOf(thread("t1")))
+        queries.older = listOf(thread("old"))
+        viewModel.handleIntent(QueriesContract.Intent.Load("old"))
+        runCurrent()
+        assertEquals("old", viewModel.state.value.selectedThread?.id)
+        assertTrue(viewModel.state.value.isOnlyChat)
+
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        viewModel.handleIntent(QueriesContract.Intent.OnChatRequested("old"))
+        runCurrent()
+        assertEquals("old", viewModel.state.value.selectedThread?.id)
+    }
+
+    @Test
+    fun chatThatCannotBeOpenedSaysSo() = runTest {
+        val viewModel = viewModel()
+        val effects = mutableListOf<QueriesContract.Effect>()
+        backgroundScope.launch { viewModel.effect.collect { effects += it } }
+        queries.inbox.value = Inbox.Loaded(listOf(thread("t1")))
+        viewModel.handleIntent(QueriesContract.Intent.Load())
+        runCurrent()
+        viewModel.handleIntent(QueriesContract.Intent.OnChatRequested("gone"))
+        runCurrent()
+        assertNull(viewModel.state.value.selectedThread)
+        assertEquals(1, effects.size)
+    }
+
+    private fun QueriesViewModel.searchFor(name: String) = handleIntent(QueriesContract.Intent.OnQueryChanged(name))
+
+    private fun QueriesViewModel.shownNames() = state.value.shownThreads.map { it.coachName }
+
+    @Test
+    fun aShortInboxIsSearchedOnThePhone() = runTest {
+        val viewModel = viewModel()
+        queries.inbox.value = Inbox.Loaded(listOf("Asha", "Ravi", "Natasha").map { thread(it).copy(coachName = it) })
+        viewModel.handleIntent(QueriesContract.Intent.Load())
+        runCurrent()
+        assertFalse(viewModel.state.value.canSearch)
+
+        viewModel.searchFor(" ASHA ")
+        assertEquals(listOf("Asha", "Natasha"), viewModel.shownNames())
+        // The field stays while something is typed, even if nothing matches.
+        viewModel.searchFor("x")
+        assertTrue(viewModel.state.value.canSearch)
+        assertEquals(emptyList(), viewModel.shownNames())
+        advanceTimeBy(1_000)
+        assertEquals(emptyList(), queries.searches)
+
+        viewModel.searchFor("")
+        assertEquals(3, viewModel.shownNames().size)
+    }
+
+    @Test
+    fun aFullInboxIsSearchedOnTheBackendToo() = runTest {
+        val viewModel = viewModel()
+        queries.inbox.value = Inbox.Loaded(List(INBOX_SIZE) { thread("t$it").copy(coachName = "Coach $it") })
+        queries.older = listOf(thread("t7").copy(coachName = "Coach 7"), thread("old").copy(coachName = "Old coach 7"))
+        viewModel.handleIntent(QueriesContract.Intent.Load())
+        runCurrent()
+        assertTrue(viewModel.state.value.canSearch)
+
+        viewModel.searchFor("coach")
+        viewModel.searchFor("coach 7")
+        assertTrue(viewModel.state.value.isSearching)
+        assertEquals(11, viewModel.shownNames().size)
+        advanceTimeBy(1_000)
+        assertEquals(listOf("coach 7"), queries.searches)
+        assertEquals(12, viewModel.shownNames().size)
+        assertFalse(viewModel.state.value.isSearching)
+
+        queries.isOffline = true
+        viewModel.searchFor("coach 8")
+        advanceTimeBy(1_000)
+        assertFalse(viewModel.state.value.isSearching)
+        assertEquals(11, viewModel.shownNames().size)
     }
 }

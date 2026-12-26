@@ -22,6 +22,13 @@ data class QueryThread(
     val seenUntilEpochMs: Long? = null
 )
 
+/** Who the conversation is with, for the coach or for the learner. */
+fun QueryThread.otherName(isCoachView: Boolean): String = if (isCoachView) coacheeName else coachName
+
+/** Whether the name of the other person contains [namePart]. */
+fun QueryThread.isWith(namePart: String, isCoachView: Boolean): Boolean =
+    otherName(isCoachView).contains(namePart, ignoreCase = true)
+
 @Serializable
 data class QueryMessage(
     val id: String,

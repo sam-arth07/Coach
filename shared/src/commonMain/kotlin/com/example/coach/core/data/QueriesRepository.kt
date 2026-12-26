@@ -7,6 +7,9 @@ import com.example.coach.core.model.ThreadStats
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
+/** The most conversations an inbox holds. Older ones are found with [QueriesRepository.search]. */
+const val INBOX_SIZE = 100
+
 /**
  * Message threads between coachees and coaches. Backed by
  * [MockQueriesRepository] until a real API exists; keep call shapes
@@ -14,12 +17,18 @@ import kotlinx.coroutines.flow.StateFlow
  */
 interface QueriesRepository {
     /**
-     * Live inbox for one perspective, newest conversation first. Empty for
+     * Live inbox for one perspective, the newest [INBOX_SIZE] conversations, newest first. Empty for
      * someone who isn't signed in in that role. In the mock there is a single
      * pretend signed-in user on each side, so [asCoach] just picks which
      * seeded subset is visible.
      */
     fun inbox(asCoach: Boolean): StateFlow<Inbox>
+
+    /** Conversations with someone whose name contains [name], also those too old for the [inbox]. */
+    suspend fun search(asCoach: Boolean, name: String): List<QueryThread>
+
+    /** One conversation, which stays unread. */
+    suspend fun thread(threadId: String): QueryThread
 
     /** Asks for the inboxes again now, for a "Retry" button. */
     fun refreshInbox()

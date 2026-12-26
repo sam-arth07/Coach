@@ -3,6 +3,7 @@ package com.example.coach.feature.queries
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.BookingRepository
+import com.example.coach.core.data.INBOX_SIZE
 import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.RequestIds
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val CHAT_RETRY_MS = 5_000L
+private const val SEARCH_DEBOUNCE_MS = 300L
 
 /**
  * ViewModel for the Queries inbox. Implements MVI — all inputs arrive through
@@ -59,6 +61,11 @@ class QueriesViewModel(
     /** Follows the open chat while this screen is showing. */
     private var chatJob: Job? = null
 
+    private var searchJob: Job? = null
+
+    /** Gets the [requested] chat. */
+    private var requestJob: Job? = null
+
     /** Looks up the earlier review for the open rating dialog. */
     private var ratingJob: Job? = null
     private val requestIds = RequestIds()
@@ -86,6 +93,7 @@ class QueriesViewModel(
             is QueriesContract.Intent.Load -> load(intent)
             is QueriesContract.Intent.OnChatRequested -> requestChat(intent.threadId)
             QueriesContract.Intent.OnRetryClicked -> queriesRepository.refreshInbox()
+            is QueriesContract.Intent.OnQueryChanged -> search(intent.query)
             is QueriesContract.Intent.OnThreadClicked -> openThread(intent.thread)
             QueriesContract.Intent.OnChatDismissed -> leaveChat()
             QueriesContract.Intent.OnHidden -> chatJob?.cancel()
@@ -139,6 +147,7 @@ class QueriesViewModel(
         hasLoaded = true
         val isCoachView = session.activeRole == UserRole.COACH
         _state.update { it.copy(isCoachView = isCoachView) }
+        fetchRequested()
         // It stopped when another screen covered this one.
         _state.value.selectedThread?.let { followChat(it.id) }
         loadJob = viewModelScope.launch {
@@ -178,15 +187,55 @@ class QueriesViewModel(
         requested = Request(threadId)
         queriesRepository.refreshInbox()
         openRequested()
+        if (requested != null) fetchRequested()
     }
 
-    private fun openRequested() {
+    /** Opens the chat the screen was asked for, if it is in the inbox or was [fetched]. */
+    private fun openRequested(fetched: QueryThread? = null) {
         val request = requested ?: return
-        val thread = _state.value.threads.firstOrNull { it.id == request.threadId } ?: return
+        val thread = (_state.value.threads + listOfNotNull(fetched)).firstOrNull { it.id == request.threadId } ?: return
         val isFirstChat = _state.value.selectedThread == null
         openThread(thread)
         _state.update { it.copy(isOnlyChat = isFirstChat && request.isFromRoute) }
         if (request.rate) openRating()
+    }
+
+    /** The inbox may be loading still, and never holds the oldest chats. */
+    private fun fetchRequested() {
+        val request = requested ?: return
+        requestJob?.cancel()
+        requestJob = viewModelScope.launch {
+            try {
+                val thread = queriesRepository.thread(request.threadId)
+                if (requested === request) openRequested(thread)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The inbox can still open it. If that failed too, it says so itself.
+                if (requested === request && _state.value.threads.isNotEmpty()) showError(e, "Couldn't open the chat")
+            }
+        }
+    }
+
+    /** What is in the inbox shows at once. The backend is only asked for what is too old for it. */
+    private fun search(query: String) {
+        searchJob?.cancel()
+        val name = query.trim()
+        val isSearching = name.isNotEmpty() && _state.value.threads.size >= INBOX_SIZE
+        _state.update { it.copy(query = query, isSearching = isSearching) }
+        if (!isSearching) return
+        searchJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            try {
+                val found = queriesRepository.search(_state.value.isCoachView, name)
+                _state.update { it.copy(found = found) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                showError(e, "Couldn't look through your older chats")
+            }
+            _state.update { it.copy(isSearching = false) }
+        }
     }
 
     private fun openThread(thread: QueryThread) {

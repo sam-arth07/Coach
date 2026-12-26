@@ -4,6 +4,7 @@ import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
 import com.example.coach.core.model.ThreadStats
+import com.example.coach.core.model.isWith
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -62,6 +63,11 @@ class MockQueriesRepository : QueriesRepository {
         if (asCoach) coachInbox.asStateFlow() else coacheeInbox.asStateFlow()
 
     override fun refreshInbox() = Unit
+
+    override suspend fun search(asCoach: Boolean, name: String): List<QueryThread> =
+        (inbox(asCoach).value as? Inbox.Loaded)?.threads.orEmpty().filter { it.isWith(name, asCoach) }
+
+    override suspend fun thread(threadId: String): QueryThread = allThreads.value.first { it.id == threadId }
 
     override fun coachStats(): Flow<ThreadStats> = combine(allThreads, messagesByThread) { all, messages ->
         val threads = all.filter { it.coacheeName != SELF_COACHEE_NAME }

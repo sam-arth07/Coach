@@ -2,7 +2,10 @@ package com.example.coach.feature.queries
 
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
+import com.example.coach.core.model.isWith
 import com.example.coach.designsystem.components.CoachSnackbarType
+
+private const val MIN_TO_SEARCH = 6
 
 /**
  * MVI contract for the Queries inbox screen, which serves both coach and coachee roles.
@@ -17,6 +20,11 @@ interface QueriesContract {
     data class State(
         val isCoachView: Boolean = false,
         val threads: List<QueryThread> = emptyList(),
+        /** What to look for in the names. */
+        val query: String = "",
+        /** What the backend found last, for conversations that are too old for [threads]. */
+        val found: List<QueryThread> = emptyList(),
+        val isSearching: Boolean = false,
         val isLoading: Boolean = true,
         val error: String? = null,
         val selectedThread: QueryThread? = null,
@@ -38,6 +46,18 @@ interface QueriesContract {
         val ratingComment: String = "",
         val isSubmittingRating: Boolean = false
     ) {
+        /** With fewer than this, everyone is found at a glance. */
+        val canSearch: Boolean get() = threads.size >= MIN_TO_SEARCH || query.isNotEmpty()
+
+        /** All of them, or while searching those that match, which the ones on the phone do at once. */
+        val shownThreads: List<QueryThread> = query.trim().let { name ->
+            if (name.isEmpty()) {
+                threads
+            } else {
+                (threads + found).distinctBy { it.id }.filter { it.isWith(name, isCoachView) }
+            }
+        }
+
         val canSend: Boolean get() = !isSending && (photoDraft != null || draftMessage.isNotBlank())
     }
 
@@ -48,6 +68,7 @@ interface QueriesContract {
         /** From a tapped notification, while the inbox is already open. */
         data class OnChatRequested(val threadId: String) : Intent
         data object OnRetryClicked : Intent
+        data class OnQueryChanged(val query: String) : Intent
         data class OnThreadClicked(val thread: QueryThread) : Intent
         data object OnChatDismissed : Intent
 

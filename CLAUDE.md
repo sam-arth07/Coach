@@ -98,6 +98,10 @@ A learner can ask on a coach's page for a notification once the coach can be boo
 
 `feature/learner/` is for coaches: the sessions with one learner so far and the coach's private note, both found by the conversation's id. `Learners*` lists everyone they teach, loaded again whenever it is shown. Never show the note in the learner's view.
 
+### Chats
+
+The inbox holds the newest 100 conversations (`INBOX_SIZE`). Get another one with `QueriesRepository.thread(id)` or `search()`, so don't assume that a chat is in the inbox.
+
 ### Reviews
 
 A coach reads and answers their reviews on `feature/reviews/MyReviews*`; the answer is public and shows below the review on the coach's page. The backend refuses it if the learner has changed the review meanwhile (`isReviewChanged`) and drops it if they change it later.
