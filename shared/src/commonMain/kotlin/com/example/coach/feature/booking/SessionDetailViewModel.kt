@@ -48,13 +48,21 @@ class SessionDetailViewModel(
             )
             SessionDetailContract.Intent.OnChangeTimeClicked ->
                 leaveFor { SessionDetailContract.Effect.NavigateToMoveSession(it.id) }
+            SessionDetailContract.Intent.OnNotesClicked ->
+                leaveFor { SessionDetailContract.Effect.NavigateToLearner(it.threadId, it.coacheeName) }
+            is SessionDetailContract.Intent.CancelIntent -> handleCancelIntent(intent)
+            SessionDetailContract.Intent.OnBackClicked -> emit(SessionDetailContract.Effect.NavigateBack)
+        }
+    }
+
+    private fun handleCancelIntent(intent: SessionDetailContract.Intent.CancelIntent) {
+        when (intent) {
             SessionDetailContract.Intent.OnCancelClicked -> _state.update { it.copy(isConfirmingCancel = true) }
             is SessionDetailContract.Intent.OnCancelReasonChanged ->
                 _state.update { it.copy(cancelReason = intent.text.take(MAX_REASON_LENGTH)) }
             SessionDetailContract.Intent.OnCancelConfirmed -> cancel()
             SessionDetailContract.Intent.OnCancelDismissed ->
                 _state.update { if (it.isCancelling) it else it.copy(isConfirmingCancel = false) }
-            SessionDetailContract.Intent.OnBackClicked -> emit(SessionDetailContract.Effect.NavigateBack)
         }
     }
 

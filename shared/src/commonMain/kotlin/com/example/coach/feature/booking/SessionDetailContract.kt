@@ -45,10 +45,14 @@ interface SessionDetailContract {
         data class OnBookAgainClicked(val startsAtEpochMs: Long? = null) : Intent
         data object OnCalendarAppMissing : Intent
         data object OnChangeTimeClicked : Intent
-        data object OnCancelClicked : Intent
-        data class OnCancelReasonChanged(val text: String) : Intent
-        data object OnCancelConfirmed : Intent
-        data object OnCancelDismissed : Intent
+        data object OnNotesClicked : Intent
+
+        sealed interface CancelIntent : Intent
+        data object OnCancelClicked : CancelIntent
+        data class OnCancelReasonChanged(val text: String) : CancelIntent
+        data object OnCancelConfirmed : CancelIntent
+        data object OnCancelDismissed : CancelIntent
+
         data object OnBackClicked : Intent
     }
 
@@ -56,6 +60,7 @@ interface SessionDetailContract {
         data object NavigateBack : Effect
         data class NavigateToChat(val threadId: String, val rate: Boolean = false) : Effect
         data class NavigateToBookSession(val coachId: String, val startsAtEpochMs: Long? = null) : Effect
+        data class NavigateToLearner(val threadId: String, val name: String) : Effect
         data class NavigateToMoveSession(val bookingId: String) : Effect
         data class ShowSnackbar(
             val message: String,

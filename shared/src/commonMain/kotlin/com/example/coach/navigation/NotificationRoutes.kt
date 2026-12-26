@@ -63,7 +63,7 @@ private fun NavViewModel.holdsEdits(): Boolean = hasUnsavedChanges || backStack.
     Routes.CoacheeProfile in backStack.dropLast(1)
 
 private fun Routes.canHoldEdits() = this is Routes.EditCoachProfile || this is Routes.SendInterest ||
-    this is Routes.BookSession || this is Routes.MoveSession || this == Routes.SessionHours
+    this is Routes.BookSession || this is Routes.MoveSession || this == Routes.SessionHours || this is Routes.Learner
 
 /**
  * The signed-in account in [role], switching to it if needed: one person can be a

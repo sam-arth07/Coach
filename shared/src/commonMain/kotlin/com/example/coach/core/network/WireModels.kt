@@ -75,4 +75,7 @@ data class CreateBookingRequestBody(
 data class MoveBookingRequestBody(val startsAtEpochMs: Long)
 
 @Serializable
+data class SaveNoteRequestBody(val text: String)
+
+@Serializable
 data class CancelBookingRequestBody(val reason: String)

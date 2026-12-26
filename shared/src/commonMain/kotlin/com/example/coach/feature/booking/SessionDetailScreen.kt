@@ -78,6 +78,14 @@ fun SessionDetailScreen(
                 variant = if (state.canBookAgain) CoachButtonVariant.Outlined else CoachButtonVariant.Filled,
                 modifier = Modifier.fillMaxWidth()
             )
+            if (state.isCoachView && !booking.accountDeleted) {
+                CoachButton(
+                    text = "Your notes on $otherFirstName",
+                    onClick = { onIntent(SessionDetailContract.Intent.OnNotesClicked) },
+                    variant = CoachButtonVariant.Outlined,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             if (state.canCancel) AddToCalendarButton(booking, state.isCoachView, onIntent)
             if (state.canMove) {
                 CoachButton(
@@ -152,7 +160,7 @@ private fun AddToCalendarButton(
         text = "Add to calendar",
         onClick = {
             val event = CalendarEvent(
-                title = "Session with ${booking.otherName(isCoachView).ifBlank { "a coachee" }}",
+                title = "Session with ${booking.otherName(isCoachView).ifBlank { if (isCoachView) "a coachee" else "your coach" }}",
                 startsAtEpochMs = booking.startsAtEpochMs,
                 endsAtEpochMs = booking.endsAtEpochMs,
                 location = booking.placeLabel(),

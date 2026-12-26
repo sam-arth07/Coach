@@ -55,9 +55,12 @@ interface QueriesContract {
         data object OnRatingSubmitted : RatingIntent
         data object OnRatingDialogDismissed : RatingIntent
 
-        data object OnFindCoachClicked : Intent
-        data object OnBookClicked : Intent
-        data object OnBackClicked : Intent
+        /** Opens another screen. */
+        sealed interface LeaveIntent : Intent
+        data object OnFindCoachClicked : LeaveIntent
+        data object OnBookClicked : LeaveIntent
+        data object OnNotesClicked : LeaveIntent
+        data object OnBackClicked : LeaveIntent
     }
 
     sealed interface Effect {
@@ -68,6 +71,7 @@ interface QueriesContract {
 
         data object NavigateToHome : Effect
         data class NavigateToBookSession(val coachId: String) : Effect
+        data class NavigateToLearner(val threadId: String, val name: String) : Effect
         data object NavigateBack : Effect
     }
 }

@@ -11,11 +11,13 @@ import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.CoacheeProfileRepository
 import com.example.coach.core.data.InterestRepository
+import com.example.coach.core.data.LearnerRepository
 import com.example.coach.core.data.MockBookingRepository
 import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockCoachRepository
 import com.example.coach.core.data.MockCoacheeProfileRepository
 import com.example.coach.core.data.MockInterestRepository
+import com.example.coach.core.data.MockLearnerRepository
 import com.example.coach.core.data.MockProfileImageRepository
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.MockReviewRepository
@@ -28,6 +30,7 @@ import com.example.coach.core.data.RemoteCoachProfileRepository
 import com.example.coach.core.data.RemoteCoachRepository
 import com.example.coach.core.data.RemoteCoacheeProfileRepository
 import com.example.coach.core.data.RemoteInterestRepository
+import com.example.coach.core.data.RemoteLearnerRepository
 import com.example.coach.core.data.RemoteProfileImageRepository
 import com.example.coach.core.data.RemoteQueriesRepository
 import com.example.coach.core.data.RemoteReviewRepository
@@ -59,6 +62,7 @@ import com.example.coach.feature.coacheehome.CoacheeProfileViewModel
 import com.example.coach.feature.coachhome.CoachHomeViewModel
 import com.example.coach.feature.coachhome.CoachProfileViewModel
 import com.example.coach.feature.coachhome.EditCoachProfileViewModel
+import com.example.coach.feature.learner.LearnerViewModel
 import com.example.coach.feature.onboarding.LandingViewModel
 import com.example.coach.feature.onboarding.MobileVerificationViewModel
 import com.example.coach.feature.onboarding.SelfieCaptureViewModel
@@ -135,6 +139,9 @@ val appModule = module {
     single<BookingRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteBookingRepository(get(), get()) else MockBookingRepository(get(), get())
     }
+    single<LearnerRepository> {
+        if (NetworkConfig.useRemoteBackend) RemoteLearnerRepository(get()) else MockLearnerRepository()
+    }
     single<ReviewRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteReviewRepository(get()) else MockReviewRepository()
     }
@@ -166,4 +173,5 @@ val appModule = module {
     viewModelOf(::DeleteAccountViewModel)
     viewModelOf(::SessionDetailViewModel)
     viewModelOf(::SessionHoursViewModel)
+    viewModelOf(::LearnerViewModel)
 }
