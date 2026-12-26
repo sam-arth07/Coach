@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import com.example.coach.CalendarEvent
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
+import com.example.coach.core.model.Learner
 import com.example.coach.core.time.rangeLabel
 import com.example.coach.core.time.startLabel
 import com.example.coach.designsystem.components.CoachBaseScreen
@@ -28,6 +29,7 @@ import com.example.coach.designsystem.components.CoachCounterTextField
 import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
+import com.example.coach.feature.learner.sessionsLabel
 import com.example.coach.rememberAddToCalendar
 import kotlinx.datetime.TimeZone
 
@@ -64,6 +66,7 @@ fun SessionDetailScreen(
                     color = CoachTheme.colors.textSecondary
                 )
             }
+            if (!booking.accountDeleted) state.learner?.let { LearnerSoFar(it) }
             if (state.canRate) {
                 CoachButton(
                     text = "Rate $otherFirstName",
@@ -80,7 +83,11 @@ fun SessionDetailScreen(
             )
             if (state.isCoachView && !booking.accountDeleted) {
                 CoachButton(
-                    text = "Your notes on $otherFirstName",
+                    text = if (state.learner?.note?.isNotBlank() == true) {
+                        "Change your notes on $otherFirstName"
+                    } else {
+                        "Your notes on $otherFirstName"
+                    },
                     onClick = { onIntent(SessionDetailContract.Intent.OnNotesClicked) },
                     variant = CoachButtonVariant.Outlined,
                     modifier = Modifier.fillMaxWidth()
@@ -124,6 +131,19 @@ fun SessionDetailScreen(
                 )
             }
         }
+    }
+}
+
+/** What helps the coach prepare. Only they see it. */
+@Composable
+private fun ColumnScope.LearnerSoFar(learner: Learner) {
+    BookingSectionTitle(learner.sessionsLabel())
+    if (learner.note.isNotBlank()) {
+        Text(
+            text = "Your notes, which only you can see:\n${learner.note}",
+            style = CoachTheme.typography.bodyMedium,
+            color = CoachTheme.colors.textSecondary
+        )
     }
 }
 

@@ -105,11 +105,7 @@ private fun SessionsSoFar(learner: Learner) {
     CoachCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(CoachTheme.spacing.medium)) {
             Text(
-                text = when (learner.sessionsDone) {
-                    0 -> "No sessions together yet"
-                    1 -> "1 session together"
-                    else -> "${learner.sessionsDone} sessions together"
-                },
+                text = learner.sessionsLabel(),
                 style = CoachTheme.typography.titleMedium,
                 color = CoachTheme.colors.textPrimary
             )
@@ -122,4 +118,10 @@ private fun SessionsSoFar(learner: Learner) {
             }
         }
     }
+}
+
+internal fun Learner.sessionsLabel(): String = when (sessionsDone) {
+    0 -> "No sessions together yet"
+    1 -> "1 session together"
+    else -> "$sessionsDone sessions together"
 }

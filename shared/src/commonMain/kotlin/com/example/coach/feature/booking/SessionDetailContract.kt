@@ -2,6 +2,7 @@ package com.example.coach.feature.booking
 
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
+import com.example.coach.core.model.Learner
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
@@ -12,6 +13,8 @@ interface SessionDetailContract {
         val isCoachView: Boolean = false,
         val booking: Booking? = null,
         val error: String? = null,
+        /** What the coach knows about the learner. Null in the learner's view, and until it has loaded. */
+        val learner: Learner? = null,
         val isConfirmingCancel: Boolean = false,
         val cancelReason: String = "",
         val isCancelling: Boolean = false

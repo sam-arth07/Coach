@@ -457,7 +457,7 @@ private fun CoachApp() {
                             val coachDetailViewModel: CoachDetailViewModel = koinViewModel()
                             val state by coachDetailViewModel.state.collectAsState()
 
-                            LaunchedEffect(key) {
+                            LaunchedEffect(key, navViewModel.refreshes) {
                                 coachDetailViewModel.handleIntent(CoachDetailContract.Intent.Load(key.coachId))
                             }
 
@@ -1017,11 +1017,16 @@ private fun CoachApp() {
                             val state by myReviewsViewModel.state.collectAsState()
 
                             val isAppVisible by visibility.isVisible.collectAsState()
-                            LaunchedEffect(myReviewsViewModel, isAppVisible) {
+                            LaunchedEffect(myReviewsViewModel, isAppVisible, navViewModel.refreshes) {
                                 while (isAppVisible) {
                                     myReviewsViewModel.handleIntent(MyReviewsContract.Intent.Load)
                                     delay(30.seconds)
                                 }
+                            }
+
+                            DisposableEffect(state.hasUnsavedReply) {
+                                navViewModel.hasUnsavedChanges = state.hasUnsavedReply
+                                onDispose { navViewModel.hasUnsavedChanges = false }
                             }
 
                             LaunchedEffect(myReviewsViewModel) {

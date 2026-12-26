@@ -66,7 +66,7 @@ class CoachDetailViewModel(
                     coachId = intent.coachId
                     load(intent.coachId)
                 } else {
-                    refreshFreeTimes(intent.coachId)
+                    refresh(intent.coachId)
                 }
             }
             is CoachDetailContract.Intent.OnBookClicked -> leaveFor("Sign in to book a session") {
@@ -150,8 +150,15 @@ class CoachDetailViewModel(
         _state.update { it.copy(threadId = threads.firstOrNull { thread -> thread.coachId == coachId }?.id) }
     }
 
-    /** For coming back to this page, where a time it showed may just have been booked. */
-    private fun refreshFreeTimes(coachId: String) {
+    /**
+     * For coming back to this page, where a time it showed may just have been booked, or a tap on
+     * a notification that the coach answered the learner's review.
+     */
+    private fun refresh(coachId: String) {
+        viewModelScope.launch {
+            runCatching { reviewRepository.getReviewsForCoach(coachId) }
+                .onSuccess { reviews -> _state.update { it.copy(reviews = reviews) } }
+        }
         viewModelScope.launch {
             runCatching { bookingRepository.getFreeTimes(coachId).startsAtEpochMs }
                 .onSuccess { times -> _state.update { it.copy(freeTimes = times.take(SHOWN_FREE_TIMES)) } }
