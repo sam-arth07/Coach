@@ -46,6 +46,7 @@ import com.composables.icons.lucide.BadgeCheck
 import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.Copy
+import com.composables.icons.lucide.Heart
 import com.composables.icons.lucide.IndianRupee
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
@@ -248,11 +249,21 @@ private fun CoachDetailContent(
                         contentDescription = "Back",
                         onClick = { onIntent(CoachDetailContract.Intent.OnBackClicked) }
                     )
-                    CircularOverlayIconButton(
-                        icon = Lucide.Share2,
-                        contentDescription = "Share",
-                        onClick = { onIntent(CoachDetailContract.Intent.OnShareClicked) }
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(sp.small)) {
+                        if (state.viewer == CoachDetailContract.Viewer.LEARNER) {
+                            CircularOverlayIconButton(
+                                icon = Lucide.Heart,
+                                contentDescription = if (state.isSaved) "Remove from saved coaches" else "Save this coach",
+                                onClick = { onIntent(CoachDetailContract.Intent.OnSaveClicked) },
+                                isOn = state.isSaved
+                            )
+                        }
+                        CircularOverlayIconButton(
+                            icon = Lucide.Share2,
+                            contentDescription = "Share",
+                            onClick = { onIntent(CoachDetailContract.Intent.OnShareClicked) }
+                        )
+                    }
                 }
 
                 // Page dots — only rendered when there are multiple pages
@@ -666,12 +677,13 @@ private fun RowScope.ContactActions(
 private fun CircularOverlayIconButton(
     icon: ImageVector,
     contentDescription: String?,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    isOn: Boolean = false
 ) {
     Surface(
         modifier = Modifier.size(40.dp),
         shape = CircleShape,
-        color = Color.Black.copy(alpha = 0.35f)
+        color = if (isOn) CoachTheme.colors.brandPrimary else Color.Black.copy(alpha = 0.35f)
     ) {
         IconButton(
             onClick = onClick,
@@ -680,7 +692,7 @@ private fun CircularOverlayIconButton(
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                tint = Color.White,
+                tint = if (isOn) CoachTheme.colors.textOnPrimary else Color.White,
                 modifier = Modifier.size(20.dp)
             )
         }

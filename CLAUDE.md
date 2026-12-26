@@ -86,6 +86,10 @@ Adding a screen requires touching four places:
 
 `feature/booking/` is the learner's and the coach's side of booking; `BookingRepository` is the only way to the data. A learner has a session as soon as they book it, the coach doesn't accept it, and either side can cancel. The coach's days come from their session hours, so nothing else edits `sessionDays`. Show times with `core/time/SessionTime.kt`. The coach's hours are kept in the zone they were saved in, everything else is shown in the phone's zone.
 
+### Saved coaches
+
+`SavedCoachRepository` holds the learner's whole list. A tap on a heart shows at once and is taken back if the request fails, so take the state of a heart from there and don't keep your own.
+
 ### Shared links
 
 Share a coach with `coachPageUrl(id)` (`core/link/AppLinks.kt`), a page on the backend that also works without the app. Its button opens `coachapp://coach/{id}`, which both platforms hand to `AppLinks.open`; `navigation/LinkRoutes.kt` then opens the coach on top of what is on screen. A coach's id is the backend's user id, from `UserRepository.getId()`; `SessionManager` only knows Clerk's.

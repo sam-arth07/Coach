@@ -4,6 +4,7 @@ import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockCoachRepository
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.MockReviewRepository
+import com.example.coach.core.data.MockSavedCoachRepository
 import com.example.coach.core.data.MockUserRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.model.Inbox
@@ -49,6 +50,7 @@ class CoachDetailViewModelTest {
             bookings,
             MockQueriesRepository(),
             MockUserRepository(),
+            MockSavedCoachRepository(),
             signedInAs(UserRole.COACHEE)
         )
         viewModel.handleIntent(CoachDetailContract.Intent.Load("1"))
@@ -79,6 +81,7 @@ class CoachDetailViewModelTest {
             FakeBookings(),
             queries,
             MockUserRepository(),
+            MockSavedCoachRepository(),
             signedInAs(UserRole.COACHEE)
         )
         val effect = async { viewModel.effect.first() }
@@ -95,6 +98,7 @@ class CoachDetailViewModelTest {
             FakeBookings(),
             MockQueriesRepository(),
             MockUserRepository(),
+            MockSavedCoachRepository(),
             signedInAs(UserRole.COACH)
         )
         viewModel.handleIntent(CoachDetailContract.Intent.Load("1"))
@@ -115,6 +119,7 @@ class CoachDetailViewModelTest {
             FakeBookings(),
             MockQueriesRepository(),
             users,
+            MockSavedCoachRepository(),
             signedInAs(UserRole.COACH)
         )
         viewModel.handleIntent(CoachDetailContract.Intent.Load("1"))

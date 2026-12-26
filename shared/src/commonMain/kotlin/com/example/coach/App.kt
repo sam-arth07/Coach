@@ -382,6 +382,9 @@ private fun CoachApp() {
                                         is CoacheeHomeContract.Effect.NavigateToSession -> {
                                             navViewModel.navigateTo(Routes.SessionDetail(effect.bookingId))
                                         }
+                                        is CoacheeHomeContract.Effect.ShowSnackbar -> {
+                                            CoachSnackbarManager.show(effect.message, effect.type)
+                                        }
                                         CoacheeHomeContract.Effect.NavigateToWelcome -> {
                                             navViewModel.navigateTo(Routes.Welcome)
                                         }

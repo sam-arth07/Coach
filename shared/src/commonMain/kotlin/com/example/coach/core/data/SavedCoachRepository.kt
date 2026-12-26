@@ -1,0 +1,89 @@
+package com.example.coach.core.data
+
+import com.example.coach.core.model.Coach
+import com.example.coach.core.network.bodyOrThrow
+import com.example.coach.core.network.throwOnError
+import com.example.coach.core.session.AccountScoped
+import com.example.coach.core.session.SessionManager
+import com.example.coach.core.session.UserRole
+import com.example.coach.core.session.userIdAs
+import io.ktor.client.HttpClient
+import io.ktor.client.request.delete
+import io.ktor.client.request.get
+import io.ktor.client.request.put
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/** The coaches a learner saved to compare or come back to. */
+interface SavedCoachRepository {
+    /** Last saved first. Empty for anyone who isn't signed in as a learner. */
+    val saved: Flow<List<Coach>>
+
+    /**
+     * Saves [coach] or takes them off the list. [saved] changes at once, and back if this throws.
+     * Leaving the screen doesn't stop it.
+     */
+    suspend fun setSaved(coach: Coach, isSaved: Boolean)
+}
+
+class MockSavedCoachRepository : SavedCoachRepository {
+    override val saved = MutableStateFlow(emptyList<Coach>())
+
+    override suspend fun setSaved(coach: Coach, isSaved: Boolean) {
+        saved.update { it.with(coach, isSaved) }
+    }
+}
+
+class RemoteSavedCoachRepository(
+    private val client: HttpClient,
+    private val session: SessionManager,
+    scope: CoroutineScope
+) : SavedCoachRepository {
+
+    private class Change(val userId: String?, val coach: Coach, val isSaved: Boolean)
+
+    private val account = AccountScoped(session, UserRole.COACHEE, emptyList<Coach>(), scope) {
+        client.get("/me/saved-coaches").bodyOrThrow<List<Coach>>()
+    }
+
+    /** Taps the backend hasn't answered yet. */
+    private val pending = MutableStateFlow(emptyList<Change>())
+
+    /** One request at a time, so that quick taps arrive in their order. */
+    private val sending = Mutex()
+
+    override val saved: Flow<List<Coach>> =
+        combine(account.value, pending, session.userIdAs(UserRole.COACHEE)) { coaches, changes, userId ->
+            changes.filter { it.userId == userId }.fold(coaches) { list, change -> list.with(change.coach, change.isSaved) }
+        }
+
+    override suspend fun setSaved(coach: Coach, isSaved: Boolean) = withContext(NonCancellable) {
+        val change = Change(session.account?.userId, coach, isSaved)
+        pending.update { it + change }
+        try {
+            sending.withLock {
+                account.awaitLoaded()
+                account.update {
+                    val path = "/me/saved-coaches/${coach.id}"
+                    (if (isSaved) client.put(path) else client.delete(path)).throwOnError()
+                    account.value.value.with(coach, isSaved)
+                }
+            }
+        } finally {
+            pending.update { it - change }
+        }
+    }
+}
+
+private fun List<Coach>.with(coach: Coach, isSaved: Boolean): List<Coach> = when {
+    !isSaved -> filterNot { it.id == coach.id }
+    any { it.id == coach.id } -> this
+    else -> listOf(coach) + this
+}

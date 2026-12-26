@@ -16,12 +16,15 @@ interface CoachDetailContract {
         /** The learner's conversation with this coach, if they have one. */
         val threadId: String? = null,
         val viewer: Viewer = Viewer.LEARNER,
+        val savedIds: Set<String> = emptySet(),
         val isLoading: Boolean = false,
         val error: String? = null,
         val reviews: List<Review> = emptyList(),
         val heroPage: Int = 0,
         val isShareSheetOpen: Boolean = false
-    )
+    ) {
+        val isSaved: Boolean get() = coach?.id in savedIds
+    }
 
     /** Only a learner or a guest can book and write. */
     enum class Viewer { LEARNER, OTHER_COACH, OWNER }
@@ -33,6 +36,7 @@ interface CoachDetailContract {
         /** @param startsAtEpochMs The free time that was tapped, if any. */
         data class OnBookClicked(val startsAtEpochMs: Long? = null) : Intent
         data object OnMessageClicked : Intent
+        data object OnSaveClicked : Intent
         data class OnHeroPageChanged(val page: Int) : Intent
         data object OnShareClicked : Intent
         data object OnShareSheetDismissed : Intent

@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.Heart
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
 import com.composables.icons.lucide.Search
@@ -290,7 +291,7 @@ private fun BrowseContent(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "All coaches",
+            text = if (state.isShowingSaved) "Saved coaches" else "All coaches",
             style = CoachTheme.typography.titleMedium,
             color = CoachTheme.colors.textPrimary,
             modifier = Modifier.weight(1f)
@@ -324,31 +325,33 @@ private fun BrowseContent(
             }
         }
     } else if (state.filteredCoaches.isEmpty()) {
-        // With no coaches at all, changing the filters can't help.
-        val noCoachesAtAll = state.allCoaches.isEmpty()
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = CoachTheme.spacing.extraLarge),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = if (noCoachesAtAll) "No coaches yet" else "No coaches match your filters",
-                style = CoachTheme.typography.titleMedium,
-                color = CoachTheme.colors.textPrimary
-            )
-            Spacer(Modifier.height(CoachTheme.spacing.small))
-            Text(
-                text = if (noCoachesAtAll) "Check back soon!" else "Try adjusting your location or filters",
-                style = CoachTheme.typography.bodyMedium,
-                color = CoachTheme.colors.textSecondary
-            )
-        }
+        NoCoaches(state)
     } else {
-        CoachDiscoveryGrid(coaches = state.filteredCoaches, onIntent = onIntent)
+        CoachDiscoveryGrid(coaches = state.filteredCoaches, savedIds = state.savedIds, onIntent = onIntent)
     }
 
     Spacer(Modifier.height(CoachTheme.spacing.large))
+}
+
+@Composable
+private fun NoCoaches(state: CoacheeHomeContract.State, modifier: Modifier = Modifier) {
+    val (title, message) = when {
+        state.isShowingSaved && state.savedCoaches.isEmpty() ->
+            "No saved coaches" to "Tap the heart on a coach to keep them here."
+        // With no coaches at all, changing the filters can't help.
+        !state.isShowingSaved && state.allCoaches.isEmpty() -> "No coaches yet" to "Check back soon!"
+        else -> "No coaches match your filters" to "Try adjusting your location or filters"
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = CoachTheme.spacing.extraLarge),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+    ) {
+        Text(text = title, style = CoachTheme.typography.titleMedium, color = CoachTheme.colors.textPrimary)
+        Text(text = message, style = CoachTheme.typography.bodyMedium, color = CoachTheme.colors.textSecondary)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -498,6 +501,16 @@ private fun FilterChipRow(
                 leadingIcon = Lucide.SlidersHorizontal
             )
         }
+        if (state.savedCoaches.isNotEmpty() || state.isShowingSaved) {
+            item {
+                CoachFilterChip(
+                    label = "Saved · ${state.savedCoaches.size}",
+                    selected = state.isShowingSaved,
+                    onClick = { onIntent(CoacheeHomeContract.Intent.OnSavedChipClicked) },
+                    leadingIcon = Lucide.Heart
+                )
+            }
+        }
         item {
             CoachFilterChip(
                 label = "Category",
@@ -536,6 +549,7 @@ private fun FilterChipRow(
 @Composable
 private fun CoachDiscoveryGrid(
     coaches: List<Coach>,
+    savedIds: Set<String>,
     onIntent: (CoacheeHomeContract.Intent) -> Unit
 ) {
     // Chunked rows (2 per row) to avoid LazyVerticalGrid nested-scroll conflict.
@@ -545,7 +559,9 @@ private fun CoachDiscoveryGrid(
                 rowCoaches.forEach { coach ->
                     DiscoveryCoachCard(
                         coach = coach,
+                        isSaved = coach.id in savedIds,
                         onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(coach.id)) },
+                        onSaveClick = { onIntent(CoacheeHomeContract.Intent.OnSaveClicked(coach)) },
                         modifier = Modifier.weight(1f)
                     )
                 }

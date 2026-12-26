@@ -6,6 +6,7 @@ import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.ReviewRepository
+import com.example.coach.core.data.SavedCoachRepository
 import com.example.coach.core.data.UserRepository
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.session.SessionManager
@@ -35,6 +36,7 @@ class CoachDetailViewModel(
     private val bookingRepository: BookingRepository,
     private val queriesRepository: QueriesRepository,
     private val userRepository: UserRepository,
+    private val savedCoachRepository: SavedCoachRepository,
     private val session: SessionManager
 ) : ViewModel() {
 
@@ -49,6 +51,11 @@ class CoachDetailViewModel(
     init {
         viewModelScope.launch {
             queriesRepository.inbox(asCoach = false).collect { showThread() }
+        }
+        viewModelScope.launch {
+            savedCoachRepository.saved.collect { saved ->
+                _state.update { it.copy(savedIds = saved.mapTo(mutableSetOf()) { coach -> coach.id }) }
+            }
         }
     }
 
@@ -69,12 +76,15 @@ class CoachDetailViewModel(
                 _state.value.threadId?.let(CoachDetailContract.Effect::NavigateToChat)
                     ?: CoachDetailContract.Effect.NavigateToSendInterest(it)
             }
+            CoachDetailContract.Intent.OnSaveClicked -> asLearner("Sign in to save coaches") { toggleSaved() }
             is CoachDetailContract.Intent.OnHeroPageChanged -> {
                 _state.update { it.copy(heroPage = intent.page) }
             }
             CoachDetailContract.Intent.OnShareClicked -> {
                 _state.update { it.copy(isShareSheetOpen = true) }
             }
+            // The Screen has shared it already.
+            CoachDetailContract.Intent.OnShareExternalClicked,
             CoachDetailContract.Intent.OnShareSheetDismissed -> {
                 _state.update { it.copy(isShareSheetOpen = false) }
             }
@@ -89,10 +99,6 @@ class CoachDetailViewModel(
                         )
                     )
                 }
-            }
-            CoachDetailContract.Intent.OnShareExternalClicked -> {
-                // Platform share already triggered by the Screen.
-                _state.update { it.copy(isShareSheetOpen = false) }
             }
             CoachDetailContract.Intent.OnBackClicked -> {
                 viewModelScope.launch {
@@ -112,9 +118,21 @@ class CoachDetailViewModel(
         else -> CoachDetailContract.Viewer.OTHER_COACH
     }
 
-    /** Opens a screen about this coach. A guest has to sign in first, because the backend refuses them there. */
+    private suspend fun toggleSaved() {
+        val s = _state.value
+        val coach = s.coach ?: return
+        savedCoachRepository.trySetSaved(coach, isSaved = !s.isSaved)
+            ?.let { _effect.emit(CoachDetailContract.Effect.ShowSnackbar(it, CoachSnackbarType.Error)) }
+    }
+
+    /** Opens a screen about this coach. */
     private fun leaveFor(guestMessage: String, screen: (String) -> CoachDetailContract.Effect) {
         val id = coachId ?: return
+        asLearner(guestMessage) { _effect.emit(screen(id)) }
+    }
+
+    /** A guest has to sign in first, because the backend refuses them. */
+    private fun asLearner(guestMessage: String, action: suspend () -> Unit) {
         viewModelScope.launch {
             if (session.account == null) {
                 _effect.emit(CoachDetailContract.Effect.ShowSnackbar(guestMessage))
@@ -122,7 +140,7 @@ class CoachDetailViewModel(
             } else if (_state.value.viewer != CoachDetailContract.Viewer.LEARNER) {
                 _effect.emit(CoachDetailContract.Effect.ShowSnackbar("Only learners can book and write"))
             } else {
-                _effect.emit(screen(id))
+                action()
             }
         }
     }
