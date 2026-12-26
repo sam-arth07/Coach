@@ -21,6 +21,10 @@ interface SessionDetailContract {
         val canRate: Boolean
             get() = !isCoachView && booking != null && !booking.accountDeleted &&
                 booking.status == BookingStatus.CONFIRMED && !booking.upcoming
+
+        /** Learners pick another time with the same coach once this one is over or cancelled. */
+        val canBookAgain: Boolean
+            get() = !isCoachView && booking != null && !booking.accountDeleted && !booking.upcoming
     }
 
     sealed interface Intent {
@@ -28,6 +32,7 @@ interface SessionDetailContract {
         data object OnRetryClicked : Intent
         data object OnMessageClicked : Intent
         data object OnRateClicked : Intent
+        data object OnBookAgainClicked : Intent
         data object OnCancelClicked : Intent
         data class OnCancelReasonChanged(val text: String) : Intent
         data object OnCancelConfirmed : Intent
@@ -38,6 +43,7 @@ interface SessionDetailContract {
     sealed interface Effect {
         data object NavigateBack : Effect
         data class NavigateToChat(val threadId: String, val rate: Boolean = false) : Effect
+        data class NavigateToBookSession(val coachId: String) : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info

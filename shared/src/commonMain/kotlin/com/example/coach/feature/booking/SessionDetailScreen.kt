@@ -68,10 +68,18 @@ fun SessionDetailScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+            if (state.canBookAgain) {
+                CoachButton(
+                    text = "Book again",
+                    onClick = { onIntent(SessionDetailContract.Intent.OnBookAgainClicked) },
+                    variant = if (state.canRate) CoachButtonVariant.Outlined else CoachButtonVariant.Filled,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             CoachButton(
                 text = if (booking.accountDeleted) "Open chat" else "Message $otherFirstName",
                 onClick = { onIntent(SessionDetailContract.Intent.OnMessageClicked) },
-                variant = if (state.canRate) CoachButtonVariant.Outlined else CoachButtonVariant.Filled,
+                variant = if (state.canBookAgain) CoachButtonVariant.Outlined else CoachButtonVariant.Filled,
                 modifier = Modifier.fillMaxWidth()
             )
             if (state.canCancel) {

@@ -43,6 +43,9 @@ class SessionDetailViewModel(
             SessionDetailContract.Intent.OnRetryClicked -> bookingId?.let(::follow)
             SessionDetailContract.Intent.OnMessageClicked -> openChat(rate = false)
             SessionDetailContract.Intent.OnRateClicked -> openChat(rate = true)
+            SessionDetailContract.Intent.OnBookAgainClicked -> _state.value.booking?.let {
+                emit(SessionDetailContract.Effect.NavigateToBookSession(it.coachId))
+            }
             SessionDetailContract.Intent.OnCancelClicked -> _state.update { it.copy(isConfirmingCancel = true) }
             is SessionDetailContract.Intent.OnCancelReasonChanged ->
                 _state.update { it.copy(cancelReason = intent.text.take(MAX_REASON_LENGTH)) }

@@ -807,6 +807,9 @@ private fun CoachApp() {
                                         is SessionDetailContract.Effect.NavigateToChat -> {
                                             navViewModel.navigateTo(Routes.Queries(effect.threadId, effect.rate))
                                         }
+                                        is SessionDetailContract.Effect.NavigateToBookSession -> {
+                                            navViewModel.navigateTo(Routes.BookSession(effect.coachId))
+                                        }
                                         SessionDetailContract.Effect.NavigateBack -> {
                                             navViewModel.pop()
                                         }
