@@ -2,7 +2,9 @@ package com.example.coach.feature.booking
 
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
+import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.Learner
+import com.example.coach.core.model.isMeetingLink
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
@@ -23,6 +25,12 @@ interface SessionDetailContract {
 
         /** Only the learner moves a session, because the coach doesn't know when they are free. */
         val canMove: Boolean get() = !isCoachView && canCancel && booking?.accountDeleted == false
+
+        /** It is online and not over, so there should be a way to join. */
+        val isOnlineAhead: Boolean
+            get() = booking != null && booking.upcoming && !booking.accountDeleted && booking.deliveryMode == DeliveryMode.REMOTE
+
+        val joinLink: String? get() = booking?.meetingLink?.takeIf { isOnlineAhead && isMeetingLink(it) }
 
         /** Learners rate a coach once a session took place. */
         val canRate: Boolean
@@ -49,6 +57,8 @@ interface SessionDetailContract {
         data object OnCalendarAppMissing : Intent
         data object OnChangeTimeClicked : Intent
         data object OnNotesClicked : Intent
+        data object OnAddLinkClicked : Intent
+        data object OnLinkNotOpened : Intent
 
         sealed interface CancelIntent : Intent
         data object OnCancelClicked : CancelIntent
@@ -64,6 +74,7 @@ interface SessionDetailContract {
         data class NavigateToChat(val threadId: String, val rate: Boolean = false) : Effect
         data class NavigateToBookSession(val coachId: String, val startsAtEpochMs: Long? = null) : Effect
         data class NavigateToLearner(val threadId: String, val name: String) : Effect
+        data object NavigateToSessionHours : Effect
         data class NavigateToMoveSession(val bookingId: String) : Effect
         data class ShowSnackbar(
             val message: String,

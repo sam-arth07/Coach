@@ -108,6 +108,20 @@ class SessionHoursViewModelTest {
     }
 
     @Test
+    fun aPastedInvitationIsSavedAsItsLink() = runTest {
+        open()
+        send(SessionHoursContract.Intent.OnMeetingLinkChanged("my room"))
+        assertEquals("The meeting link doesn't look right", state.problem)
+
+        send(
+            SessionHoursContract.Intent.OnMeetingLinkChanged("Join here: https://meet.google.com/abc-defg-hij\nSee you"),
+            SessionHoursContract.Intent.OnSaveClicked
+        )
+        assertEquals("https://meet.google.com/abc-defg-hij", bookings.hours.meetingLink)
+        assertFalse(state.hasUnsavedChanges)
+    }
+
+    @Test
     fun hoursStayInTheirZoneUntilTheCoachChangesIt() = runTest {
         bookings.hours = BookingHours("Pacific/Chatham", 60, listOf(window(DayOfWeek.MONDAY, 7, 10)))
         open()

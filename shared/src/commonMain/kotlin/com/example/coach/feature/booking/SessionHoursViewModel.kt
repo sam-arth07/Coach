@@ -7,6 +7,7 @@ import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.HoursWindow
 import com.example.coach.core.model.MINUTES_PER_DAY
+import com.example.coach.core.model.meetingLinkIn
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -74,6 +75,7 @@ class SessionHoursViewModel(
         is SessionHoursContract.Intent.OnWindowRemoved -> copy(windows = windows.filterIndexed { i, _ -> i != change.index })
         is SessionHoursContract.Intent.OnDayOffPicked -> copy(daysOff = (daysOff + change.date).distinct().sorted())
         is SessionHoursContract.Intent.OnDayOffRemoved -> copy(daysOff = daysOff - change.date)
+        is SessionHoursContract.Intent.OnMeetingLinkChanged -> copy(meetingLink = change.text)
     }
 
     private fun goBack() {
@@ -139,7 +141,7 @@ class SessionHoursViewModel(
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             try {
-                bookingRepository.saveHours(s.hours)
+                bookingRepository.saveHours(s.hours.copy(meetingLink = s.hours.meetingLink?.let(::meetingLinkIn)))
                 // The days on the profile follow from the hours. If this fails they
                 // are only out of date on this phone, until the next launch.
                 runCatching { profileRepository.reload() }
