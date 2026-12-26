@@ -17,7 +17,6 @@ import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
 import com.example.coach.core.model.OwnTime
-import com.example.coach.core.time.dayLabel
 import com.example.coach.core.time.timeLabel
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachEmptyState
@@ -47,7 +46,7 @@ fun SessionTimesScreen(
                     modifier = Modifier.fillMaxSize(),
                     icon = Lucide.CalendarClock,
                     title = "No free times",
-                    message = "Your session hours have nothing free in the next two weeks.",
+                    message = "Your session hours have nothing free in the next weeks.",
                     actionLabel = "Change session hours",
                     onAction = { onIntent(SessionTimesContract.Intent.OnHoursClicked) }
                 )
@@ -64,18 +63,9 @@ fun SessionTimesScreen(
         ) {
             SecondaryText("Something else on? Tap a time to close it, and nobody can book it. Tap again to open it.")
             BookingSectionTitle("Day")
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
-                verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
-            ) {
-                state.days.forEach { day ->
-                    CoachFilterChip(
-                        label = day.dayLabel(),
-                        selected = day == state.selectedDay,
-                        onClick = { onIntent(SessionTimesContract.Intent.OnDaySelected(day)) }
-                    )
-                }
-            }
+            DayPicker(days = state.days, selectedDay = state.selectedDay, onDayClick = {
+                onIntent(SessionTimesContract.Intent.OnDaySelected(it))
+            })
             BookingSectionTitle("Time")
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),

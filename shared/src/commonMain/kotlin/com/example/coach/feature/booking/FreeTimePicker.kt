@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.example.coach.core.time.dayLabel
 import com.example.coach.core.time.startLabel
 import com.example.coach.core.time.timeLabel
 import com.example.coach.designsystem.components.CoachCard
@@ -41,18 +40,7 @@ internal fun FreeTimePicker(
             }
         }
         BookingSectionTitle("Day")
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
-            verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
-        ) {
-            choice.days.forEach { day ->
-                CoachFilterChip(
-                    label = day.dayLabel(),
-                    selected = day == choice.selectedDay,
-                    onClick = { onDayClick(day) }
-                )
-            }
-        }
+        DayPicker(days = choice.days, selectedDay = choice.selectedDay, onDayClick = onDayClick)
         BookingSectionTitle("Time")
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),

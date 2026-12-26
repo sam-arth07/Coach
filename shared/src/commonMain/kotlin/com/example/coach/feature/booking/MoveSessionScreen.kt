@@ -57,7 +57,7 @@ fun MoveSessionScreen(
                 modifier = Modifier.fillMaxSize(),
                 icon = Lucide.CalendarClock,
                 title = "No other free times",
-                message = "$firstName has nothing else free in the next two weeks. Your session stays as it is."
+                message = "$firstName has nothing else free in the next weeks. Your session stays as it is."
             )
             return@CoachBaseScreen
         }

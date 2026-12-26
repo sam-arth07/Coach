@@ -5,7 +5,7 @@ import com.example.coach.core.time.dateIn
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
-/** The coach closes single times of the next two weeks, or opens them again. */
+/** The coach closes single times of the next weeks, or opens them again. */
 interface SessionTimesContract {
     data class State(
         val times: List<OwnTime> = emptyList(),

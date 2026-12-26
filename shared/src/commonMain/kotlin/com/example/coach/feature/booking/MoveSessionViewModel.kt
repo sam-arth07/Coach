@@ -54,7 +54,8 @@ class MoveSessionViewModel(private val bookingRepository: BookingRepository) : V
             try {
                 val booking = bookingRepository.booking(id).first().getOrThrow()
                 val free = bookingRepository.getTimesToMove(booking.id)
-                _state.update { it.copy(isLoading = false, booking = booking, times = it.times.withFreeTimes(free)) }
+                val times = _state.value.times.withFreeTimes(free).startingNear(booking.startsAtEpochMs)
+                _state.update { it.copy(isLoading = false, booking = booking, times = times) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

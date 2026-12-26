@@ -74,7 +74,7 @@ data class FreeTimes(
     val startsAtEpochMs: List<Long> = emptyList()
 )
 
-/** The signed-in coach's own times of the next two weeks, soonest first. Booked ones aren't among them. */
+/** The signed-in coach's own times of the next weeks, soonest first. Booked ones aren't among them. */
 @Serializable
 data class OwnTimes(val times: List<OwnTime> = emptyList())
 
