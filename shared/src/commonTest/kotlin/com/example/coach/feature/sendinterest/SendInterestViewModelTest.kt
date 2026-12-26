@@ -111,4 +111,17 @@ class SendInterestViewModelTest {
         assertEquals(first, retry)
         assertNotEquals(first, changed)
     }
+
+    @Test
+    fun leavingAsksFirstOnceSomethingIsWritten() = runTest {
+        viewModel.handleIntent(SendInterestContract.Intent.Load("c1"))
+        advanceTimeBy(1_000)
+        viewModel.handleIntent(SendInterestContract.Intent.OnMessageChanged("Hi"))
+        viewModel.handleIntent(SendInterestContract.Intent.OnBackClicked)
+        assertTrue(viewModel.state.value.isConfirmingDiscard)
+
+        val left = async { viewModel.effect.first() }
+        viewModel.handleIntent(SendInterestContract.Intent.OnDiscardConfirmed)
+        assertEquals(SendInterestContract.Effect.NavigateBack, left.await())
+    }
 }
