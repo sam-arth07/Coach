@@ -424,7 +424,10 @@ fun App() {
                                             navViewModel.pop()
                                         }
                                         is CoachDetailContract.Effect.NavigateToBookSession -> {
-                                            navViewModel.navigateTo(Routes.BookSession(effect.coachId))
+                                            navViewModel.navigateTo(Routes.BookSession(effect.coachId, effect.startsAtEpochMs))
+                                        }
+                                        is CoachDetailContract.Effect.NavigateToChat -> {
+                                            navViewModel.navigateTo(Routes.Queries(effect.threadId))
                                         }
                                         CoachDetailContract.Effect.NavigateToWelcome -> {
                                             navViewModel.navigateTo(Routes.Welcome)
@@ -702,7 +705,7 @@ fun App() {
                             val state by bookSessionViewModel.state.collectAsState()
 
                             LaunchedEffect(key) {
-                                bookSessionViewModel.handleIntent(BookSessionContract.Intent.Load(key.coachId))
+                                bookSessionViewModel.handleIntent(BookSessionContract.Intent.Load(key.coachId, key.startsAtEpochMs))
                             }
 
                             LaunchedEffect(bookSessionViewModel) {

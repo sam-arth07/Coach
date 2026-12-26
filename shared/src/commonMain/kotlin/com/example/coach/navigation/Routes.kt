@@ -54,7 +54,11 @@ sealed interface Routes : NavKey {
     data class Queries(val threadId: String? = null, val rate: Boolean = false) : Routes
 
     @Serializable
-    data class BookSession(val coachId: String) : Routes
+    data class BookSession(
+        val coachId: String,
+        /** The free time that was already picked on the coach's page. */
+        val startsAtEpochMs: Long? = null
+    ) : Routes
 
     @Serializable
     data object Sessions : Routes

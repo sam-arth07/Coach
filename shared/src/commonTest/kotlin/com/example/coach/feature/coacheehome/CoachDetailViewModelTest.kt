@@ -2,7 +2,11 @@ package com.example.coach.feature.coacheehome
 
 import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockCoachRepository
+import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.MockReviewRepository
+import com.example.coach.core.data.QueriesRepository
+import com.example.coach.core.model.Inbox
+import com.example.coach.core.model.QueryThread
 import com.example.coach.core.session.UserRole
 import com.example.coach.feature.booking.FUTURE_MS
 import com.example.coach.feature.booking.FakeBookings
@@ -14,7 +18,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -29,22 +37,47 @@ class CoachDetailViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun comingBackAfterBookingShowsTheNewNextFreeTime() = runTest {
+    fun comingBackAfterBookingShowsWhatIsStillFree() = runTest {
         val bookings = FakeBookings()
         val viewModel = CoachDetailViewModel(
             MockCoachRepository(MockCoachProfileRepository()),
             MockReviewRepository(),
             bookings,
+            MockQueriesRepository(),
             signedInAs(UserRole.COACHEE)
         )
         viewModel.handleIntent(CoachDetailContract.Intent.Load("1"))
         advanceUntilIdle()
-        assertEquals(FUTURE_MS, viewModel.state.value.nextFreeTime)
+        assertEquals(FUTURE_MS, viewModel.state.value.freeTimes.first())
 
         bookings.freeTimes -= FUTURE_MS
         viewModel.handleIntent(CoachDetailContract.Intent.Load("1"))
         advanceUntilIdle()
 
-        assertEquals(FUTURE_MS + HOUR_MS, viewModel.state.value.nextFreeTime)
+        assertEquals(FUTURE_MS + HOUR_MS, viewModel.state.value.freeTimes.first())
+    }
+
+    @Test
+    fun messageOpensTheChatThatExistsAndTheFormOtherwise() = runTest {
+        assertEquals(CoachDetailContract.Effect.NavigateToChat("t1"), messageFrom("c1"))
+        assertEquals(CoachDetailContract.Effect.NavigateToSendInterest("1"), messageFrom("1"))
+    }
+
+    private suspend fun TestScope.messageFrom(coachId: String): CoachDetailContract.Effect {
+        val inbox = MutableStateFlow<Inbox>(Inbox.Loaded(listOf(QueryThread("t1", "c1", "Asha", "Ravi", "", 0))))
+        val queries = object : QueriesRepository by MockQueriesRepository() {
+            override fun inbox(asCoach: Boolean) = inbox
+        }
+        val viewModel = CoachDetailViewModel(
+            MockCoachRepository(MockCoachProfileRepository()),
+            MockReviewRepository(),
+            FakeBookings(),
+            queries,
+            signedInAs(UserRole.COACHEE)
+        )
+        val effect = async { viewModel.effect.first() }
+        viewModel.handleIntent(CoachDetailContract.Intent.Load(coachId))
+        viewModel.handleIntent(CoachDetailContract.Intent.OnMessageClicked)
+        return effect.await()
     }
 }

@@ -127,6 +127,22 @@ class BookSessionViewModelTest {
     }
 
     @Test
+    fun timePickedOnTheCoachsPageLeavesOnlyTheLastStep() = runTest {
+        send(BookSessionContract.Intent.Load("c1", FUTURE_MS + HOUR_MS))
+        assertTrue(viewModel.state.value.isReviewing)
+        assertEquals(FUTURE_MS + HOUR_MS, viewModel.state.value.selectedTime)
+    }
+
+    @Test
+    fun pickedTimeThatIsGoneLeadsToTheOthers() = runTest {
+        bookings.freeTimes -= FUTURE_MS
+        send(BookSessionContract.Intent.Load("c1", FUTURE_MS))
+        assertFalse(viewModel.state.value.isReviewing)
+        assertEquals(FUTURE_MS, viewModel.state.value.takenTime)
+        assertEquals(listOf(FUTURE_MS + HOUR_MS), viewModel.state.value.timesOnSelectedDay)
+    }
+
+    @Test
     fun anotherDayForgetsTheTime() = runTest {
         openReview()
         assertEquals(2, viewModel.state.value.days.size)

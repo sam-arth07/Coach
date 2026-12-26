@@ -126,7 +126,7 @@ class SendInterestViewModel(
                 _state.update { it.copy(isSubmitting = false, message = "") }
                 _effect.send(
                     SendInterestContract.Effect.ShowSnackbar(
-                        message = "Interest sent to ${s.coachName}!",
+                        message = "Message sent to ${s.coachName}",
                         type = CoachSnackbarType.Success
                     )
                 )
@@ -138,7 +138,7 @@ class SendInterestViewModel(
                         message = if ((e as? ApiException)?.isCoachNotAccepting == true) {
                             "${s.coachName} isn't accepting new coachees right now"
                         } else {
-                            "Failed to send interest. Please try again."
+                            "Couldn't send your message. Try again."
                         },
                         type = CoachSnackbarType.Error
                     )
