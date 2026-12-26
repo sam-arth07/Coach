@@ -31,6 +31,13 @@ interface SavedCoachRepository {
      * Leaving the screen doesn't stop it.
      */
     suspend fun setSaved(coach: Coach, isSaved: Boolean)
+
+    /**
+     * Fetches [saved] again if that failed before.
+     *
+     * @throws com.example.coach.core.session.AccountDataException if it fails again.
+     */
+    suspend fun ensureLoaded()
 }
 
 class MockSavedCoachRepository : SavedCoachRepository {
@@ -39,6 +46,8 @@ class MockSavedCoachRepository : SavedCoachRepository {
     override suspend fun setSaved(coach: Coach, isSaved: Boolean) {
         saved.update { it.with(coach, isSaved) }
     }
+
+    override suspend fun ensureLoaded() = Unit
 }
 
 class RemoteSavedCoachRepository(
@@ -70,6 +79,8 @@ class RemoteSavedCoachRepository(
         try {
             sending.withLock {
                 account.awaitLoaded()
+                // It waited for its turn, and must not end up on the next person's list.
+                if (session.account?.userId != change.userId) return@withLock
                 account.update {
                     val path = "/me/saved-coaches/${coach.id}"
                     (if (isSaved) client.put(path) else client.delete(path)).throwOnError()
@@ -80,6 +91,8 @@ class RemoteSavedCoachRepository(
             pending.update { it - change }
         }
     }
+
+    override suspend fun ensureLoaded() = account.awaitLoaded()
 }
 
 private fun List<Coach>.with(coach: Coach, isSaved: Boolean): List<Coach> = when {

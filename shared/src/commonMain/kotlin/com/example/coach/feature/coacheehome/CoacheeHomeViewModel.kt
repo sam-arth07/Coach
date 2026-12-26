@@ -13,7 +13,6 @@ import com.example.coach.core.session.AccountDataException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
 import com.example.coach.core.session.userIdAs
-import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -151,6 +150,7 @@ class CoacheeHomeViewModel(
     }
 
     private fun loadHome() {
+        viewModelScope.launch { savedCoachRepository.tryLoad() }
         // Only the greeting and photo depend on it, so a failure isn't shown here.
         viewModelScope.launch {
             try {
@@ -216,7 +216,6 @@ class CoacheeHomeViewModel(
                 return@launch
             }
             savedCoachRepository.trySetSaved(coach, isSaved = coach.id !in _state.value.savedIds)
-                ?.let { _effect.emit(CoacheeHomeContract.Effect.ShowSnackbar(it, CoachSnackbarType.Error)) }
         }
     }
 

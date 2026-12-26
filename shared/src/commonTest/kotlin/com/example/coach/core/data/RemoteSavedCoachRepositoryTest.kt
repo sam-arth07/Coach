@@ -48,6 +48,7 @@ class RemoteSavedCoachRepositoryTest {
     )
 
     private val requests = mutableListOf<String>()
+    private var listStatus = HttpStatusCode.OK
     private var answer = CompletableDeferred<HttpStatusCode>()
     private val auth = FakeAuthClient(AuthState.SignedIn("user-1", null))
 
@@ -57,7 +58,7 @@ class RemoteSavedCoachRepositoryTest {
             addHandler { request ->
                 val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
                 if (request.method == HttpMethod.Get) {
-                    respond(Json.encodeToString(listOf(coach("a"))), HttpStatusCode.OK, json)
+                    respond(Json.encodeToString(listOf(coach("a"))), listStatus, json)
                 } else {
                     requests += "${request.method.value} ${request.url.encodedPath}"
                     respond("", answer.await())
@@ -114,5 +115,32 @@ class RemoteSavedCoachRepositoryTest {
         answer.complete(HttpStatusCode.NoContent)
         tap.join()
         assertEquals(emptyList(), repository.ids())
+    }
+
+    @Test
+    fun aTapThatWaitedIsNotSentForTheNextPerson() = runTest {
+        val repository = repository()
+        val first = launch { repository.setSaved(coach("b"), isSaved = true) }
+        val second = launch { repository.setSaved(coach("c"), isSaved = true) }
+        runCurrent()
+        auth.state.value = AuthState.SignedIn("user-2", null)
+        runCurrent()
+
+        answer.complete(HttpStatusCode.NoContent)
+        first.join()
+        second.join()
+        assertEquals(listOf("PUT /me/saved-coaches/b"), requests)
+        assertEquals(listOf("a"), repository.ids())
+    }
+
+    @Test
+    fun aListThatFailedToLoadCanBeLoadedAgain() = runTest {
+        listStatus = HttpStatusCode.InternalServerError
+        val repository = repository()
+        assertEquals(emptyList(), repository.ids())
+
+        listStatus = HttpStatusCode.OK
+        repository.ensureLoaded()
+        assertEquals(listOf("a"), repository.ids())
     }
 }

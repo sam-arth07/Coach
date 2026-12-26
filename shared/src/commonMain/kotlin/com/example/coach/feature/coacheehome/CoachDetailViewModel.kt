@@ -122,7 +122,6 @@ class CoachDetailViewModel(
         val s = _state.value
         val coach = s.coach ?: return
         savedCoachRepository.trySetSaved(coach, isSaved = !s.isSaved)
-            ?.let { _effect.emit(CoachDetailContract.Effect.ShowSnackbar(it, CoachSnackbarType.Error)) }
     }
 
     /** Opens a screen about this coach. */
@@ -161,6 +160,7 @@ class CoachDetailViewModel(
 
     private fun load(coachId: String) {
         showThread()
+        viewModelScope.launch { savedCoachRepository.tryLoad() }
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             try {
