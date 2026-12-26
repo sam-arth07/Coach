@@ -160,7 +160,7 @@ class CoachDetailViewModel(
 
     private fun load(coachId: String) {
         showThread()
-        viewModelScope.launch { savedCoachRepository.tryLoad() }
+        viewModelScope.launch { savedCoachRepository.tryRefresh() }
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             try {

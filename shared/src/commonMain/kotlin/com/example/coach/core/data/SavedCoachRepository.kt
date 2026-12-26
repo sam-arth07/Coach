@@ -11,6 +11,9 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.put
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -33,11 +36,10 @@ interface SavedCoachRepository {
     suspend fun setSaved(coach: Coach, isSaved: Boolean)
 
     /**
-     * Fetches [saved] again if that failed before.
-     *
-     * @throws com.example.coach.core.session.AccountDataException if it fails again.
+     * Fetches [saved] again, unless that was just done: a coach may have paused or changed
+     * their price since. If this throws, [saved] stays as it was.
      */
-    suspend fun ensureLoaded()
+    suspend fun refresh()
 }
 
 class MockSavedCoachRepository : SavedCoachRepository {
@@ -47,20 +49,24 @@ class MockSavedCoachRepository : SavedCoachRepository {
         saved.update { it.with(coach, isSaved) }
     }
 
-    override suspend fun ensureLoaded() = Unit
+    override suspend fun refresh() = Unit
 }
+
+/** Opening the app or a coach right after the list has loaded doesn't need it again. */
+private val FRESH_FOR = 30.seconds
 
 class RemoteSavedCoachRepository(
     private val client: HttpClient,
     private val session: SessionManager,
-    scope: CoroutineScope
+    scope: CoroutineScope,
+    private val timeSource: TimeSource = TimeSource.Monotonic
 ) : SavedCoachRepository {
 
     private class Change(val userId: String?, val coach: Coach, val isSaved: Boolean)
 
-    private val account = AccountScoped(session, UserRole.COACHEE, emptyList<Coach>(), scope) {
-        client.get("/me/saved-coaches").bodyOrThrow<List<Coach>>()
-    }
+    private val account = AccountScoped(session, UserRole.COACHEE, emptyList<Coach>(), scope) { fetch() }
+
+    private var fetchedAt: TimeMark? = null
 
     /** Taps the backend hasn't answered yet. */
     private val pending = MutableStateFlow(emptyList<Change>())
@@ -92,7 +98,15 @@ class RemoteSavedCoachRepository(
         }
     }
 
-    override suspend fun ensureLoaded() = account.awaitLoaded()
+    // In turn with the taps, or it could bring back what one of them just changed.
+    override suspend fun refresh() = sending.withLock {
+        account.awaitLoaded()
+        val isRecent = fetchedAt?.let { it.elapsedNow() < FRESH_FOR } == true
+        if (session.account?.role == UserRole.COACHEE && !isRecent) account.update { fetch() }
+    }
+
+    private suspend fun fetch(): List<Coach> =
+        client.get("/me/saved-coaches").bodyOrThrow<List<Coach>>().also { fetchedAt = timeSource.markNow() }
 }
 
 private fun List<Coach>.with(coach: Coach, isSaved: Boolean): List<Coach> = when {

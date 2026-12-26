@@ -22,6 +22,8 @@ import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -48,6 +50,8 @@ class RemoteSavedCoachRepositoryTest {
     )
 
     private val requests = mutableListOf<String>()
+    private val time = TestTimeSource()
+    private var list = listOf(coach("a"))
     private var listStatus = HttpStatusCode.OK
     private var answer = CompletableDeferred<HttpStatusCode>()
     private val auth = FakeAuthClient(AuthState.SignedIn("user-1", null))
@@ -58,7 +62,7 @@ class RemoteSavedCoachRepositoryTest {
             addHandler { request ->
                 val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
                 if (request.method == HttpMethod.Get) {
-                    respond(Json.encodeToString(listOf(coach("a"))), listStatus, json)
+                    respond(Json.encodeToString(list), listStatus, json)
                 } else {
                     requests += "${request.method.value} ${request.url.encodedPath}"
                     respond("", answer.await())
@@ -72,7 +76,7 @@ class RemoteSavedCoachRepositoryTest {
             backgroundScope
         )
         val client = HttpClient(MockEngine(config)) { configureCoachClient(NoOpAuthTokenProvider()) }
-        return RemoteSavedCoachRepository(client, session, backgroundScope).also { runCurrent() }
+        return RemoteSavedCoachRepository(client, session, backgroundScope, time).also { runCurrent() }
     }
 
     private suspend fun RemoteSavedCoachRepository.ids() = saved.first().map { it.id }
@@ -140,7 +144,24 @@ class RemoteSavedCoachRepositoryTest {
         assertEquals(emptyList(), repository.ids())
 
         listStatus = HttpStatusCode.OK
-        repository.ensureLoaded()
+        repository.refresh()
         assertEquals(listOf("a"), repository.ids())
+    }
+
+    @Test
+    fun anOldListIsReplacedAndKeptIfThatFails() = runTest {
+        val repository = repository()
+        list = listOf(coach("a").copy(pricePerSession = 900))
+        repository.refresh()
+        assertEquals(500, repository.saved.first().single().pricePerSession)
+
+        time += 1.minutes
+        repository.refresh()
+        assertEquals(900, repository.saved.first().single().pricePerSession)
+
+        time += 1.minutes
+        listStatus = HttpStatusCode.InternalServerError
+        assertTrue(runCatching { repository.refresh() }.isFailure)
+        assertEquals(900, repository.saved.first().single().pricePerSession)
     }
 }
