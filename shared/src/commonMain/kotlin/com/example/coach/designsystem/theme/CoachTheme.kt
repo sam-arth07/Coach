@@ -1,6 +1,7 @@
 package com.example.coach.designsystem.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,9 +31,10 @@ fun CoachTheme(
         LocalCoachShapes provides shapes
     ) {
         // Also provide MaterialTheme for standard components compatibility
-        MaterialTheme(
-            content = content
-        )
+        MaterialTheme(colorScheme = colors.toMaterial()) {
+            // Text and icons that are not in a Material container and have no color of their own.
+            CompositionLocalProvider(LocalContentColor provides colors.textPrimary, content = content)
+        }
     }
 }
 

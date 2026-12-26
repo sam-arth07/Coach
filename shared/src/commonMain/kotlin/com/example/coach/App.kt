@@ -3,6 +3,9 @@ package com.example.coach
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +30,7 @@ import com.example.coach.core.session.SessionState
 import com.example.coach.core.session.SignOutReason
 import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachSnackbarType
+import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.di.appModule
 import com.example.coach.feature.account.DeleteAccountContract
 import com.example.coach.feature.account.DeleteAccountScreen
@@ -109,6 +113,17 @@ import org.koin.dsl.koinConfiguration
 
 @Composable
 fun App() {
+    CoachTheme {
+        // Shows through while screens fade into each other. The window behind it
+        // follows the phone's setting on Android only.
+        Box(modifier = Modifier.fillMaxSize().background(CoachTheme.colors.backgroundMain)) {
+            CoachApp()
+        }
+    }
+}
+
+@Composable
+private fun CoachApp() {
     // Starts Koin once per process. When Android recreates the activity, this
     // attaches to the running instance, so singletons and kept ViewModels still match.
     KoinApplication(

@@ -631,18 +631,18 @@ private fun CircularOverlayIconButton(
     }
 }
 
-/** Success-tinted pill showing social proof ("N People Interested"). */
+/** Pill showing social proof ("N People Interested"). Solid, because it sits on the coach's photo. */
 @Composable
 private fun InterestPill(count: Int, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         shape = CoachTheme.shapes.pill,
-        color = CoachTheme.colors.feedbackSuccess.copy(alpha = 0.12f)
+        color = CoachTheme.colors.feedbackSuccess
     ) {
         Text(
             text = "$count People Interested",
             style = CoachTheme.typography.labelSmall,
-            color = CoachTheme.colors.feedbackSuccess,
+            color = CoachTheme.colors.textOnPrimary,
             modifier = Modifier.padding(
                 horizontal = CoachTheme.spacing.medium,
                 vertical = CoachTheme.spacing.extraSmall

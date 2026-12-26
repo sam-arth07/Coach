@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- backgroundMain in CoachColors.kt -->
+    <color name="window_background">#F9FAFB</color>
+</resources>

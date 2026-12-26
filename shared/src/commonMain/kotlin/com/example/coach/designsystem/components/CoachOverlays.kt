@@ -60,21 +60,16 @@ fun CoachModalBottomSheet(
     sheetState: SheetState = rememberModalBottomSheetState(),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    // Wrapped in CoachTheme so sheets opened outside a themed subtree (e.g. after
-    // CoachBaseScreen's closing brace) still resolve dark-mode tokens instead of
-    // falling back to LocalCoachColors' light default.
-    CoachTheme {
-        ModalBottomSheet(
-            onDismissRequest = onDismissRequest,
-            sheetState = sheetState,
-            containerColor = CoachTheme.colors.surfacePrimary,
-            dragHandle = {
-                BottomSheetDefaults.DragHandle(color = CoachTheme.colors.inputBorder)
-            },
-            shape = CoachTheme.shapes.large, // Top corners rounded
-            content = content
-        )
-    }
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
+        containerColor = CoachTheme.colors.surfacePrimary,
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(color = CoachTheme.colors.inputBorder)
+        },
+        shape = CoachTheme.shapes.large, // Top corners rounded
+        content = content
+    )
 }
 
 /**

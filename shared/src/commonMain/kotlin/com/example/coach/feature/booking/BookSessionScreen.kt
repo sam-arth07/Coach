@@ -100,16 +100,14 @@ fun BookSessionScreen(
     }
 
     if (state.isConfirmingDiscard) {
-        CoachTheme {
-            CoachConfirmDialog(
-                title = "Leave without booking?",
-                message = "Your note will be lost.",
-                confirmText = "Leave",
-                dismissText = "Stay",
-                onConfirm = { onIntent(BookSessionContract.Intent.OnDiscardConfirmed) },
-                onDismiss = { onIntent(BookSessionContract.Intent.OnDiscardDismissed) }
-            )
-        }
+        CoachConfirmDialog(
+            title = "Leave without booking?",
+            message = "Your note will be lost.",
+            confirmText = "Leave",
+            dismissText = "Stay",
+            onConfirm = { onIntent(BookSessionContract.Intent.OnDiscardConfirmed) },
+            onDismiss = { onIntent(BookSessionContract.Intent.OnDiscardDismissed) }
+        )
     }
 }
 

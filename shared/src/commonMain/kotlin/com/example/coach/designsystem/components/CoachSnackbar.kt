@@ -18,7 +18,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.dp
@@ -128,7 +127,7 @@ fun CoachSnackbar(
                     .widthIn(max = 480.dp),
                 shape = CoachTheme.shapes.large,
                 color = containerColor,
-                contentColor = Color.White,
+                contentColor = colors.textOnPrimary,
                 shadowElevation = 6.dp
             ) {
                 Row(
@@ -141,21 +140,21 @@ fun CoachSnackbar(
                     Icon(
                         painter = rememberVectorPainter(icon),
                         contentDescription = type.name,
-                        tint = Color.White,
+                        tint = colors.textOnPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(Modifier.width(CoachTheme.spacing.small))
                     Text(
                         text = data.visuals.message,
                         style = CoachTheme.typography.bodyMedium,
-                        color = Color.White
+                        color = colors.textOnPrimary
                     )
                     data.visuals.actionLabel?.let { label ->
                         Spacer(Modifier.width(CoachTheme.spacing.small))
                         TextButton(onClick = { data.performAction() }) {
                             Text(
                                 text = label,
-                                color = Color.White,
+                                color = colors.textOnPrimary,
                                 style = CoachTheme.typography.labelMedium
                             )
                         }
