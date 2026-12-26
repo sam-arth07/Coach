@@ -4,6 +4,7 @@ import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.Learner
+import com.example.coach.core.model.PastSummary
 import com.example.coach.core.model.isMeetingLink
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlin.time.Clock
@@ -17,6 +18,10 @@ interface SessionDetailContract {
         val error: String? = null,
         /** What the coach knows about the learner. Null in the learner's view, and until it has loaded. */
         val learner: Learner? = null,
+        /** What the coach wrote after the sessions before this one, latest first, and how many there are. */
+        val earlierSummaries: List<PastSummary> = emptyList(),
+        val earlierTotal: Int = 0,
+        val isLoadingEarlier: Boolean = false,
         val isConfirmingCancel: Boolean = false,
         val cancelReason: String = "",
         val isCancelling: Boolean = false,
@@ -64,6 +69,7 @@ interface SessionDetailContract {
         data object OnRetryClicked : Intent
         data object OnMessageClicked : Intent
         data object OnRateClicked : Intent
+        data object OnMoreEarlierClicked : Intent
 
         /** @param startsAtEpochMs The time to book, null to pick one. */
         data class OnBookAgainClicked(val startsAtEpochMs: Long? = null) : Intent

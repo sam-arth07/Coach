@@ -5,6 +5,7 @@ import com.example.coach.core.data.MockLearnerRepository
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.PastSummary
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.session.UserRole
 import kotlin.test.AfterTest
@@ -269,6 +270,34 @@ class SessionsViewModelTest {
         runCurrent()
 
         assertEquals(listOf("Backhand", "", ""), viewModel.state.value.past?.map { it.summary })
+    }
+
+    @Test
+    fun aSummaryTheCoachJustWroteReachesTheLearnersList() = runTest {
+        val bookings = FakeBookings(*past.toTypedArray())
+        val viewModel = SessionsViewModel(bookings, signedInAs(UserRole.COACHEE))
+        runCurrent()
+
+        bookings.loaded.emit(past.first().copy(summary = "Backhand"))
+        runCurrent()
+
+        assertEquals(listOf("Backhand", ""), viewModel.state.value.past?.map { it.summary })
+    }
+
+    @Test
+    fun earlierSummariesLoadInPages() = runTest {
+        val bookings = FakeBookings(booking("b1"))
+        bookings.earlierSummaries = (1..3).map { PastSummary("p$it", startsAtEpochMs = -it * HOUR_MS, "Lesson $it") }
+        val viewModel = SessionDetailViewModel(bookings, MockLearnerRepository(), signedInAs(UserRole.COACHEE))
+        viewModel.handleIntent(SessionDetailContract.Intent.Load("b1"))
+        runCurrent()
+        assertEquals(2, viewModel.state.value.earlierSummaries.size)
+        assertEquals(3, viewModel.state.value.earlierTotal)
+
+        viewModel.handleIntent(SessionDetailContract.Intent.OnMoreEarlierClicked)
+        runCurrent()
+        assertEquals(bookings.earlierSummaries, viewModel.state.value.earlierSummaries)
+        assertFalse(viewModel.state.value.isLoadingEarlier)
     }
 
     @Test

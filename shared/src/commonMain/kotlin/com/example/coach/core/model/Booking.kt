@@ -59,6 +59,10 @@ data class Booking(
     fun canCancel(nowEpochMs: Long): Boolean = status == BookingStatus.CONFIRMED && startsAtEpochMs > nowEpochMs
 }
 
+/** What the coach wrote after one of a pair's sessions. */
+@Serializable
+data class PastSummary(val bookingId: String, val startsAtEpochMs: Long, val summary: String)
+
 /** What a coach's sessions that took place come to, whoever paid already. The month is the current one. */
 @Serializable
 data class Earnings(

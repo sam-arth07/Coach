@@ -60,7 +60,7 @@ fun SessionDetailScreen(
             BookingSummary(booking, state.isCoachView, otherName)
             if (state.canSetPaid) PaidSwitch(state, onIntent)
             JoinSession(state, otherFirstName, onIntent)
-            SessionSummary(state, booking, otherFirstName, onIntent)
+            SummaryOfSession(state, booking, otherFirstName, onIntent)
             if (booking.note.isNotBlank()) {
                 BookingSectionTitle(if (state.isCoachView) "Their note" else "Your note")
                 Text(
@@ -70,6 +70,7 @@ fun SessionDetailScreen(
                 )
             }
             if (!booking.accountDeleted) state.learner?.let { LearnerSoFar(it) }
+            EarlierSummaries(state, onIntent)
             if (state.canRate) {
                 CoachButton(
                     text = "Rate $otherFirstName",
@@ -138,28 +139,6 @@ fun SessionDetailScreen(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun ColumnScope.SessionSummary(
-    state: SessionDetailContract.State,
-    booking: Booking,
-    otherFirstName: String,
-    onIntent: (SessionDetailContract.Intent) -> Unit
-) {
-    val hasSummary = booking.summary.isNotBlank()
-    if (hasSummary) {
-        BookingSectionTitle(if (state.isCoachView) "Your summary for $otherFirstName" else "$otherFirstName's summary")
-        Text(text = booking.summary, style = CoachTheme.typography.bodyLarge, color = CoachTheme.colors.textPrimary)
-    }
-    if (state.canWriteSummary) {
-        CoachButton(
-            text = if (hasSummary) "Change the summary" else "Write a summary for $otherFirstName",
-            onClick = { onIntent(SessionDetailContract.Intent.OnSummaryClicked) },
-            variant = if (hasSummary) CoachButtonVariant.Outlined else CoachButtonVariant.Filled,
-            modifier = Modifier.fillMaxWidth()
-        )
     }
 }
 

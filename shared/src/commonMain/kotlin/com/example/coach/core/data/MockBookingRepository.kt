@@ -8,6 +8,7 @@ import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.model.OwnTimes
+import com.example.coach.core.model.PastSummary
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.PagedResponse
@@ -180,6 +181,18 @@ class MockBookingRepository(
         delay(300)
         bookings.update { all -> all.map { if (it.id == id) change(it) else it } }
         return bookings.value.first { it.id == id }.also { _edits.emit(it) }
+    }
+
+    // The lists are of the same sessions, so nothing in them is older.
+    override val loaded = MutableSharedFlow<Booking>()
+
+    override suspend fun getEarlierSummaries(id: String, offset: Int): PagedResponse<PastSummary> {
+        val session = bookings.value.first { it.id == id }
+        val earlier = bookings.value
+            .filter { it.threadId == session.threadId && it.startsAtEpochMs < session.startsAtEpochMs && it.summary.isNotEmpty() }
+            .sortedByDescending { it.startsAtEpochMs }
+            .map { PastSummary(it.id, it.startsAtEpochMs, it.summary) }
+        return PagedResponse(earlier.drop(offset), earlier.size)
     }
 
     private fun unpaid() = bookings.value.filter { it.isOf(asCoach = true) && it.isUnpaid }
