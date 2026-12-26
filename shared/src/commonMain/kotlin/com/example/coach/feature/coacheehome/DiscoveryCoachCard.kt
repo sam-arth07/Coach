@@ -47,6 +47,7 @@ import com.example.coach.feature.booking.placeLabel
  *   │ Name    [✓][NEW]    │  ← verified check icon, then NEW badge
  *   │ Subject             │  ← or the location, until there is one
  *   │ Online              │  ← where the sessions are
+ *   │ Free tomorrow, 5 PM │  ← empty without a free time
  *   │ ★ ★ ★ ★ ☆  (N)     │
  *   │ [RESPONSIVE]        │  ← only if responsiveTier == RESPONSIVE
  *   └─────────────────────┘
@@ -58,6 +59,7 @@ import com.example.coach.feature.booking.placeLabel
 fun DiscoveryCoachCard(
     coach: Coach,
     isSaved: Boolean,
+    nextFreeEpochMs: Long?,
     onClick: () -> Unit,
     onSaveClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -195,6 +197,8 @@ fun DiscoveryCoachCard(
                     )
                     Spacer(Modifier.height(2.dp))
                 }
+
+                NextFreeText(nextFreeEpochMs, isLineKept = true)
 
                 Spacer(Modifier.height(CoachTheme.spacing.small))
 

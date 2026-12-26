@@ -7,6 +7,7 @@ import com.example.coach.core.model.DeliveryMode
 
 enum class SortOption {
     RECOMMENDED,
+    SOONEST_FREE,
     PRICE_LOW_TO_HIGH,
     EXPERIENCE,
     RATING
@@ -33,6 +34,10 @@ data class CoachFilters(
             batchTypes.isNotEmpty(),
             sort != SortOption.RECOMMENDED
         ).count { it }
+
+    /** Sorted by who is free first, or as recommended again if it already was. */
+    fun toggleSoonestFree(): CoachFilters =
+        copy(sort = if (sort == SortOption.SOONEST_FREE) SortOption.RECOMMENDED else SortOption.SOONEST_FREE)
 }
 
 /**
@@ -41,8 +46,10 @@ data class CoachFilters(
  *
  * Delivery semantics: a coach whose [Coach.deliveryMode] is [DeliveryMode.BOTH]
  * satisfies both the REMOTE and IN_PERSON filter options.
+ *
+ * [nextFree] is when each coach can be booked next, by their id. Coaches who aren't in it come last when sorting by it.
  */
-fun List<Coach>.applyFilters(filters: CoachFilters): List<Coach> {
+fun List<Coach>.applyFilters(filters: CoachFilters, nextFree: Map<String, Long> = emptyMap()): List<Coach> {
     var result = this
 
     if (filters.categoryIds.isNotEmpty()) {
@@ -85,6 +92,7 @@ fun List<Coach>.applyFilters(filters: CoachFilters): List<Coach> {
         // getRankedCoaches). Re-sorting by rating/experience here would silently
         // discard that ranking, so RECOMMENDED is a no-op sort.
         SortOption.RECOMMENDED -> result
+        SortOption.SOONEST_FREE -> result.sortedBy { nextFree[it.id] ?: Long.MAX_VALUE }
         SortOption.RATING -> result.sortedWith(
             compareByDescending { it.rating ?: Double.NEGATIVE_INFINITY }
         )

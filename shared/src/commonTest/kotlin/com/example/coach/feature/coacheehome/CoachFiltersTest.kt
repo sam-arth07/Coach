@@ -64,6 +64,15 @@ class CoachFiltersTest {
     }
 
     @Test
+    fun sortBySoonestFreePutsCoachesWithoutAFreeTimeLast() {
+        val soonest = CoachFilters().toggleSoonestFree()
+
+        assertEquals(listOf("c", "b", "a"), coaches.applyFilters(soonest, mapOf("b" to 2L, "c" to 1L)).map { it.id })
+        assertEquals(coaches, coaches.applyFilters(soonest))
+        assertEquals(CoachFilters(), soonest.toggleSoonestFree())
+    }
+
+    @Test
     fun sortByRatingDescNullsLast() {
         val result = coaches.applyFilters(CoachFilters(sort = SortOption.RATING))
         assertEquals("c", result.first().id)

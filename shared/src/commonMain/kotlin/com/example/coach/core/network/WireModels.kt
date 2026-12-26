@@ -76,6 +76,9 @@ data class PresignRequestBody(val contentType: String)
 data class PresignResponse(val uploadUrl: String, val ref: String)
 
 @Serializable
+data class NextFreeResponse(val coachId: String, val startsAtEpochMs: Long)
+
+@Serializable
 data class CreateBookingRequestBody(
     val coachId: String,
     val startsAtEpochMs: Long,

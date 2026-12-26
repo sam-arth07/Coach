@@ -31,6 +31,9 @@ interface BookingRepository {
     /** The times in the next two weeks at which [coachId] can be booked. */
     suspend fun getFreeTimes(coachId: String): FreeTimes
 
+    /** When each coach can be booked next, by their id. Coaches without a free time are left out. */
+    fun nextFreeTimes(): Flow<Result<Map<String, Long>>>
+
     /** Repeating a [requestId] does not book again; see [RequestIds]. */
     suspend fun book(
         coachId: String,

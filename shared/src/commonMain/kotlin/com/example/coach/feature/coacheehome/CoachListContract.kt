@@ -16,6 +16,8 @@ interface CoachListContract {
         val coaches: List<Coach> = emptyList(),
         val filteredCoaches: List<Coach> = emptyList(),
         val savedIds: Set<String> = emptySet(),
+        /** When each coach can be booked next, by their id. Empty until it has loaded. */
+        val nextFree: Map<String, Long> = emptyMap(),
         val filters: CoachFilters = CoachFilters(),
         val isFilterSheetOpen: Boolean = false,
         val isLoading: Boolean = false,

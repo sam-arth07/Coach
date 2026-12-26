@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Heart
 import com.composables.icons.lucide.Lucide
@@ -223,6 +224,7 @@ private fun LazyListScope.searchResults(
         CoachListItem(
             coach = coach,
             isSaved = coach.id in savedIds,
+            nextFreeEpochMs = state.nextFree[coach.id],
             onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(coach.id)) },
             onSaveClick = { onIntent(CoacheeHomeContract.Intent.OnSaveClicked(coach)) },
             modifier = Modifier.padding(bottom = CoachTheme.spacing.small)
@@ -509,6 +511,16 @@ private fun FilterChipRow(
                 leadingIcon = Lucide.SlidersHorizontal
             )
         }
+        if (state.nextFree.isNotEmpty()) {
+            item {
+                CoachFilterChip(
+                    label = "Free soonest",
+                    selected = state.filters.sort == SortOption.SOONEST_FREE,
+                    onClick = { onIntent(CoacheeHomeContract.Intent.OnFiltersApplied(state.filters.toggleSoonestFree())) },
+                    leadingIcon = Lucide.CalendarClock
+                )
+            }
+        }
         if (state.savedCoaches.isNotEmpty() || state.isShowingSaved) {
             item {
                 CoachFilterChip(
@@ -569,6 +581,7 @@ private fun LazyListScope.discoveryGrid(
                 CoachRow(
                     coaches = coaches,
                     savedIds = savedIds,
+                    nextFree = state.nextFree,
                     onIntent = onIntent,
                     modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
                 )
@@ -593,6 +606,7 @@ private fun LoadingRow(modifier: Modifier = Modifier) {
 private fun CoachRow(
     coaches: List<Coach>,
     savedIds: Set<String>,
+    nextFree: Map<String, Long>,
     onIntent: (CoacheeHomeContract.Intent) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -601,6 +615,7 @@ private fun CoachRow(
             DiscoveryCoachCard(
                 coach = coach,
                 isSaved = coach.id in savedIds,
+                nextFreeEpochMs = nextFree[coach.id],
                 onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(coach.id)) },
                 onSaveClick = { onIntent(CoacheeHomeContract.Intent.OnSaveClicked(coach)) },
                 modifier = Modifier.weight(1f)

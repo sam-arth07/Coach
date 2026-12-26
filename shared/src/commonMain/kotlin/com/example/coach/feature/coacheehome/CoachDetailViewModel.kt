@@ -155,6 +155,11 @@ class CoachDetailViewModel(
      * a notification that the coach answered the learner's review.
      */
     private fun refresh(coachId: String) {
+        // The rating and its count change with the reviews.
+        viewModelScope.launch {
+            runCatching { coachRepository.getCoachById(coachId) }
+                .onSuccess { coach -> if (coach != null) _state.update { it.copy(coach = coach) } }
+        }
         viewModelScope.launch {
             runCatching { reviewRepository.getReviewsForCoach(coachId) }
                 .onSuccess { reviews -> _state.update { it.copy(reviews = reviews) } }

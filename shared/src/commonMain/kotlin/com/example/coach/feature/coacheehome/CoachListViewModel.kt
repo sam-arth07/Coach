@@ -2,6 +2,7 @@ package com.example.coach.feature.coacheehome
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.SavedCoachRepository
 import com.example.coach.core.model.Coach
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
  */
 class CoachListViewModel(
     private val coachRepository: CoachRepository,
+    private val bookingRepository: BookingRepository,
     private val savedCoachRepository: SavedCoachRepository,
     private val session: SessionManager
 ) : ViewModel() {
@@ -39,6 +41,14 @@ class CoachListViewModel(
         viewModelScope.launch {
             savedCoachRepository.saved.collect { saved ->
                 _state.update { it.copy(savedIds = saved.mapTo(mutableSetOf()) { coach -> coach.id }) }
+            }
+        }
+        // The list works without them, so a failure isn't shown.
+        viewModelScope.launch {
+            bookingRepository.nextFreeTimes().collect { result ->
+                result.onSuccess { times ->
+                    _state.update { it.copy(nextFree = times, filteredCoaches = it.coaches.applyFilters(it.filters, times)) }
+                }
             }
         }
     }
@@ -78,7 +88,7 @@ class CoachListViewModel(
                 s.copy(
                     filters = intent.filters,
                     isFilterSheetOpen = false,
-                    filteredCoaches = s.coaches.applyFilters(intent.filters)
+                    filteredCoaches = s.coaches.applyFilters(intent.filters, s.nextFree)
                 )
             }
         }
@@ -113,7 +123,7 @@ class CoachListViewModel(
                         isLoading = false,
                         categoryName = categoryName,
                         coaches = coaches,
-                        filteredCoaches = coaches.applyFilters(s.filters)
+                        filteredCoaches = coaches.applyFilters(s.filters, s.nextFree)
                     )
                 }
             } catch (e: Exception) {

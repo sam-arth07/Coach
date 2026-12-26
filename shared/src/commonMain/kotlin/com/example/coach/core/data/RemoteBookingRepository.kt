@@ -8,6 +8,7 @@ import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.network.CancelBookingRequestBody
 import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.MoveBookingRequestBody
+import com.example.coach.core.network.NextFreeResponse
 import com.example.coach.core.network.PagedResponse
 import com.example.coach.core.network.TimeClosedRequestBody
 import com.example.coach.core.network.bodyOrThrow
@@ -28,6 +29,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 
 private const val BOOKINGS_POLL_MS = 30_000L
+
+/** These are only a hint in the lists, and a coach's page and the booking form ask again. */
+private const val NEXT_FREE_POLL_MS = 5 * 60_000L
 
 /**
  * 🔒 everything but the free times. Nothing is kept here between collectors, so
@@ -55,6 +59,10 @@ class RemoteBookingRepository(
         client.put("/me/session-times/$startsAtEpochMs") { setBody(TimeClosedRequestBody(closed)) }.bodyOrThrow()
 
     override suspend fun getFreeTimes(coachId: String): FreeTimes = client.get("/coaches/$coachId/slots").bodyOrThrow()
+
+    override fun nextFreeTimes(): Flow<Result<Map<String, Long>>> = polled(NEXT_FREE_POLL_MS) {
+        client.get("/coaches/next-free").bodyOrThrow<List<NextFreeResponse>>().associate { it.coachId to it.startsAtEpochMs }
+    }
 
     override suspend fun book(
         coachId: String,
@@ -92,7 +100,7 @@ class RemoteBookingRepository(
         client.post("/bookings/$id/cancel") { setBody(CancelBookingRequestBody(reason)) }
             .bodyOrThrow<Booking>().also { refresh() }
 
-    private fun <T> polled(fetch: suspend () -> T): Flow<Result<T>> = channelFlow {
+    private fun <T> polled(everyMs: Long = BOOKINGS_POLL_MS, fetch: suspend () -> T): Flow<Result<T>> = channelFlow {
         var hasLoaded = false
         combine(visibility.isVisible, changes) { isVisible, _ -> isVisible }.collectLatest { isVisible ->
             while (isVisible) {
@@ -104,7 +112,7 @@ class RemoteBookingRepository(
                 } catch (e: Exception) {
                     if (!hasLoaded) send(Result.failure(e))
                 }
-                delay(BOOKINGS_POLL_MS)
+                delay(everyMs)
             }
         }
     }

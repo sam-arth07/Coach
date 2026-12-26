@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.SearchX
 import com.composables.icons.lucide.SlidersHorizontal
@@ -132,6 +133,7 @@ fun CoachListScreen(
                             CoachListItem(
                                 coach = coach,
                                 isSaved = coach.id in state.savedIds,
+                                nextFreeEpochMs = state.nextFree[coach.id],
                                 onClick = {
                                     onIntent(CoachListContract.Intent.OnCoachClicked(coach.id))
                                 },
@@ -175,6 +177,16 @@ private fun ListFilterChipRow(
                 onClick = openSheet,
                 leadingIcon = Lucide.SlidersHorizontal
             )
+        }
+        if (state.nextFree.isNotEmpty()) {
+            item {
+                CoachFilterChip(
+                    label = "Free soonest",
+                    selected = state.filters.sort == SortOption.SOONEST_FREE,
+                    onClick = { onIntent(CoachListContract.Intent.OnFiltersApplied(state.filters.toggleSoonestFree())) },
+                    leadingIcon = Lucide.CalendarClock
+                )
+            }
         }
         item {
             CoachFilterChip(
