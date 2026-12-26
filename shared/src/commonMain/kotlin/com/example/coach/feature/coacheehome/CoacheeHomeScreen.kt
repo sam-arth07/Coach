@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +48,10 @@ import com.example.coach.designsystem.components.CoachShimmerBox
 import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.feature.booking.NextSessionCard
+import com.example.coach.feature.booking.currentMinute
+import com.example.coach.feature.home.ProgressCard
+import com.example.coach.feature.home.nudge
+import kotlinx.datetime.TimeZone
 
 @Composable
 fun CoacheeHomeScreen(
@@ -283,6 +288,16 @@ private fun BrowseTop(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
+        state.progress?.let { progress ->
+            val now by currentMinute()
+            ProgressCard(
+                progress = progress,
+                isCoachView = false,
+                nudge = progress.nudge(state.nextSession?.startsAtEpochMs, now, TimeZone.currentSystemDefault())
+            )
+            Spacer(Modifier.height(CoachTheme.spacing.large))
+        }
+
         if (state.myCoaches.isNotEmpty()) {
             MyCoaches(
                 coaches = state.myCoaches,

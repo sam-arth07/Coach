@@ -98,6 +98,10 @@ A learner can ask on a coach's page for a notification once the coach can be boo
 
 `feature/learner/` is for coaches: the sessions with one learner so far and the coach's private note, both found by the conversation's id. `Learners*` lists everyone they teach, loaded again whenever it is shown. Never show the note in the learner's view.
 
+### Progress
+
+`ProgressCard` on both home screens adds up someone's sessions that took place, from their first one on. The milestones and texts are in `ProgressLabels.kt`; the backend counts the weeks in a row, in the phone's zone.
+
 ### Chats
 
 The inbox holds the newest 100 conversations (`INBOX_SIZE`). Get another one with `QueriesRepository.thread(id)` or `search()`, so don't assume that a chat is in the inbox.

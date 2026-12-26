@@ -58,6 +58,7 @@ import com.example.coach.designsystem.components.CoachSwitch
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.feature.booking.NextSessionCard
 import com.example.coach.feature.booking.currentMinute
+import com.example.coach.feature.home.ProgressCard
 import com.example.coach.feature.queries.ThreadCard
 import kotlinx.datetime.TimeZone
 
@@ -114,6 +115,8 @@ fun CoachHomeScreen(
                 onSectionClick = { onIntent(CoachHomeContract.Intent.OnChecklistItemClicked(it)) },
                 onToggle = { onIntent(CoachHomeContract.Intent.OnAvailabilityToggled) }
             )
+
+            state.progress?.let { ProgressCard(progress = it, isCoachView = true) }
 
             StatsRow(
                 stats = state.stats,

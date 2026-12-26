@@ -6,6 +6,7 @@ import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.model.PastSummary
+import com.example.coach.core.model.Progress
 import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.PagedResponse
 import kotlinx.coroutines.flow.Flow
@@ -84,6 +85,9 @@ interface BookingRepository {
     suspend fun getUnpaid(offset: Int): PagedResponse<Booking>
 
     suspend fun getEarnings(): Earnings
+
+    /** What the signed-in person achieved so far on one side of their sessions. */
+    fun progress(asCoach: Boolean): Flow<Result<Progress>>
 
     /** Makes the flows fetch now instead of at their next turn. */
     fun refresh()

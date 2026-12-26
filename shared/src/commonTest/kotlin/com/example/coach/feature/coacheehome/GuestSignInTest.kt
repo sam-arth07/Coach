@@ -5,6 +5,7 @@ import com.example.coach.core.data.MockCoachRepository
 import com.example.coach.core.data.MockCoacheeProfileRepository
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.MockSavedCoachRepository
+import com.example.coach.core.model.Progress
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.InMemorySessionStore
@@ -46,12 +47,13 @@ class GuestSignInTest {
             session,
             MockCoacheeProfileRepository(),
             MockQueriesRepository(),
-            FakeBookings(booking("b1")),
+            FakeBookings(booking("b1")).apply { progress.value = Progress(sessions = 2) },
             MockSavedCoachRepository()
         )
         runCurrent()
         assertTrue(home.state.value.isGuest)
         assertNull(home.state.value.nextSession)
+        assertNull(home.state.value.progress)
 
         session.selectRole(UserRole.COACHEE)
         auth.verifyOtp("123456")
@@ -59,5 +61,6 @@ class GuestSignInTest {
 
         assertFalse(home.state.value.isGuest)
         assertEquals("b1", home.state.value.nextSession?.id)
+        assertEquals(2, home.state.value.progress?.sessions)
     }
 }

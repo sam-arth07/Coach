@@ -58,7 +58,8 @@ interface QueriesContract {
             }
         }
 
-        val canSend: Boolean get() = !isSending && (photoDraft != null || draftMessage.isNotBlank())
+        val hasDraft: Boolean get() = photoDraft != null || draftMessage.isNotBlank()
+        val canSend: Boolean get() = !isSending && hasDraft
     }
 
     sealed interface Intent {
