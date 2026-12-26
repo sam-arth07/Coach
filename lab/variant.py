@@ -4,12 +4,13 @@ show=lambda f:subprocess.run(['git','show','f1708bd:'+f],capture_output=True,tex
 f='androidApp/build.gradle.kts'; s=show(f)
 ign='optimization.keepRules { ignoreFrom("com.clerk:clerk-android-api") }' if o.get('clerk') else ''
 rules=', "proguard-rules.pro"' if o.get('clerk')=='1' else ', "../lab/wide.pro"' if o.get('clerk')=='wide' else ''
-s=s.replace('isMinifyEnabled = false','''isMinifyEnabled = true
+if o.get('off'): s=s.replace('isMinifyEnabled = false','isMinifyEnabled = false\n            signingConfig = signingConfigs.getByName("debug")')
+else: s=s.replace('isMinifyEnabled = false','''isMinifyEnabled = true
             isShrinkResources = %s
             %s
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt")%s)
             signingConfig = signingConfigs.getByName("debug")'''%('false' if o.get('nores') else 'true',ign,rules))
-if not o.get('noloc'): s=s.replace('    buildTypes {','    androidResources { localeFilters += "en" }\n    buildTypes {',1)
+if not o.get('noloc') and not o.get('off'): s=s.replace('    buildTypes {','    androidResources { localeFilters += "en" }\n    buildTypes {',1)
 open(f,'w').write(s)
 st=show('settings.gradle.kts')
 if o.get('r8'):

@@ -34,6 +34,8 @@ def see(*want,wait=60):
         time.sleep(1.5)
     print('NEVER SAW',want); show('instead'); return False
 def crashes():
+    pid=sh('pidof',PKG).strip()
+    print('== APP LOG',pid); print('\n'.join(subprocess.run(['adb','logcat','-d','-v','brief','--pid='+(pid or '1')],capture_output=True,text=True).stdout.splitlines()[-120:]))
     l=subprocess.run(['adb','logcat','-d','-v','brief','*:W'],capture_output=True,text=True).stdout
     k=[x for x in l.splitlines() if re.search(r'AndroidRuntime|Clerk|clerk|ProGuard|ClassNotFound|NoSuchMethod|TypeToken|Serializ|Firebase|FATAL',x)]
     print('== LOG'); print('\n'.join(k[-60:]))
@@ -57,7 +59,8 @@ sh('input','keyevent','111'); time.sleep(1)
 tap(cls='CheckBox',wait=5,optional=True); show('ready'); tap('Text me the code')
 if not see('Enter your code',wait=40): finish(1)
 if not full: finish(0)
-sh('input','text','424242'); time.sleep(1); tap('Verify',wait=4,optional=True)
+sh('input','text','424242')
+for i in range(12): show('t%d'%i); time.sleep(.5)
 if not see('Smile, last step',wait=120): finish(1)
 time.sleep(6); show('camera'); tap('Take photo'); 
 if not see('Looking good',wait=30): finish(1)

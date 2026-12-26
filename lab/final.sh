@@ -7,3 +7,4 @@ v() { name=$1; shift; flags=$1; shift
   python3 lab/apk.py $apk; cp $apk /tmp/apks/$name.apk
 }
 v final "" clerk=1
+v off "" off=1
