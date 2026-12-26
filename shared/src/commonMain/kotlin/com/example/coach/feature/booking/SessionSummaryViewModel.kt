@@ -39,7 +39,9 @@ class SessionSummaryViewModel(private val bookingRepository: BookingRepository) 
             // A change made during a save would be lost when the screen closes after it.
             is SessionSummaryContract.Intent.OnSummaryChanged ->
                 _state.update { if (it.isSaving) it else it.copy(summary = intent.text.take(MAX_SUMMARY_LENGTH)) }
-            SessionSummaryContract.Intent.OnSaveClicked -> save()
+            SessionSummaryContract.Intent.OnSaveClicked -> save { SessionSummaryContract.Effect.NavigateBack }
+            SessionSummaryContract.Intent.OnSaveAndPractiseClicked ->
+                save { SessionSummaryContract.Effect.NavigateToPractice(it.threadId) }
             SessionSummaryContract.Intent.OnBackClicked -> goBack()
             SessionSummaryContract.Intent.OnDiscardConfirmed -> {
                 _state.update { it.copy(isConfirmingDiscard = false) }
@@ -77,7 +79,7 @@ class SessionSummaryViewModel(private val bookingRepository: BookingRepository) 
         }
     }
 
-    private fun save() {
+    private fun save(next: (Booking) -> SessionSummaryContract.Effect) {
         val s = _state.value
         val id = bookingId
         if (id == null || !s.canSave) return
@@ -87,7 +89,7 @@ class SessionSummaryViewModel(private val bookingRepository: BookingRepository) 
                 val booking = bookingRepository.setSummary(id, s.summary.trim())
                 _state.update { it.copy(booking = booking, summary = booking.summary) }
                 _effect.send(SessionSummaryContract.Effect.ShowSnackbar(savedMessage(booking), CoachSnackbarType.Success))
-                _effect.send(SessionSummaryContract.Effect.NavigateBack)
+                _effect.send(next(booking))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

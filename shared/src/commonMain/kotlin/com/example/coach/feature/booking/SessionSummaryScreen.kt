@@ -15,6 +15,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.example.coach.core.time.startLabel
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
+import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachConfirmDialog
 import com.example.coach.designsystem.components.CoachCounterTextField
 import com.example.coach.designsystem.components.CoachStickyBottomBar
@@ -72,6 +73,15 @@ fun SessionSummaryScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
                 SecondaryText("$firstName can read this on the session, and gets a notification the first time.")
+                if (state.canPractise) {
+                    CoachButton(
+                        text = "Save and add practice tasks",
+                        onClick = { onIntent(SessionSummaryContract.Intent.OnSaveAndPractiseClicked) },
+                        enabled = state.canSave,
+                        variant = CoachButtonVariant.Outlined,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
             CoachStickyBottomBar {
                 CoachButton(

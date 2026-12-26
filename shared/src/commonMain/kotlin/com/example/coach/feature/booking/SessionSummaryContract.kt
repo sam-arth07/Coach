@@ -16,6 +16,9 @@ interface SessionSummaryContract {
         val hasUnsavedChanges: Boolean get() = booking != null && summary.trim() != booking.summary
 
         val canSave: Boolean get() = hasUnsavedChanges && !isSaving
+
+        /** Offered along with a summary, because what to practise often comes up while writing it. */
+        val canPractise: Boolean get() = booking?.accountDeleted == false && summary.isNotBlank()
     }
 
     sealed interface Intent {
@@ -23,6 +26,7 @@ interface SessionSummaryContract {
         data object OnRetryClicked : Intent
         data class OnSummaryChanged(val text: String) : Intent
         data object OnSaveClicked : Intent
+        data object OnSaveAndPractiseClicked : Intent
         data object OnBackClicked : Intent
         data object OnDiscardConfirmed : Intent
         data object OnDiscardDismissed : Intent
@@ -30,6 +34,7 @@ interface SessionSummaryContract {
 
     sealed interface Effect {
         data object NavigateBack : Effect
+        data class NavigateToPractice(val threadId: String) : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info

@@ -873,6 +873,11 @@ private fun CoachApp() {
                                         SessionSummaryContract.Effect.NavigateBack -> {
                                             navViewModel.pop()
                                         }
+                                        is SessionSummaryContract.Effect.NavigateToPractice -> {
+                                            // The summary is saved, so back leads past it.
+                                            navViewModel.pop()
+                                            navViewModel.navigateTo(Routes.Practice(effect.threadId))
+                                        }
                                         is SessionSummaryContract.Effect.ShowSnackbar -> {
                                             CoachSnackbarManager.show(effect.message, effect.type)
                                         }
