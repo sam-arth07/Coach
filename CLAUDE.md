@@ -100,7 +100,7 @@ A learner can ask on a coach's page for a notification once the coach can be boo
 
 ### Practice
 
-`feature/practice/`: what a coach gives a learner to do between sessions, by the conversation's id. `Practice*` is one screen for both sides: the coach adds and removes, the learner ticks off. `PracticeCard*` shows a learner what is left with all their coaches, on the home screen, with a ViewModel of its own. A tick shows at once and is taken back if the request fails.
+`feature/practice/`: what a coach gives a learner to do between sessions, by the conversation's id. `Practice*` is one screen for both sides: the coach adds and removes, the learner ticks off. `PracticeCard*` shows a learner what is left with all their coaches, on the home screen, with a ViewModel of its own. A tick shows at once and is taken back if the request fails. `practiceLabel()` sums it up for the coach, wherever they prepare.
 
 ### Progress
 

@@ -52,7 +52,7 @@ class LearnersViewModel(private val learnerRepository: LearnerRepository) : View
             }
             LearnersContract.Intent.OnShowMoreClicked -> if (loadJob?.isActive != true) loadMore()
             is LearnersContract.Intent.OnLearnerClicked ->
-                emit(LearnersContract.Effect.NavigateToLearner(intent.learner.threadId, intent.learner.name))
+                with(intent.learner) { emit(LearnersContract.Effect.NavigateToLearner(threadId, name, accountDeleted)) }
             is LearnersContract.Intent.OnChatClicked ->
                 emit(LearnersContract.Effect.NavigateToChat(intent.learner.threadId))
             LearnersContract.Intent.OnBackClicked -> emit(LearnersContract.Effect.NavigateBack)

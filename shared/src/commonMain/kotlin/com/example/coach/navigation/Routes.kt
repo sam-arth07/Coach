@@ -84,7 +84,7 @@ sealed interface Routes : NavKey {
 
     /** The signed-in coach's notes about the learner of a conversation. */
     @Serializable
-    data class Learner(val threadId: String, val name: String) : Routes
+    data class Learner(val threadId: String, val name: String, val accountDeleted: Boolean = false) : Routes
 
     /** What the learner of a conversation has to do between sessions. For both sides. */
     @Serializable

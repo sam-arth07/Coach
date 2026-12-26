@@ -71,12 +71,12 @@ fun PracticeScreen(
             } else {
                 Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
                     if (state.isCoachView) NewTask(state, onIntent)
-                    if (state.hasJustFinished) AllDone()
+                    if (state.isCelebrating) AllDone()
                     Tasks("To do", state.toDo, state.isCoachView, onIntent)
                     Tasks("Done", state.done, state.isCoachView, onIntent)
                 }
             }
-            if (state.hasJustFinished) CoachConfetti(Modifier.matchParentSize())
+            if (state.isCelebrating) CoachConfetti(Modifier.matchParentSize())
         }
     }
 

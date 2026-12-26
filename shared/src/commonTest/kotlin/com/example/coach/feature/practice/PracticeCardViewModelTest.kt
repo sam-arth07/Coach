@@ -11,7 +11,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -53,6 +52,7 @@ class PracticeCardViewModelTest {
         assertEquals(listOf("✓ Scales", "Serve", "Rhythm"), shown())
         send(PracticeCardContract.Intent.OnShown)
         assertEquals(listOf("Serve", "Rhythm"), shown())
+        assertEquals(1, practice.refreshes)
     }
 
     @Test
@@ -66,8 +66,6 @@ class PracticeCardViewModelTest {
     @Test
     fun aFailedTickIsTakenBack() = runTest {
         openAs(UserRole.COACHEE)
-        val effects = mutableListOf<PracticeCardContract.Effect>()
-        backgroundScope.launch { viewModel.effect.collect { effects += it } }
         val gate = CompletableDeferred<Unit>()
         practice.gate = gate
         practice.failure = IllegalStateException("offline")
@@ -76,7 +74,6 @@ class PracticeCardViewModelTest {
         gate.complete(Unit)
         runCurrent()
         assertEquals(listOf("Scales", "Serve"), shown())
-        assertEquals(listOf<PracticeCardContract.Effect>(PracticeCardContract.Effect.ShowSnackbar("offline")), effects)
     }
 
     @Test

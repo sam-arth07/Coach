@@ -18,12 +18,15 @@ interface PracticeContract {
         /** The one the coach is asked about before it goes. */
         val removing: PracticeTask? = null,
         val isRemoving: Boolean = false,
-        /** The learner just ticked off the last one here. */
-        val hasJustFinished: Boolean = false,
+        /** The learner ticked off the last one here. */
+        val hasFinished: Boolean = false,
         val isConfirmingDiscard: Boolean = false
     ) {
         val toDo: List<PracticeTask> get() = tasks.filterNot { it.isDone }
         val done: List<PracticeTask> get() = tasks.filter { it.isDone }
+
+        /** Not once something was taken back, or the coach gave something new. */
+        val isCelebrating: Boolean get() = hasFinished && toDo.isEmpty()
 
         val hasUnsavedChanges: Boolean get() = draft.isNotBlank()
 

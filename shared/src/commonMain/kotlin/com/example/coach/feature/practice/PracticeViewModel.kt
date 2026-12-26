@@ -122,16 +122,15 @@ class PracticeViewModel(
         if (before == null || before.isDone == isDone || taskId in _state.value.savingIds) return
         val now = Clock.System.now().toEpochMilliseconds()
         _state.update {
-            it.copy(savingIds = it.savingIds + taskId).with(before.copy(doneAtEpochMs = now.takeIf { isDone }))
-                .copy(hasJustFinished = false)
+            it.copy(savingIds = it.savingIds + taskId, hasFinished = false).with(before.copy(doneAtEpochMs = now.takeIf { isDone }))
         }
-        change("Couldn't save that", onEnd = { copy(savingIds = savingIds - taskId) }) {
-            try {
-                val saved = practiceRepository.setDone(taskId, isDone)
-                _state.update { s -> s.with(saved).let { it.copy(hasJustFinished = isDone && it.toDo.isEmpty()) } }
-            } catch (e: Exception) {
-                _state.update { it.with(before) }
-                throw e
+        changes++
+        viewModelScope.launch {
+            val saved = practiceRepository.trySetDone(taskId, isDone)
+            changes++
+            _state.update { s ->
+                val after = s.with(saved ?: before).copy(savingIds = s.savingIds - taskId)
+                after.copy(hasFinished = saved?.isDone == true && after.savingIds.isEmpty() && after.toDo.isEmpty())
             }
         }
     }

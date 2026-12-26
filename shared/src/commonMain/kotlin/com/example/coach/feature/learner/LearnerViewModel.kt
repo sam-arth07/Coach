@@ -29,9 +29,10 @@ class LearnerViewModel(private val learnerRepository: LearnerRepository) : ViewM
 
     fun handleIntent(intent: LearnerContract.Intent) {
         when (intent) {
-            is LearnerContract.Intent.Load -> if (threadId != intent.threadId) {
+            is LearnerContract.Intent.Load -> {
+                val isBack = threadId == intent.threadId && _state.value.learner != null
                 threadId = intent.threadId
-                load(intent.threadId)
+                if (isBack) refresh(intent.threadId) else load(intent.threadId)
             }
             LearnerContract.Intent.OnRetryClicked -> threadId?.let(::load)
             // A change made during a save would be lost when the screen closes after it.
@@ -72,6 +73,20 @@ class LearnerViewModel(private val learnerRepository: LearnerRepository) : ViewM
                 throw e
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load your notes") }
+            }
+        }
+    }
+
+    /** Back from the practice of the learner. The note stays as it is here, since only this screen changes it. */
+    private fun refresh(id: String) {
+        viewModelScope.launch {
+            try {
+                val now = learnerRepository.get(id)
+                _state.update { s -> s.copy(learner = s.learner?.let { now.copy(note = it.note) }) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("SwallowedException") e: Exception) {
+                // What was loaded before is still there.
             }
         }
     }

@@ -21,3 +21,11 @@ internal fun ListedLearner.unpaidLabel(): String? = when (unpaidSessions) {
 }
 
 internal fun ListedLearner.goalLabel(): String? = "Goal: $goal".takeIf { goal.isNotBlank() }
+
+/** How the practice between sessions goes. Null if there is nothing to say. */
+internal fun practiceLabel(toDo: Int, done: Int): String? = when {
+    toDo > 0 && done > 0 -> "Practice: $done of ${toDo + done} done"
+    toDo > 0 -> "Practice: $toDo to do"
+    done > 0 -> "Practice: all done"
+    else -> null
+}

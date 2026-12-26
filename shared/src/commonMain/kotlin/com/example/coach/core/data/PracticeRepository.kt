@@ -16,12 +16,10 @@ import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import kotlin.time.Clock
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.withContext
 
 /** The most the backend sends at once. Up to 20 can be left to do with one coach, so the rest are the last ones done. */
 private const val TASKS_SIZE = 100
@@ -34,6 +32,9 @@ interface PracticeRepository {
     /** What the signed-in learner has left to do for all their coaches, the oldest first. */
     fun open(): Flow<Result<List<OwnPracticeTask>>>
 
+    /** Makes [open] fetch again now. */
+    fun refresh()
+
     /** The tasks of one conversation, for both sides. What is left to do comes first. */
     suspend fun tasks(threadId: String): List<PracticeTask>
 
@@ -43,7 +44,7 @@ interface PracticeRepository {
     /** For the coach. */
     suspend fun remove(taskId: String)
 
-    /** For the learner. Leaving the screen doesn't stop it. */
+    /** For the learner. */
     suspend fun setDone(taskId: String, isDone: Boolean): PracticeTask
 }
 
@@ -53,8 +54,10 @@ class RemotePracticeRepository(
     private val visibility: AppVisibility
 ) : PracticeRepository {
 
-    /** Goes up when a task changed here, so that [open] fetches again. */
+    /** Goes up when [open] should fetch again. */
     private val changes = MutableStateFlow(0)
+
+    override fun refresh() = changes.update { it + 1 }
 
     override fun open(): Flow<Result<List<OwnPracticeTask>>> = visibility.polled(changes, OPEN_TASKS_POLL_MS) {
         client.get("/me/practice-tasks") { parameter("limit", TASKS_SIZE) }.bodyOrThrow<PagedResponse<OwnPracticeTask>>().items
@@ -69,11 +72,10 @@ class RemotePracticeRepository(
 
     override suspend fun remove(taskId: String) = client.delete("/practice-tasks/$taskId").throwOnError()
 
-    override suspend fun setDone(taskId: String, isDone: Boolean): PracticeTask = withContext(NonCancellable) {
+    override suspend fun setDone(taskId: String, isDone: Boolean): PracticeTask =
         client.put("/practice-tasks/$taskId/done") { setBody(TaskDoneRequestBody(isDone)) }
             .bodyOrThrow<PracticeTask>()
-            .also { changes.update { it + 1 } }
-    }
+            .also { refresh() }
 }
 
 class MockPracticeRepository : PracticeRepository {
@@ -87,6 +89,8 @@ class MockPracticeRepository : PracticeRepository {
     override fun open(): Flow<Result<List<OwnPracticeTask>>> = all.map { tasks ->
         Result.success(tasks.filterNot { it.isDone }.map { OwnPracticeTask(it.id, it.threadId, it.text, "Your coach") })
     }
+
+    override fun refresh() = Unit
 
     override suspend fun tasks(threadId: String): List<PracticeTask> =
         all.value.filter { it.threadId == threadId }.sortedBy { it.isDone }

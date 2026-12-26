@@ -112,7 +112,7 @@ interface QueriesContract {
         data class NavigateToBookSession(val coachId: String, val startsAtEpochMs: Long? = null) : Effect
         data class NavigateToSuggestTime(val threadId: String, val coachId: String, val name: String) : Effect
         data class NavigateToCoach(val coachId: String) : Effect
-        data class NavigateToLearner(val threadId: String, val name: String) : Effect
+        data class NavigateToLearner(val threadId: String, val name: String, val accountDeleted: Boolean) : Effect
         data object NavigateBack : Effect
     }
 }

@@ -1,7 +1,6 @@
 package com.example.coach.feature.practice
 
 import com.example.coach.core.model.OwnPracticeTask
-import com.example.coach.designsystem.components.CoachSnackbarType
 
 /** The card on a learner's home screen with what their coaches gave them to practise. */
 interface PracticeCardContract {
@@ -25,6 +24,5 @@ interface PracticeCardContract {
 
     sealed interface Effect {
         data class NavigateToPractice(val threadId: String) : Effect
-        data class ShowSnackbar(val message: String, val type: CoachSnackbarType = CoachSnackbarType.Error) : Effect
     }
 }

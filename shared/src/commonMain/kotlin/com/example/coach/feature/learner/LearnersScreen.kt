@@ -110,6 +110,7 @@ private fun LearnerCard(learner: ListedLearner, nowEpochMs: Long, onIntent: (Lea
                 Text(text = name, style = CoachTheme.typography.titleMedium, color = CoachTheme.colors.textPrimary)
                 SecondaryText(learner.sessionLabel(nowEpochMs, TimeZone.currentSystemDefault()))
                 learner.unpaidLabel()?.let { SecondaryText(it) }
+                practiceLabel(learner.tasksToDo, learner.tasksDone)?.let { SecondaryText(it) }
                 val about = learner.note.ifBlank { learner.goalLabel().orEmpty() }
                 if (about.isNotEmpty()) {
                     Text(
