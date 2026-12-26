@@ -962,9 +962,12 @@ private fun CoachApp() {
                         entry<Routes.SessionDetail> { key ->
                             val sessionDetailViewModel: SessionDetailViewModel = koinViewModel()
                             val state by sessionDetailViewModel.state.collectAsState()
+                            val isAppVisible by visibility.isVisible.collectAsState()
 
-                            LaunchedEffect(key, navViewModel.refreshes) {
-                                sessionDetailViewModel.handleIntent(SessionDetailContract.Intent.Load(key.bookingId))
+                            LaunchedEffect(key, isAppVisible, navViewModel.refreshes) {
+                                if (isAppVisible) {
+                                    sessionDetailViewModel.handleIntent(SessionDetailContract.Intent.Load(key.bookingId))
+                                }
                             }
 
                             LaunchedEffect(sessionDetailViewModel) {
@@ -1047,9 +1050,10 @@ private fun CoachApp() {
                         entry<Routes.Learner> { key ->
                             val learnerViewModel: LearnerViewModel = koinViewModel()
                             val state by learnerViewModel.state.collectAsState()
+                            val isAppVisible by visibility.isVisible.collectAsState()
 
-                            LaunchedEffect(key) {
-                                learnerViewModel.handleIntent(LearnerContract.Intent.Load(key.threadId))
+                            LaunchedEffect(key, isAppVisible) {
+                                if (isAppVisible) learnerViewModel.handleIntent(LearnerContract.Intent.Load(key.threadId))
                             }
 
                             LaunchedEffect(learnerViewModel) {

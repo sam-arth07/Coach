@@ -298,6 +298,11 @@ class SessionsViewModelTest {
         runCurrent()
         assertEquals(bookings.earlierSummaries, viewModel.state.value.earlierSummaries)
         assertFalse(viewModel.state.value.isLoadingEarlier)
+
+        // Coming back to the page doesn't fold them again.
+        viewModel.handleIntent(SessionDetailContract.Intent.Load("b1"))
+        runCurrent()
+        assertEquals(bookings.earlierSummaries, viewModel.state.value.earlierSummaries)
     }
 
     @Test
