@@ -51,6 +51,10 @@ private fun screenFor(data: Map<String, String>): Routes? = when (data["type"]) 
     "message" -> data["threadId"]?.let { Routes.Queries(it) }
     // A reminder that a session starts soon.
     "session" -> data["bookingId"]?.let { Routes.SessionDetail(it) }
+    // A learner rated the coach.
+    "review" -> Routes.MyReviews
+    // The coach answered the learner's review, which their page shows.
+    "reviewAnswer" -> data["coachId"]?.let { Routes.CoachDetail(it) }
     else -> null
 }
 
