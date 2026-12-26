@@ -13,7 +13,9 @@ import com.example.coach.core.time.dateLabel
 import com.example.coach.core.time.dayLabel
 import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.theme.CoachTheme
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 
 /** Two weeks of days. Any further ones are behind "Later days", so that the times stay in sight. */
 private const val FIRST_DAYS = 14
@@ -26,20 +28,25 @@ internal fun DayPicker(
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showsAll by rememberSaveable { mutableStateOf(false) }
-    val hasMore = days.size > FIRST_DAYS && !showsAll && selectedDay !in days.drop(FIRST_DAYS)
+    // By date, because a coach may have a free time on only one or two days of a week.
+    val limit = days.firstOrNull()?.plus(FIRST_DAYS, DateTimeUnit.DAY)
+    val (near, later) = days.partition { limit == null || it < limit }
+    // Once a later day was selected, they stay, also when an earlier one is picked.
+    var showsLater by rememberSaveable { mutableStateOf(selectedDay in later) }
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
         verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
     ) {
-        days.take(if (hasMore) FIRST_DAYS else days.size).forEachIndexed { index, day ->
-            CoachFilterChip(
-                label = if (index < FIRST_DAYS) day.dayLabel() else day.dateLabel(),
-                selected = day == selectedDay,
-                onClick = { onDayClick(day) }
-            )
+        near.forEach { day ->
+            CoachFilterChip(label = day.dayLabel(), selected = day == selectedDay, onClick = { onDayClick(day) })
         }
-        if (hasMore) CoachFilterChip(label = "Later days", selected = false, onClick = { showsAll = true })
+        if (showsLater) {
+            later.forEach { day ->
+                CoachFilterChip(label = day.dateLabel(), selected = day == selectedDay, onClick = { onDayClick(day) })
+            }
+        } else if (later.isNotEmpty()) {
+            CoachFilterChip(label = "Later days", selected = false, onClick = { showsLater = true })
+        }
     }
 }
