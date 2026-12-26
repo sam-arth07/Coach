@@ -16,3 +16,7 @@ st=show('settings.gradle.kts')
 if o.get('r8'):
     st=st.replace('pluginManagement {','pluginManagement {\n    buildscript {\n        repositories {\n            google()\n            mavenCentral()\n        }\n        dependencies { classpath("com.android.tools:r8:%s") }\n    }'%o['r8'],1)
 open('settings.gradle.kts','w').write(st)
+
+f='shared/src/commonMain/kotlin/com/example/coach/core/network/NetworkConfig.kt'; s=show(f)
+if o.get('mock'): s=s.replace('useRemoteBackend: Boolean = true','useRemoteBackend: Boolean = false')
+open(f,'w').write(s)

@@ -35,13 +35,13 @@ def see(*want,wait=60):
     print('NEVER SAW',want); show('instead'); return False
 def crashes():
     pid=sh('pidof',PKG).strip()
-    print('== APP LOG',pid); print('\n'.join(subprocess.run(['adb','logcat','-d','-v','brief','--pid='+(pid or '1')],capture_output=True,text=True).stdout.splitlines()[-120:]))
+    print('== APP LOG',pid); print('\n'.join(subprocess.run(['adb','logcat','-d','-v','brief','--pid='+(pid or '1')],capture_output=True,text=True).stdout.splitlines()[-300:] if False else [l for l in subprocess.run(['adb','logcat','-d','-v','brief','--pid='+(pid or '1')],capture_output=True,text=True).stdout.splitlines() if not re.search('EGL|Ime|Gralloc|OpenGL|Autofill|Insets|OnBack|Choreo|FrameT|InputMeth',l)][-60:]))
     l=subprocess.run(['adb','logcat','-d','-v','brief','*:W'],capture_output=True,text=True).stdout
     k=[x for x in l.splitlines() if re.search(r'AndroidRuntime|Clerk|clerk|ProGuard|ClassNotFound|NoSuchMethod|TypeToken|Serializ|Firebase|FATAL',x)]
-    print('== LOG'); print('\n'.join(k[-60:]))
+    print('== LOG'); print('\n'.join(k[-40:]))
 def finish(c): crashes(); sys.exit(c)
 def start(): sh('monkey','-p',PKG,'-c','android.intent.category.LAUNCHER','1')
-apk=sys.argv[1]; full=len(sys.argv)>2
+apk=sys.argv[1]; full=len(sys.argv)>2; mock=full and sys.argv[2]=='mock'
 print('######',apk)
 for p in ('categories','coaches?limit=2'): print('API',p,subprocess.run(['curl','-s','-m','90','https://coach-backend-trin.onrender.com/'+p],capture_output=True,text=True).stdout[:300])
 subprocess.run(['adb','uninstall',PKG],capture_output=True)
@@ -66,6 +66,13 @@ time.sleep(6); show('camera'); tap('Take photo');
 if not see('Looking good',wait=30): finish(1)
 tap('Use this photo'); see("You're all set",wait=120) or finish(1)
 tap('Find your coach'); see('All coaches',wait=60); time.sleep(4); show('home')
+if mock:
+    sh('input swipe 500 1800 500 900'); time.sleep(2); ns=[a for a in nodes() if '₹' in lab(a) or 'Verified' in lab(a)]; show('coaches')
+    if ns: x,y=centre(ns[0]); sh('input','tap',str(x),str(y)); time.sleep(3)
+    show('coach detail'); sh('input swipe 500 1800 500 600'); show('detail 2')
+    if tap('Book a session',wait=8,optional=True): time.sleep(3); show('book'); sh('input','keyevent','4'); time.sleep(2)
+    if tap('Send a message',wait=8,optional=True): time.sleep(3); show('message')
+    finish(0 if sh('pidof',PKG).strip() else 1)
 sh('am','force-stop',PKG); start(); see('All coaches',wait=60); show('restored session')
 tap('Sessions',wait=8,optional=True); time.sleep(4); show('sessions'); sh('input','keyevent','4'); time.sleep(2)
 tap('Queries',wait=8,optional=True); time.sleep(4); show('queries'); sh('input','keyevent','4'); time.sleep(2)

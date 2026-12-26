@@ -16,5 +16,6 @@ jobs:
       - uses: ./.github/actions/setup-gradle
       - run: bash lab/final.sh
       - run: bash lab/emu.sh
-      - run: python3 lab/smoke.py /tmp/apks/off.apk full 2015550147 || true
+      - run: python3 lab/smoke.py /tmp/apks/mock.apk mock 2015550147 || true
+      - run: python3 lab/account.py +12015550147
       - run: python3 lab/smoke.py /tmp/apks/final.apk full 2015550147
