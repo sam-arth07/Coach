@@ -5,6 +5,8 @@ import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.FreeTimes
+import com.example.coach.core.model.OwnTime
+import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.network.PagedResponse
 import kotlin.time.Clock
@@ -63,6 +65,16 @@ class MockBookingRepository(
         delay(300)
         this.hours = hours
         return hours
+    }
+
+    private var closedTimes = emptySet<Long>()
+
+    override suspend fun getOwnTimes(): OwnTimes =
+        OwnTimes(getFreeTimes("self").startsAtEpochMs.map { OwnTime(it, closed = it in closedTimes) })
+
+    override suspend fun setTimeClosed(startsAtEpochMs: Long, closed: Boolean): OwnTimes {
+        closedTimes = if (closed) closedTimes + startsAtEpochMs else closedTimes - startsAtEpochMs
+        return getOwnTimes()
     }
 
     override suspend fun getFreeTimes(coachId: String): FreeTimes {

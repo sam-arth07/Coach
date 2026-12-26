@@ -82,6 +82,14 @@ fun SessionHoursScreen(
                 if (state.freeDays.isNotEmpty()) FreeDays(state.freeDays, onIntent)
                 TimeZoneNote(state, onIntent)
                 DaysOff(state.hours.daysOff, onIntent)
+                // Of the saved hours, so not while there are others on screen.
+                if (state.saved.windows.isNotEmpty() && !state.hasUnsavedChanges) {
+                    CoachButton(
+                        text = "Close a single time",
+                        onClick = { onIntent(SessionHoursContract.Intent.OnCloseTimeClicked) },
+                        variant = CoachButtonVariant.Text
+                    )
+                }
             }
             CoachStickyBottomBar {
                 Column(

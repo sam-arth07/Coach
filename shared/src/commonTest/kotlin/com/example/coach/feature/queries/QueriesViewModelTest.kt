@@ -15,6 +15,10 @@ import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.InMemorySessionStore
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
+import com.example.coach.feature.booking.FUTURE_MS
+import com.example.coach.feature.booking.FakeBookings
+import com.example.coach.feature.booking.HOUR_MS
+import com.example.coach.feature.booking.booking
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -95,6 +99,8 @@ class QueriesViewModelTest {
         }
     }
 
+    private val bookings = FakeBookings()
+
     private class FakeReviews : ReviewRepository {
         private val mock = MockReviewRepository()
         var isOffline = false
@@ -122,7 +128,7 @@ class QueriesViewModelTest {
             backgroundScope
         )
         runCurrent()
-        return QueriesViewModel(queries, reviews, uploads, session)
+        return QueriesViewModel(queries, reviews, uploads, bookings, session)
     }
 
     private fun thread(id: String) = QueryThread(id, "c1", "Asha", "Ravi", "", 0)
@@ -253,13 +259,27 @@ class QueriesViewModelTest {
         val effects = mutableListOf<QueriesContract.Effect>()
         backgroundScope.launch { viewModel.effect.collect { effects += it } }
         runCurrent()
-        viewModel.handleIntent(QueriesContract.Intent.OnBookClicked)
+        viewModel.handleIntent(QueriesContract.Intent.OnBookClicked(FUTURE_MS))
         viewModel.handleIntent(QueriesContract.Intent.OnChatDismissed)
         runCurrent()
         assertEquals(
-            listOf(QueriesContract.Effect.NavigateToBookSession("c1"), QueriesContract.Effect.NavigateBack),
+            listOf(QueriesContract.Effect.NavigateToBookSession("c1", FUTURE_MS), QueriesContract.Effect.NavigateBack),
             effects
         )
+    }
+
+    @Test
+    fun suggestedTimesTheLearnerHasBookedAreKnown() = runTest {
+        val viewModel = viewModel()
+        queries.inbox.value = Inbox.Loaded(listOf(thread("t1")))
+        queries.chat("t1").value = listOf(message("m1").copy(suggestedStartsAtEpochMs = FUTURE_MS))
+        viewModel.handleIntent(QueriesContract.Intent.Load("t1"))
+        runCurrent()
+        assertEquals(emptySet(), viewModel.state.value.bookedTimes)
+
+        bookings.all.value = listOf(booking("b1"), booking("b2", FUTURE_MS + HOUR_MS).copy(coachId = "c2"))
+        runCurrent()
+        assertEquals(setOf(FUTURE_MS), viewModel.state.value.bookedTimes)
     }
 
     @Test

@@ -84,11 +84,15 @@ Adding a screen requires touching four places:
 
 ### Sessions (booking)
 
-`feature/booking/` is the learner's and the coach's side of booking; `BookingRepository` is the only way to the data. A learner has a session as soon as they book it, the coach doesn't accept it, and either side can cancel. Only the learner can move one (`MoveSession*`), and both forms pick a time with `TimeChoice.kt`. The coach's days come from their session hours, so nothing else edits `sessionDays`; `daysOff` are single dates without sessions. Show times with `core/time/SessionTime.kt`. The coach's hours are kept in the zone they were saved in, everything else is shown in the phone's zone.
+`feature/booking/` is the learner's and the coach's side of booking; `BookingRepository` is the only way to the data. A learner has a session as soon as they book it, the coach doesn't accept it, and either side can cancel. Only the learner can move one (`MoveSession*`), and both forms pick a time with `TimeChoice.kt`. The coach's days come from their session hours, so nothing else edits `sessionDays`; `daysOff` are single dates without sessions, and `SessionTimes*` closes single times. Show times with `core/time/SessionTime.kt`. The coach's hours are kept in the zone they were saved in, everything else is shown in the phone's zone.
 
 ### Notes about learners
 
 `feature/learner/` is for coaches: the sessions with one learner so far and the coach's private note, both found by the conversation's id. Never show the note in the learner's view.
+
+### Suggested times
+
+A coach can't book for a learner, but can suggest a free time in the chat (`SuggestTime*`). It is a message with `suggestedStartsAtEpochMs`; the learner's "Book this time" opens the normal booking form with that time picked.
 
 ### Saved coaches
 

@@ -58,6 +58,14 @@ data class FreeTimes(
     val startsAtEpochMs: List<Long> = emptyList()
 )
 
+/** The signed-in coach's own times of the next two weeks, soonest first. Booked ones aren't among them. */
+@Serializable
+data class OwnTimes(val times: List<OwnTime> = emptyList())
+
+/** @param closed The coach doesn't want to be booked at that time. */
+@Serializable
+data class OwnTime(val startsAtEpochMs: Long, val closed: Boolean)
+
 /** One stretch of a weekday in which a coach can be booked, in minutes since midnight. */
 @Serializable
 data class HoursWindow(

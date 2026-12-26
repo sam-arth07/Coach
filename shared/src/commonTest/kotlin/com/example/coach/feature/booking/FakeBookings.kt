@@ -7,6 +7,8 @@ import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.FreeTimes
+import com.example.coach.core.model.OwnTime
+import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.network.PagedResponse
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
@@ -62,6 +64,18 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
     override suspend fun saveHours(hours: BookingHours): BookingHours {
         savePending?.join()
         return respond { hours.also { this.hours = it } }
+    }
+
+    /** Closing or opening a time takes until this completes. */
+    var closePending: Job? = null
+    val closed = mutableSetOf<Long>()
+
+    override suspend fun getOwnTimes() = OwnTimes(freeTimes.map { OwnTime(it, it in closed) })
+
+    override suspend fun setTimeClosed(startsAtEpochMs: Long, closed: Boolean): OwnTimes {
+        closePending?.join()
+        respond { if (closed) this.closed += startsAtEpochMs else this.closed -= startsAtEpochMs }
+        return getOwnTimes()
     }
 
     override suspend fun getFreeTimes(coachId: String) = FreeTimes(60, freeTimes)

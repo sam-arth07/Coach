@@ -22,6 +22,8 @@ interface QueriesContract {
         val selectedThread: QueryThread? = null,
         val messages: List<QueryMessage> = emptyList(),
         val isChatLoading: Boolean = false,
+        /** When the learner's coming sessions with this coach start, to not offer them again. */
+        val bookedTimes: Set<Long> = emptySet(),
         val draftMessage: String = "",
         val photoDraft: PhotoDraft? = null,
         val isSending: Boolean = false,
@@ -67,7 +69,10 @@ interface QueriesContract {
         /** Opens another screen. */
         sealed interface LeaveIntent : Intent
         data object OnFindCoachClicked : LeaveIntent
-        data object OnBookClicked : LeaveIntent
+
+        /** @param startsAtEpochMs The time the coach suggested, null to pick one. */
+        data class OnBookClicked(val startsAtEpochMs: Long? = null) : LeaveIntent
+        data object OnSuggestTimeClicked : LeaveIntent
         data object OnNotesClicked : LeaveIntent
         data object OnBackClicked : LeaveIntent
     }
@@ -79,7 +84,8 @@ interface QueriesContract {
         ) : Effect
 
         data object NavigateToHome : Effect
-        data class NavigateToBookSession(val coachId: String) : Effect
+        data class NavigateToBookSession(val coachId: String, val startsAtEpochMs: Long? = null) : Effect
+        data class NavigateToSuggestTime(val threadId: String, val coachId: String, val name: String) : Effect
         data class NavigateToLearner(val threadId: String, val name: String) : Effect
         data object NavigateBack : Effect
     }

@@ -54,6 +54,7 @@ class SessionsViewModel(
             SessionsContract.Intent.OnGetStartedClicked -> emit(
                 if (isCoachView) SessionsContract.Effect.NavigateToSessionHours else SessionsContract.Effect.NavigateToHome
             )
+            SessionsContract.Intent.OnCloseTimeClicked -> emit(SessionsContract.Effect.NavigateToSessionTimes)
             SessionsContract.Intent.OnHoursClicked -> emit(SessionsContract.Effect.NavigateToSessionHours)
             SessionsContract.Intent.OnBackClicked -> emit(SessionsContract.Effect.NavigateBack)
         }

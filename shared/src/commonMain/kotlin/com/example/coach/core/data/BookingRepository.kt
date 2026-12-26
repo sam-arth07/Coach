@@ -4,6 +4,7 @@ import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.FreeTimes
+import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.network.PagedResponse
 import kotlinx.coroutines.flow.Flow
 
@@ -20,6 +21,12 @@ interface BookingRepository {
 
     /** Replaces them. Sessions that are booked already stay. */
     suspend fun saveHours(hours: BookingHours): BookingHours
+
+    /** What learners can book of the signed-in coach, and what the coach closed. */
+    suspend fun getOwnTimes(): OwnTimes
+
+    /** Closes one of [getOwnTimes] or opens it again. Repeating it does nothing. */
+    suspend fun setTimeClosed(startsAtEpochMs: Long, closed: Boolean): OwnTimes
 
     /** The times in the next two weeks at which [coachId] can be booked. */
     suspend fun getFreeTimes(coachId: String): FreeTimes

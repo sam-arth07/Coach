@@ -3,6 +3,8 @@ package com.example.coach.feature.queries
 import com.example.coach.core.model.QueryMessage
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.datetime.TimeZone
 
 class ChatItemsTest {
@@ -28,6 +30,19 @@ class ChatItemsTest {
             items.map { if (it is ChatItem.Day) "day" else it.key }
         )
         assertEquals(listOf("Yesterday", "Today"), items.filterIsInstance<ChatItem.Day>().map { it.label }.drop(1))
+    }
+
+    @Test
+    fun ownLastMessageIsSeenUpToTheTimeTheServerSays() {
+        val messages = listOf(message("m1", now), message("m2", now + 5))
+        fun isSeen(until: Long?, asCoach: Boolean = false) = isLastMessageSeen(messages, asCoach, until)
+
+        assertTrue(isSeen(until = now + 5))
+        // From before the last message was sent.
+        assertFalse(isSeen(until = now))
+        assertFalse(isSeen(until = null))
+        // The other side's message.
+        assertFalse(isSeen(until = now + 5, asCoach = true))
     }
 
     @Test

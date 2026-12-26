@@ -47,6 +47,12 @@ private fun dayLabel(date: LocalDate, today: LocalDate): String = when (date) {
     else -> date.dateLabel()
 }
 
+/** Whether the last message is this side's and [seenUntilEpochMs] says that the other side has seen it. */
+internal fun isLastMessageSeen(messages: List<QueryMessage>, isCoachView: Boolean, seenUntilEpochMs: Long?): Boolean {
+    val last = messages.lastOrNull() ?: return false
+    return last.senderIsCoach == isCoachView && seenUntilEpochMs != null && last.sentAtEpochMs <= seenUntilEpochMs
+}
+
 /** Answers to start from while it is this side's turn. They only fill in the text field. */
 internal fun quickReplies(messages: List<QueryMessage>, isCoachView: Boolean): List<String> {
     val last = messages.lastOrNull()
