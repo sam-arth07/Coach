@@ -16,9 +16,10 @@ class NextFreeLabelTest {
 
     @Test
     fun namesTheDayInTheZoneOfThePhone() {
-        assertEquals("Free today, 11:00 PM", label(eight + 15 * hour))
-        assertEquals("Free tomorrow, 12:00 AM", label(eight + 16 * hour))
-        assertEquals("Free Wed 30 Dec, 8:00 AM", label(eight + 48 * hour))
+        assertEquals("Free today, 11 PM", label(eight + 15 * hour))
+        assertEquals("Free tomorrow, 12 AM", label(eight + 16 * hour))
+        assertEquals("Free Wed 30, 8 AM", label(eight + 48 * hour))
+        assertEquals("Free Wed 30, 8:30 AM", label(eight + 48 * hour + hour / 2))
     }
 
     @Test

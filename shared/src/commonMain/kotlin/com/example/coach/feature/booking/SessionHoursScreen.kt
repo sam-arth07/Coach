@@ -41,6 +41,7 @@ import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachConfirmDialog
 import com.example.coach.designsystem.components.CoachFilterChip
+import com.example.coach.designsystem.components.CoachInlineButton
 import com.example.coach.designsystem.components.CoachModalBottomSheet
 import com.example.coach.designsystem.components.CoachStickyBottomBar
 import com.example.coach.designsystem.components.CoachTextField
@@ -190,10 +191,9 @@ private fun DayCard(
                 }
             }
             if (canAddMore) {
-                CoachButton(
+                CoachInlineButton(
                     text = "Add more hours",
-                    onClick = { onIntent(SessionHoursContract.Intent.OnMoreHoursClicked(day)) },
-                    variant = CoachButtonVariant.Text
+                    onClick = { onIntent(SessionHoursContract.Intent.OnMoreHoursClicked(day)) }
                 )
             }
         }
@@ -254,10 +254,9 @@ private fun TimeZoneNote(state: SessionHoursContract.State, onIntent: (SessionHo
     Column {
         SecondaryText("Hours are in the ${state.hours.timeZone} time zone.")
         if (state.hours.timeZone != state.phoneTimeZone) {
-            CoachButton(
+            CoachInlineButton(
                 text = "Use ${state.phoneTimeZone} instead",
-                onClick = { onIntent(SessionHoursContract.Intent.OnUsePhoneTimeZoneClicked) },
-                variant = CoachButtonVariant.Text
+                onClick = { onIntent(SessionHoursContract.Intent.OnUsePhoneTimeZoneClicked) }
             )
         }
     }

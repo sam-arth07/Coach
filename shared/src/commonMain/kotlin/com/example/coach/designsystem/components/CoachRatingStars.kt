@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,10 +68,8 @@ fun CoachRatingStars(
             }
         }
     } else {
-        // Display mode: always-composed row with a fixed minimum width so the
-        // caller's layout never collapses or shifts when rating is null.
         Row(
-            modifier = modifier.widthIn(min = 72.dp),
+            modifier = modifier,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -83,25 +80,10 @@ fun CoachRatingStars(
             )
             Spacer(Modifier.width(CoachTheme.spacing.extraSmall))
             Text(
-                text = formatRating(rating, ratingCount),
+                text = ratingLabel(rating, ratingCount),
                 style = CoachTheme.typography.labelMedium,
                 color = if (rating != null) colors.textPrimary else colors.textDisabled
             )
         }
     }
-}
-
-/**
- * Formats [rating] to at most one decimal place (drops trailing ".0") and
- * appends an optional parenthesised count. Returns `"--"` when [rating] is null.
- *
- * Uses only integer arithmetic to stay in commonMain without platform-specific
- * String.format APIs.
- */
-private fun formatRating(rating: Double?, ratingCount: Int?): String {
-    if (rating == null) return "--"
-    val intPart = rating.toInt()
-    val decPart = ((rating - intPart) * 10).toInt()
-    val base = if (decPart == 0) "$intPart" else "$intPart.$decPart"
-    return if (ratingCount != null) "$base ($ratingCount)" else base
 }

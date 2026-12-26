@@ -1,15 +1,16 @@
 package com.example.coach.feature.learner
 
 import com.example.coach.core.model.ListedLearner
+import com.example.coach.core.time.dateIn
+import com.example.coach.core.time.dateLabel
 import com.example.coach.core.time.nearStartLabel
-import com.example.coach.core.time.startLabel
 import kotlinx.datetime.TimeZone
 
 /** "Next: Tomorrow, 5:00 PM", or when the last one was if nothing is booked. */
 internal fun ListedLearner.sessionLabel(nowEpochMs: Long, timeZone: TimeZone): String = when {
     nextSessionAtEpochMs != null && nextSessionAtEpochMs <= nowEpochMs -> "Session happening now"
     nextSessionAtEpochMs != null -> "Next: ${nextSessionAtEpochMs.nearStartLabel(nowEpochMs, timeZone)}"
-    lastSessionAtEpochMs != null -> "Nothing booked. Last: ${lastSessionAtEpochMs.startLabel(timeZone)}"
+    lastSessionAtEpochMs != null -> "Last session: ${lastSessionAtEpochMs.dateIn(timeZone).dateLabel()}"
     else -> "Nothing booked"
 }
 

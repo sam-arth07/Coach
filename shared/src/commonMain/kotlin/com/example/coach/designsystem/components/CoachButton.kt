@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
@@ -136,4 +137,17 @@ fun CoachButton(
             )
         }
     }
+}
+
+/** A text button that follows text, with its label starting where the text does. */
+@Composable
+fun CoachInlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val inset = CoachTheme.spacing.small
+    CoachButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier.offset(x = -inset),
+        variant = CoachButtonVariant.Text,
+        contentPadding = PaddingValues(horizontal = inset)
+    )
 }

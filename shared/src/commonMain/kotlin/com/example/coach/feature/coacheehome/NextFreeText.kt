@@ -11,7 +11,7 @@ import com.example.coach.feature.booking.currentMinute
 import kotlinx.datetime.TimeZone
 
 /**
- * When a coach can be booked next, as "Free tomorrow, 5:00 PM". Without a time there is nothing, or an
+ * When a coach can be booked next, as "Free tomorrow, 5 PM". Without a time there is nothing, or an
  * empty line if [isLineKept], for cards that have to be equally tall.
  */
 @Composable

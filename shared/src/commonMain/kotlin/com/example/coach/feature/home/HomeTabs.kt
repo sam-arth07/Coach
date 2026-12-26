@@ -39,29 +39,27 @@ fun HomeTabs(
     content: @Composable () -> Unit
 ) {
     val isShown = selected != null && !isKeyboardOpen()
-    CoachTheme {
-        Column(modifier = modifier.fillMaxSize().background(CoachTheme.colors.backgroundMain)) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    // The tabs keep clear of the system's bar, so the screen doesn't have to.
-                    .then(if (isShown) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
-            ) {
-                content()
-            }
-            if (isShown) {
-                CoachBottomBar(
-                    HomeTab.entries.map { tab ->
-                        CoachBottomBarItem(
-                            label = tab.name,
-                            icon = tab.icon(),
-                            isSelected = tab == selected,
-                            onClick = { if (tab != selected) onSelect(tab) },
-                            news = "Unread messages".takeIf { tab == HomeTab.Chats && hasUnreadChats }
-                        )
-                    }
-                )
-            }
+    Column(modifier = modifier.fillMaxSize().background(CoachTheme.colors.backgroundMain)) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                // The tabs keep clear of the system's bar, so the screen doesn't have to.
+                .then(if (isShown) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)
+        ) {
+            content()
+        }
+        if (isShown) {
+            CoachBottomBar(
+                HomeTab.entries.map { tab ->
+                    CoachBottomBarItem(
+                        label = tab.name,
+                        icon = tab.icon(),
+                        isSelected = tab == selected,
+                        onClick = { if (tab != selected) onSelect(tab) },
+                        news = "Unread messages".takeIf { tab == HomeTab.Chats && hasUnreadChats }
+                    )
+                }
+            )
         }
     }
 }

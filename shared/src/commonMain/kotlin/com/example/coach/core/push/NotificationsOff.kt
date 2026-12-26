@@ -17,6 +17,7 @@ import com.example.coach.core.camera.rememberOpenAppSettings
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachCard
+import com.example.coach.designsystem.components.CoachInlineButton
 import com.example.coach.designsystem.theme.CoachTheme
 import kmp.push.Push
 import kotlinx.coroutines.launch
@@ -54,7 +55,7 @@ fun NotificationsOffCard(modifier: Modifier = Modifier) {
                 color = CoachTheme.colors.textSecondary
             )
             Row {
-                CoachButton(text = "Turn on in settings", onClick = openSettings, variant = CoachButtonVariant.Text)
+                CoachInlineButton(text = "Turn on in settings", onClick = openSettings)
                 CoachButton(text = "Not now", onClick = { isDismissed = true }, variant = CoachButtonVariant.Text)
             }
         }

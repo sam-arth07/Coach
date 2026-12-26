@@ -23,6 +23,7 @@ import com.example.coach.core.time.dateLabel
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachFilterChip
+import com.example.coach.designsystem.components.CoachInlineButton
 import com.example.coach.designsystem.theme.CoachTheme
 import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
@@ -57,10 +58,9 @@ internal fun DaysOff(
                 )
             }
         }
-        CoachButton(
+        CoachInlineButton(
             text = "Add a day off",
-            onClick = { onIntent(SessionHoursContract.Intent.OnAddDayOffClicked) },
-            variant = CoachButtonVariant.Text
+            onClick = { onIntent(SessionHoursContract.Intent.OnAddDayOffClicked) }
         )
     }
 }
