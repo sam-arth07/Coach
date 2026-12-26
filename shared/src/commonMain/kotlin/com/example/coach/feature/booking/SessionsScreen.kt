@@ -78,6 +78,15 @@ fun SessionsScreen(
                     )
                 }
             }
+            if (state.isCoachView) {
+                item {
+                    CoachButton(
+                        text = "Busy at some point? Close a time",
+                        onClick = { onIntent(SessionsContract.Intent.OnCloseTimeClicked) },
+                        variant = CoachButtonVariant.Text
+                    )
+                }
+            }
             items(upcoming, key = { "upcoming-${it.id}" }) { booking ->
                 BookingCard(
                     booking = booking,

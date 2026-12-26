@@ -4,10 +4,12 @@ import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.FreeTimes
+import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.network.CancelBookingRequestBody
 import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.MoveBookingRequestBody
 import com.example.coach.core.network.PagedResponse
+import com.example.coach.core.network.TimeClosedRequestBody
 import com.example.coach.core.network.bodyOrThrow
 import com.example.coach.core.session.AppVisibility
 import io.ktor.client.HttpClient
@@ -46,6 +48,11 @@ class RemoteBookingRepository(
 
     override suspend fun saveHours(hours: BookingHours): BookingHours =
         client.put("/me/booking-hours") { setBody(hours) }.bodyOrThrow()
+
+    override suspend fun getOwnTimes(): OwnTimes = client.get("/me/session-times").bodyOrThrow()
+
+    override suspend fun setTimeClosed(startsAtEpochMs: Long, closed: Boolean): OwnTimes =
+        client.put("/me/session-times/$startsAtEpochMs") { setBody(TimeClosedRequestBody(closed)) }.bodyOrThrow()
 
     override suspend fun getFreeTimes(coachId: String): FreeTimes = client.get("/coaches/$coachId/slots").bodyOrThrow()
 

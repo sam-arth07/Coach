@@ -49,6 +49,7 @@ class SessionHoursViewModel(
             SessionHoursContract.Intent.OnPickerDismissed -> closePicker()
             SessionHoursContract.Intent.OnUsePhoneTimeZoneClicked -> edit { it.copy(timeZone = phoneTimeZone) }
             SessionHoursContract.Intent.OnSaveClicked -> save()
+            SessionHoursContract.Intent.OnCloseTimeClicked -> emit(SessionHoursContract.Effect.NavigateToSessionTimes)
             SessionHoursContract.Intent.OnBackClicked -> goBack()
             SessionHoursContract.Intent.OnDiscardConfirmed -> {
                 _state.update { it.copy(isConfirmingDiscard = false) }

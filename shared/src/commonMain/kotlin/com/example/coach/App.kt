@@ -48,6 +48,9 @@ import com.example.coach.feature.booking.SessionDetailViewModel
 import com.example.coach.feature.booking.SessionHoursContract
 import com.example.coach.feature.booking.SessionHoursScreen
 import com.example.coach.feature.booking.SessionHoursViewModel
+import com.example.coach.feature.booking.SessionTimesContract
+import com.example.coach.feature.booking.SessionTimesScreen
+import com.example.coach.feature.booking.SessionTimesViewModel
 import com.example.coach.feature.booking.SessionsContract
 import com.example.coach.feature.booking.SessionsScreen
 import com.example.coach.feature.booking.SessionsViewModel
@@ -856,6 +859,9 @@ private fun CoachApp() {
                                         SessionsContract.Effect.NavigateToSessionHours -> {
                                             navViewModel.navigateTo(Routes.SessionHours)
                                         }
+                                        SessionsContract.Effect.NavigateToSessionTimes -> {
+                                            navViewModel.navigateTo(Routes.SessionTimes)
+                                        }
                                         SessionsContract.Effect.NavigateBack -> {
                                             navViewModel.pop()
                                         }
@@ -953,6 +959,9 @@ private fun CoachApp() {
                                         SessionHoursContract.Effect.NavigateBack -> {
                                             navViewModel.pop()
                                         }
+                                        SessionHoursContract.Effect.NavigateToSessionTimes -> {
+                                            navViewModel.navigateTo(Routes.SessionTimes)
+                                        }
                                         is SessionHoursContract.Effect.ShowSnackbar -> {
                                             CoachSnackbarManager.show(effect.message, effect.type)
                                         }
@@ -964,6 +973,37 @@ private fun CoachApp() {
                                 state = state,
                                 onIntent = { intent ->
                                     sessionHoursViewModel.handleIntent(intent)
+                                }
+                            )
+                        }
+                        entry<Routes.SessionTimes> {
+                            val sessionTimesViewModel: SessionTimesViewModel = koinViewModel()
+                            val state by sessionTimesViewModel.state.collectAsState()
+
+                            LaunchedEffect(sessionTimesViewModel) {
+                                sessionTimesViewModel.handleIntent(SessionTimesContract.Intent.Load)
+                            }
+
+                            LaunchedEffect(sessionTimesViewModel) {
+                                sessionTimesViewModel.effect.collect { effect ->
+                                    when (effect) {
+                                        SessionTimesContract.Effect.NavigateBack -> {
+                                            navViewModel.pop()
+                                        }
+                                        SessionTimesContract.Effect.NavigateToHours -> {
+                                            navViewModel.navigateTo(Routes.SessionHours)
+                                        }
+                                        is SessionTimesContract.Effect.ShowSnackbar -> {
+                                            CoachSnackbarManager.show(effect.message, effect.type)
+                                        }
+                                    }
+                                }
+                            }
+
+                            SessionTimesScreen(
+                                state = state,
+                                onIntent = { intent ->
+                                    sessionTimesViewModel.handleIntent(intent)
                                 }
                             )
                         }

@@ -73,6 +73,7 @@ interface SessionHoursContract {
         data object OnPickerDismissed : Intent
         data object OnUsePhoneTimeZoneClicked : Intent
         data object OnSaveClicked : Intent
+        data object OnCloseTimeClicked : Intent
         data object OnBackClicked : Intent
         data object OnDiscardConfirmed : Intent
         data object OnDiscardDismissed : Intent
@@ -80,6 +81,7 @@ interface SessionHoursContract {
 
     sealed interface Effect {
         data object NavigateBack : Effect
+        data object NavigateToSessionTimes : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info
