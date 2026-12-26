@@ -23,7 +23,7 @@ expect fun SystemAppearance(isDark: Boolean)
  * Usage (in a Screen composable):
  * ```
  * val shareText = rememberShareText()
- * ShareOptionButton { shareText("coachapp://coach/$id") }
+ * ShareOptionButton { shareText(coachPageUrl(id)) }
  * ```
  */
 @Composable

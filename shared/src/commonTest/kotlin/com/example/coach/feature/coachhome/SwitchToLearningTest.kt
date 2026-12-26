@@ -3,6 +3,7 @@ package com.example.coach.feature.coachhome
 import com.example.coach.core.auth.AuthState
 import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockCoachRepository
+import com.example.coach.core.data.MockUserRepository
 import com.example.coach.core.session.Account
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
@@ -46,7 +47,7 @@ class SwitchToLearningTest {
         val auth = FakeAuthClient(AuthState.SignedIn("user-1", "+911111111111"))
         session = SessionManager(auth, users, InMemorySessionStore(), backgroundScope)
         val profiles = MockCoachProfileRepository()
-        val viewModel = CoachProfileViewModel(profiles, MockCoachRepository(profiles), session)
+        val viewModel = CoachProfileViewModel(profiles, MockCoachRepository(profiles), MockUserRepository(), session)
         backgroundScope.launch { viewModel.effect.toList(effects) }
         backgroundScope.launch { session.roleSwitches.toList(switches) }
         runCurrent()

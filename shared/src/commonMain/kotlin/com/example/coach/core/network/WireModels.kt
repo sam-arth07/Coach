@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
  */
 
 @Serializable
-data class MeResponse(val roles: List<UserRole> = emptyList())
+data class MeResponse(val id: String = "", val roles: List<UserRole> = emptyList())
 
 /** The one field of either profile that says whether onboarding was finished. */
 @Serializable

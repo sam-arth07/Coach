@@ -176,23 +176,16 @@ fun DiscoveryCoachCard(
 
                 Spacer(Modifier.height(2.dp))
 
-                Text(
-                    text = coach.subcategory?.takeIf { it.isNotBlank() } ?: coach.location,
-                    style = CoachTheme.typography.bodyMedium,
-                    color = CoachTheme.colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Spacer(Modifier.height(2.dp))
-
-                Text(
-                    text = if (coach.deliveryMode == DeliveryMode.IN_PERSON) coach.location else coach.deliveryMode.placeLabel(),
-                    style = CoachTheme.typography.bodyMedium,
-                    color = CoachTheme.colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                coach.descriptionLines().forEach { line ->
+                    Text(
+                        text = line,
+                        style = CoachTheme.typography.bodyMedium,
+                        color = CoachTheme.colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(2.dp))
+                }
 
                 Spacer(Modifier.height(CoachTheme.spacing.small))
 
@@ -231,4 +224,11 @@ fun DiscoveryCoachCard(
             }
         }
     }
+}
+
+/** What they teach and where, always two lines so that the cards in a row are equally tall. */
+private fun Coach.descriptionLines(): List<String> {
+    val place = location.takeIf { deliveryMode == DeliveryMode.IN_PERSON && it.isNotBlank() } ?: deliveryMode.placeLabel()
+    val subject = subcategory?.takeIf { it.isNotBlank() } ?: location.takeIf { it != place }
+    return listOf(subject.orEmpty(), place)
 }

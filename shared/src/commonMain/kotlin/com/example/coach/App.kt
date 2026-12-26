@@ -22,6 +22,7 @@ import androidx.navigation3.ui.NavDisplay
 import coil3.compose.setSingletonImageLoaderFactory
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.image.createCoachImageLoader
+import com.example.coach.core.link.AppLinks
 import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.push.CoachPush
 import com.example.coach.core.session.AppVisibility
@@ -100,6 +101,7 @@ import com.example.coach.navigation.Routes
 import com.example.coach.navigation.isTab
 import com.example.coach.navigation.isWorthShowing
 import com.example.coach.navigation.openNotification
+import com.example.coach.navigation.openSharedCoach
 import com.example.coach.navigation.startStack
 import io.ktor.client.HttpClient
 import kmp.push.Push
@@ -149,6 +151,10 @@ private fun CoachApp() {
                 push.start()
                 Push.showInForeground = { navViewModel.isWorthShowing(it, session.activeRole) }
                 Push.opened.collectLatest { navViewModel.openNotification(it, session) }
+            }
+
+            LaunchedEffect(Unit) {
+                AppLinks.openedCoaches.collectLatest { navViewModel.openSharedCoach(it) }
             }
 
             // The first screen on the stack, because guests see a home screen too.
@@ -521,6 +527,9 @@ private fun CoachApp() {
                                         }
                                         CoachProfileContract.Effect.NavigateToDeleteAccount -> {
                                             navViewModel.navigateTo(Routes.DeleteAccount)
+                                        }
+                                        is CoachProfileContract.Effect.NavigateToPage -> {
+                                            navViewModel.navigateTo(Routes.CoachDetail(effect.coachId))
                                         }
                                         CoachProfileContract.Effect.NavigateBack -> {
                                             navViewModel.pop()

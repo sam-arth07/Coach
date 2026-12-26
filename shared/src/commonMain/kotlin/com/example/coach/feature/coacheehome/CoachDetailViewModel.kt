@@ -6,6 +6,7 @@ import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.ReviewRepository
+import com.example.coach.core.data.UserRepository
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
@@ -33,6 +34,7 @@ class CoachDetailViewModel(
     private val reviewRepository: ReviewRepository,
     private val bookingRepository: BookingRepository,
     private val queriesRepository: QueriesRepository,
+    private val userRepository: UserRepository,
     private val session: SessionManager
 ) : ViewModel() {
 
@@ -55,6 +57,7 @@ class CoachDetailViewModel(
             is CoachDetailContract.Intent.Load -> {
                 if (coachId != intent.coachId) {
                     coachId = intent.coachId
+                    findOutWhoIsLooking(intent.coachId)
                     load(intent.coachId)
                 } else {
                     refreshFreeTimes(intent.coachId)
@@ -103,13 +106,26 @@ class CoachDetailViewModel(
         }
     }
 
+    /** Asks the backend whether the page is the coach's own, because the session only knows Clerk's id. */
+    private fun findOutWhoIsLooking(coachId: String) {
+        if (session.activeRole != UserRole.COACH) return
+        _state.update { it.copy(viewer = CoachDetailContract.Viewer.OTHER_COACH) }
+        viewModelScope.launch {
+            runCatching { userRepository.getId() }.onSuccess { id ->
+                if (id == coachId) _state.update { it.copy(viewer = CoachDetailContract.Viewer.OWNER) }
+            }
+        }
+    }
+
     /** Opens a screen about this coach. A guest has to sign in first, because the backend refuses them there. */
     private fun leaveFor(guestMessage: String, screen: (String) -> CoachDetailContract.Effect) {
         val id = coachId ?: return
         viewModelScope.launch {
-            if (session.activeRole == UserRole.GUEST) {
+            if (session.account == null) {
                 _effect.emit(CoachDetailContract.Effect.ShowSnackbar(guestMessage))
                 _effect.emit(CoachDetailContract.Effect.NavigateToWelcome)
+            } else if (_state.value.viewer != CoachDetailContract.Viewer.LEARNER) {
+                _effect.emit(CoachDetailContract.Effect.ShowSnackbar("Only learners can book and write"))
             } else {
                 _effect.emit(screen(id))
             }

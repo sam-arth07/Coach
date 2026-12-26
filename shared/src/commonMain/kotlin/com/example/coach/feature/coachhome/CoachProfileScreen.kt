@@ -140,6 +140,17 @@ fun CoachProfileScreen(
                     }
                 }
 
+                if (state.hasPage) {
+                    Spacer(Modifier.height(CoachTheme.spacing.medium))
+                    CoachButton(
+                        text = "See and share my page",
+                        onClick = { onIntent(CoachProfileContract.Intent.OnPageClicked) },
+                        loading = state.isOpeningPage,
+                        variant = CoachButtonVariant.Outlined,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
                 Spacer(Modifier.height(CoachTheme.spacing.large))
 
                 // Portfolio photos — what coachees see as the hero carousel.

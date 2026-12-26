@@ -52,6 +52,7 @@ import com.composables.icons.lucide.MapPin
 import com.composables.icons.lucide.Share2
 import com.composables.icons.lucide.Users
 import com.composables.icons.lucide.Zap
+import com.example.coach.core.link.coachPageUrl
 import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.Coach
@@ -497,7 +498,21 @@ private fun CoachDetailContent(
         CoachStickyBottomBar(
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            ContactActions(state, coach, onIntent)
+            when (state.viewer) {
+                CoachDetailContract.Viewer.LEARNER -> ContactActions(state, coach, onIntent)
+                CoachDetailContract.Viewer.OWNER -> CoachButton(
+                    text = "Share my page",
+                    onClick = { onIntent(CoachDetailContract.Intent.OnShareClicked) },
+                    modifier = Modifier.weight(1f)
+                )
+                CoachDetailContract.Viewer.OTHER_COACH -> Text(
+                    text = "To book or write, switch to learning on your profile",
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
 
         // ── ⑨ Share sheet ────────────────────────────────────────────────────
@@ -518,7 +533,7 @@ private fun CoachDetailContent(
                 Spacer(Modifier.height(sp.large))
                 // Visual-only branded preview — the same "preview card" mental model as
                 // District's booking share card. This is NOT rendered to an image; the
-                // actual Copy Link / Share buttons below still send the plain deep-link text.
+                // actual Copy Link / Share buttons below send the address of the coach's web page.
                 SharePreviewCard(
                     coach = coach,
                     categoryName = coach.subcategory ?: state.categoryNames.firstOrNull(),
@@ -536,7 +551,7 @@ private fun CoachDetailContent(
                         label = "Copy Link",
                         onClick = {
                             clipboardManager.setText(
-                                AnnotatedString("coachapp://coach/${coach.id}")
+                                AnnotatedString(coachPageUrl(coach.id))
                             )
                             onIntent(CoachDetailContract.Intent.OnCopyLinkClicked)
                         }
@@ -545,7 +560,7 @@ private fun CoachDetailContent(
                         icon = Lucide.Share2,
                         label = "Share",
                         onClick = {
-                            shareText("coachapp://coach/${coach.id}")
+                            shareText("${coach.name} on Coach: ${coachPageUrl(coach.id)}")
                             onIntent(CoachDetailContract.Intent.OnShareExternalClicked)
                         }
                     )
