@@ -122,7 +122,7 @@ The app follows the phone's light or dark setting. `App()` applies `CoachTheme` 
 
 ### Push notifications
 
-`push/` is a reusable module that knows nothing about Coach; its README explains how it works and how to add it to another app. Keep it that way: what is specific to Coach is in `core/push/CoachPush.kt` (who is registered) and `navigation/NotificationRoutes.kt` (what a tap opens), and coach-backend's `internal/notification` decides what is sent. Without `androidApp/google-services.json` and `iosApp/iosApp/GoogleService-Info.plist` the app runs with push notifications off.
+`push/` is a reusable module that knows nothing about Coach; its README explains how it works and how to add it to another app. Keep it that way: what is specific to Coach is in `core/push/CoachPush.kt` (who is registered) and `navigation/NotificationRoutes.kt` (what a tap opens), and coach-backend's `internal/notification` decides what is sent. Whoever turned notifications off is told on the chats tab (`NotificationsOffCard`); anything else that promises a notification should check `rememberNotificationsBlocked()`. Without `androidApp/google-services.json` and `iosApp/iosApp/GoogleService-Info.plist` the app runs with push notifications off.
 
 ### Photos
 

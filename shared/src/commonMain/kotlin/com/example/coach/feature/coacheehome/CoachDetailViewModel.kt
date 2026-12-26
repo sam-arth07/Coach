@@ -12,14 +12,16 @@ import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
+import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachSnackbarType
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val SHOWN_FREE_TIMES = 4
 
@@ -136,7 +138,12 @@ class CoachDetailViewModel(
 
     /** Without an answer it shows as off, and turning it on again does no harm. */
     private suspend fun loadAlert(coachId: String) {
-        if (session.account == null || !_state.value.canAskForAlert) return
+        if (session.account == null) return
+        if (!_state.value.canAskForAlert) {
+            // The backend turns it off once it has told them.
+            _state.update { it.copy(isAlertOn = false) }
+            return
+        }
         runCatching { bookingRepository.isAlertOn(coachId) }
             .onSuccess { isOn -> _state.update { if (it.isSavingAlert) it else it.copy(isAlertOn = isOn) } }
     }
@@ -146,14 +153,17 @@ class CoachDetailViewModel(
         val coach = s.coach
         if (coach == null || s.isSavingAlert) return
         _state.update { it.copy(isSavingAlert = true) }
-        try {
-            bookingRepository.setAlert(coach.id, !s.isAlertOn)
-            _state.update { it.copy(isAlertOn = !s.isAlertOn) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            _effect.emit(CoachDetailContract.Effect.ShowSnackbar(e.message ?: "Couldn't save that", CoachSnackbarType.Error))
-        } finally {
+        // Whoever leaves the page right away still expects it to be saved.
+        withContext(NonCancellable) {
+            runCatching { bookingRepository.setAlert(coach.id, !s.isAlertOn) }
+                .onSuccess { _state.update { it.copy(isAlertOn = !s.isAlertOn) } }
+                .onFailure {
+                    // Not an effect, because they may be on another screen by now.
+                    CoachSnackbarManager.show(
+                        "Couldn't change the notification about ${coach.name}. Try again.",
+                        CoachSnackbarType.Error
+                    )
+                }
             _state.update { it.copy(isSavingAlert = false) }
         }
     }

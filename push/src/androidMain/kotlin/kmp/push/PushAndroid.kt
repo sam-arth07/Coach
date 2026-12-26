@@ -103,13 +103,28 @@ internal class AndroidPushPlatform(private val application: Application) : PushP
         val activity = activity.get() ?: return
         val permission = Manifest.permission.POST_NOTIFICATIONS
         val isAllowed = activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
-        // Android can restore the settings from a backup, but not the permission,
-        // so what counts is having asked since this installation.
-        val installedAt = activity.packageManager.getPackageInfo(activity.packageName, 0).firstInstallTime
-        if (!isAllowed && settings.getLong("askedInInstall", 0) != installedAt) {
-            settings.edit().putLong("askedInInstall", installedAt).apply()
+        if (!isAllowed && !hasAsked) {
+            hasAsked = true
             activity.requestPermissions(arrayOf(permission), PERMISSION_REQUEST)
         }
+    }
+
+    // Android can restore the settings from a backup, but not the permission,
+    // so what counts is having asked since this installation.
+    private var hasAsked: Boolean
+        get() = settings.getLong("askedInInstall", 0) == installedAt()
+        set(value) = settings.edit().putLong("askedInInstall", if (value) installedAt() else 0).apply()
+
+    private fun installedAt(): Long = application.packageManager.getPackageInfo(application.packageName, 0).firstInstallTime
+
+    override suspend fun isBlocked(): Boolean {
+        val manager = application.getSystemService(NotificationManager::class.java)
+        if (!manager.areNotificationsEnabled()) {
+            // From this version on they are off until the user is asked.
+            return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || hasAsked
+        }
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            manager.getNotificationChannel(PushAndroid.CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {

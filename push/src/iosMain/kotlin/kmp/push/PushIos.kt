@@ -7,6 +7,7 @@ import platform.Foundation.NSUserDefaults
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
+import platform.UserNotifications.UNAuthorizationStatusDenied
 import platform.UserNotifications.UNUserNotificationCenter
 
 /**
@@ -59,6 +60,12 @@ private class IosPushPlatform(private val bridge: PushBridge) : PushPlatform {
         UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(
             UNAuthorizationOptionAlert or UNAuthorizationOptionBadge or UNAuthorizationOptionSound
         ) { _, _ -> }
+    }
+
+    override suspend fun isBlocked(): Boolean = suspendCancellableCoroutine { continuation ->
+        UNUserNotificationCenter.currentNotificationCenter().getNotificationSettingsWithCompletionHandler { current ->
+            continuation.resume(current?.authorizationStatus == UNAuthorizationStatusDenied)
+        }
     }
 }
 

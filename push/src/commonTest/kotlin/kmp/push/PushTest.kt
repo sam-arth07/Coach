@@ -36,6 +36,8 @@ class PushTest {
         }
 
         override fun requestPermission() = Unit
+
+        override suspend fun isBlocked() = true
     }
 
     private val user = MutableSharedFlow<String?>(replay = 1)

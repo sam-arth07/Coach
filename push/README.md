@@ -17,6 +17,9 @@ Push.keepRegistered(scope, userId) { deviceId -> api.registerDevice(deviceId) }
 // When the user can see why.
 Push.requestPermission()
 
+// The user turned notifications off. Check it whenever the app comes back on screen.
+if (Push.isBlocked()) { /* say so, with a button to the phone's settings */ }
+
 // The data the server put in the notification.
 Push.opened.collect { data -> /* open a screen */ }
 

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageSquare
 import com.example.coach.core.model.QueryThread
+import com.example.coach.core.push.NotificationsOffCard
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
@@ -86,6 +87,7 @@ private fun ThreadList(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            NotificationsOffCard(Modifier.padding(bottom = CoachTheme.spacing.small))
             // Thread list / loading / empty state
             Box(modifier = Modifier.weight(1f)) {
                 when {

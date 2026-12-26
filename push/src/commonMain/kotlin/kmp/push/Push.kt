@@ -49,6 +49,13 @@ object Push {
     }
 
     /**
+     * Whether the user turned notifications off, so that only they can turn them on again, in
+     * the phone's settings. False before they were asked. They can change it whenever the app isn't
+     * on screen, so check again when it returns.
+     */
+    suspend fun isBlocked(): Boolean = platform?.isBlocked() == true
+
+    /**
      * Keeps this device registered for whoever is signed in. Call it once per process.
      *
      * @param userId the signed-in user, null once nobody is. It must emit nothing
@@ -99,6 +106,8 @@ internal interface PushPlatform {
     suspend fun unregister()
 
     fun requestPermission()
+
+    suspend fun isBlocked(): Boolean
 }
 
 private const val MAX_ATTEMPTS = 10
