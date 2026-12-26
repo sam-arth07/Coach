@@ -57,12 +57,14 @@ import com.composables.icons.lucide.MapPin
 import com.composables.icons.lucide.Share2
 import com.composables.icons.lucide.Users
 import com.composables.icons.lucide.Zap
+import com.example.coach.core.camera.rememberOpenAppSettings
 import com.example.coach.core.link.coachPageUrl
 import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.ResponsiveTier
 import com.example.coach.core.model.VerificationStatus
+import com.example.coach.core.push.rememberNotificationsBlocked
 import com.example.coach.core.time.startLabel
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
@@ -666,20 +668,26 @@ private fun FreeTimeAlert(
     modifier: Modifier = Modifier
 ) {
     val firstName = coach.name.substringBefore(' ')
+    val isBlocked = rememberNotificationsBlocked()
+    val openSettings = rememberOpenAppSettings()
     SectionCard(
         title = if (coach.acceptingRequests) "Fully booked right now" else "Taking a break",
         modifier = modifier
     ) {
         Text(
-            text = if (state.isAlertOn) {
-                "You'll get a notification once you can book $firstName."
-            } else {
-                "Times become free when others cancel or $firstName adds new ones."
+            text = when {
+                state.isAlertOn && isBlocked -> "Notifications are off on this phone. Turn them on to hear when you can book $firstName."
+                state.isAlertOn -> "You'll get a notification once you can book $firstName."
+                else -> "Times become free when others cancel or $firstName adds new ones."
             },
             style = CoachTheme.typography.bodyMedium,
             color = CoachTheme.colors.textSecondary
         )
         Spacer(Modifier.height(CoachTheme.spacing.small))
+        if (state.isAlertOn && isBlocked) {
+            CoachButton(text = "Open settings", onClick = openSettings, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(CoachTheme.spacing.small))
+        }
         CoachButton(
             text = if (state.isAlertOn) "Don't tell me any more" else "Tell me when a time is free",
             onClick = { onIntent(CoachDetailContract.Intent.OnAlertClicked) },
