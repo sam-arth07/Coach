@@ -119,6 +119,8 @@ class SessionDetailViewModel(
             return
         }
         bookingId = id
+        val saved = bookingRepository.savedUpcoming(_state.value.isCoachView).find { it.id == id }
+        _state.update { it.copy(booking = saved) }
         follow(id)
         loadEarlier(id)
     }
@@ -130,10 +132,18 @@ class SessionDetailViewModel(
             bookingRepository.booking(id).collect { result ->
                 result
                     .onSuccess { booking ->
-                        _state.update { it.copy(booking = booking, error = null) }
+                        _state.update { it.copy(booking = booking, error = null, isOutOfDate = false) }
                         if (_state.value.learner == null) loadLearner(booking)
                     }
-                    .onFailure { e -> _state.update { it.copy(error = e.message ?: "Couldn't load this session") } }
+                    .onFailure { e ->
+                        _state.update {
+                            if (it.booking != null) {
+                                it.copy(isOutOfDate = true)
+                            } else {
+                                it.copy(error = e.message ?: "Couldn't load this session")
+                            }
+                        }
+                    }
             }
         }
     }

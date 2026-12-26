@@ -56,6 +56,7 @@ fun SessionDetailScreen(
                 .padding(padding),
             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
         ) {
+            if (state.isOutOfDate) OutOfDateText()
             BookingSummary(booking, state.isCoachView, otherName)
             JoinSession(state, otherFirstName, onIntent)
             if (state.canSetPaid) PaidSwitch(state, onIntent)

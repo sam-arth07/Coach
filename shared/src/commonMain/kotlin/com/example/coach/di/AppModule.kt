@@ -41,6 +41,7 @@ import com.example.coach.core.data.RemoteSavedCoachRepository
 import com.example.coach.core.data.RemoteUserRepository
 import com.example.coach.core.data.ReviewRepository
 import com.example.coach.core.data.SavedCoachRepository
+import com.example.coach.core.data.SavedSessions
 import com.example.coach.core.data.UserRepository
 import com.example.coach.core.network.NetworkConfig
 import com.example.coach.core.network.createMediaHttpClient
@@ -146,8 +147,9 @@ val appModule = module {
     single<InterestRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteInterestRepository(get()) else MockInterestRepository(get())
     }
+    single { SavedSessions(get(), get()) }
     single<BookingRepository> {
-        if (NetworkConfig.useRemoteBackend) RemoteBookingRepository(get(), get()) else MockBookingRepository(get(), get())
+        if (NetworkConfig.useRemoteBackend) RemoteBookingRepository(get(), get(), get()) else MockBookingRepository(get(), get())
     }
     single<LearnerRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteLearnerRepository(get()) else MockLearnerRepository()

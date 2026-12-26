@@ -52,6 +52,9 @@ interface BookingRepository {
     /** Sessions that are still to come, soonest first. */
     fun upcoming(asCoach: Boolean): Flow<Result<List<Booking>>>
 
+    /** What [upcoming] gave last on this phone, to show until it answers. Some may have changed or been cancelled. */
+    fun savedUpcoming(asCoach: Boolean): List<Booking> = emptyList()
+
     /** Sessions that are over or cancelled, latest first. */
     suspend fun getPast(asCoach: Boolean, offset: Int): PagedResponse<Booking>
 

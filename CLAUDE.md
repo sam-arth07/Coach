@@ -92,6 +92,8 @@ Adding a screen requires touching four places:
 
 After a session the coach can write a summary for the learner (`SessionSummary*`, `Booking.summary`), which both see on the session, followed by the ones of their earlier sessions. It is not the private note below.
 
+The next sessions are also kept on the phone (`SavedSessions`), because the backend can take a minute to wake up and people look up a session on the way to it. A screen shows `savedUpcoming()` until the newest arrive, and says so if they don't (`isOutOfDate`). Keep anything else to show at launch in `SessionStore`'s cache too: it is forgotten with the account and isn't backed up.
+
 A learner can ask on a coach's page for a notification once the coach can be booked again (`isAlertOn`, `setAlert`). The backend sends it once.
 
 ### Notes about learners

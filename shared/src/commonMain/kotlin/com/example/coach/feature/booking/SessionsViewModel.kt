@@ -33,6 +33,8 @@ class SessionsViewModel(
     private var pastJob: Job? = null
 
     init {
+        val saved = bookingRepository.savedUpcoming(isCoachView)
+        if (saved.isNotEmpty()) _state.update { it.copy(upcoming = saved) }
         viewModelScope.launch {
             bookingRepository.upcoming(isCoachView).collect { result ->
                 result.onSuccess(::showUpcoming).onFailure(::showFailure)
@@ -71,13 +73,21 @@ class SessionsViewModel(
     private fun showUpcoming(sessions: List<Booking>) {
         val ids = sessions.map { it.id }.toSet()
         val hasOneLeft = _state.value.upcoming.orEmpty().any { it.id !in ids }
-        _state.update { it.copy(upcoming = sessions, error = if (it.past == null) it.error else null) }
-        // It ended or was cancelled, so it belongs to the past ones now.
-        if (hasOneLeft) loadPast()
+        _state.update { it.copy(upcoming = sessions, isOutOfDate = false, error = if (it.past == null) it.error else null) }
+        // It ended or was cancelled, so it belongs to the past ones now. Or those couldn't be loaded before.
+        val isPastMissing = _state.value.past == null && pastJob?.isActive != true
+        if (hasOneLeft || isPastMissing) loadPast()
     }
 
     private fun showFailure(cause: Throwable) {
-        _state.update { it.copy(error = cause.message ?: "Couldn't load your sessions") }
+        _state.update {
+            // The next sessions matter most, so they stay.
+            if (it.upcoming.isNullOrEmpty()) {
+                it.copy(error = cause.message ?: "Couldn't load your sessions")
+            } else {
+                it.copy(isOutOfDate = true)
+            }
+        }
     }
 
     /** The other side may have changed it since the list was loaded. */
@@ -121,7 +131,12 @@ class SessionsViewModel(
             try {
                 val page = getPast(isUnpaidOnly, offset = 0)
                 _state.update {
-                    it.copy(past = page.items, pastTotal = page.total, isUnpaidOnly = isUnpaidOnly)
+                    it.copy(
+                        past = page.items,
+                        pastTotal = page.total,
+                        isUnpaidOnly = isUnpaidOnly,
+                        error = if (it.upcoming == null) it.error else null
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
