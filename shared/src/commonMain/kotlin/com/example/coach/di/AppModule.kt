@@ -18,11 +18,13 @@ import com.example.coach.core.data.MockCoachRepository
 import com.example.coach.core.data.MockCoacheeProfileRepository
 import com.example.coach.core.data.MockInterestRepository
 import com.example.coach.core.data.MockLearnerRepository
+import com.example.coach.core.data.MockPracticeRepository
 import com.example.coach.core.data.MockProfileImageRepository
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.MockReviewRepository
 import com.example.coach.core.data.MockSavedCoachRepository
 import com.example.coach.core.data.MockUserRepository
+import com.example.coach.core.data.PracticeRepository
 import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.RemoteBookingRepository
@@ -31,6 +33,7 @@ import com.example.coach.core.data.RemoteCoachRepository
 import com.example.coach.core.data.RemoteCoacheeProfileRepository
 import com.example.coach.core.data.RemoteInterestRepository
 import com.example.coach.core.data.RemoteLearnerRepository
+import com.example.coach.core.data.RemotePracticeRepository
 import com.example.coach.core.data.RemoteProfileImageRepository
 import com.example.coach.core.data.RemoteQueriesRepository
 import com.example.coach.core.data.RemoteReviewRepository
@@ -73,6 +76,8 @@ import com.example.coach.feature.onboarding.SelfieCaptureViewModel
 import com.example.coach.feature.onboarding.SplashViewModel
 import com.example.coach.feature.onboarding.VerifyOtpViewModel
 import com.example.coach.feature.onboarding.WelcomeViewModel
+import com.example.coach.feature.practice.PracticeCardViewModel
+import com.example.coach.feature.practice.PracticeViewModel
 import com.example.coach.feature.queries.QueriesViewModel
 import com.example.coach.feature.reviews.MyReviewsViewModel
 import com.example.coach.feature.sendinterest.SendInterestViewModel
@@ -147,6 +152,9 @@ val appModule = module {
     single<LearnerRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteLearnerRepository(get()) else MockLearnerRepository()
     }
+    single<PracticeRepository> {
+        if (NetworkConfig.useRemoteBackend) RemotePracticeRepository(get(), get()) else MockPracticeRepository()
+    }
     single<ReviewRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteReviewRepository(get()) else MockReviewRepository()
     }
@@ -183,5 +191,7 @@ val appModule = module {
     viewModelOf(::SessionTimesViewModel)
     viewModelOf(::LearnerViewModel)
     viewModelOf(::LearnersViewModel)
+    viewModelOf(::PracticeViewModel)
+    viewModelOf(::PracticeCardViewModel)
     viewModelOf(::MyReviewsViewModel)
 }

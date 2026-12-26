@@ -89,6 +89,14 @@ fun SessionDetailScreen(
                 },
                 modifier = Modifier.fillMaxWidth()
             )
+            if (!booking.accountDeleted) {
+                CoachButton(
+                    text = if (state.isCoachView) "Practice for $otherFirstName" else "Your practice",
+                    onClick = { onIntent(SessionDetailContract.Intent.OnPracticeClicked) },
+                    variant = CoachButtonVariant.Outlined,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             if (state.isCoachView && !booking.accountDeleted) {
                 CoachButton(
                     text = if (state.learner?.note?.isNotBlank() == true) {

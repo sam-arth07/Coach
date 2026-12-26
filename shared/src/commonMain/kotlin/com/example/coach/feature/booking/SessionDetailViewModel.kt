@@ -52,21 +52,27 @@ class SessionDetailViewModel(
                 follow(it)
                 loadEarlier(it)
             }
-            SessionDetailContract.Intent.OnMessageClicked -> leaveFor { chat(it, rate = false) }
-            SessionDetailContract.Intent.OnRateClicked -> leaveFor { chat(it, rate = true) }
-            is SessionDetailContract.Intent.OnBookAgainClicked ->
-                leaveFor { SessionDetailContract.Effect.NavigateToBookSession(it.coachId, intent.startsAtEpochMs) }
+            is SessionDetailContract.Intent.LeaveIntent -> handleLeaveIntent(intent)
             SessionDetailContract.Intent.OnCalendarAppMissing -> emit(
                 SessionDetailContract.Effect.ShowSnackbar("There is no calendar app on this phone", CoachSnackbarType.Error)
             )
-            SessionDetailContract.Intent.OnChangeTimeClicked ->
-                leaveFor { SessionDetailContract.Effect.NavigateToMoveSession(it.id) }
             SessionDetailContract.Intent.OnLinkNotOpened ->
                 emit(SessionDetailContract.Effect.ShowSnackbar("Couldn't open the meeting link", CoachSnackbarType.Error))
             is SessionDetailContract.Intent.CoachIntent -> handleCoachIntent(intent)
             is SessionDetailContract.Intent.CancelIntent -> handleCancelIntent(intent)
             SessionDetailContract.Intent.OnMoreEarlierClicked -> loadMoreEarlier()
             SessionDetailContract.Intent.OnBackClicked -> emit(SessionDetailContract.Effect.NavigateBack)
+        }
+    }
+
+    private fun handleLeaveIntent(intent: SessionDetailContract.Intent.LeaveIntent) = leaveFor {
+        when (intent) {
+            SessionDetailContract.Intent.OnMessageClicked -> chat(it, rate = false)
+            SessionDetailContract.Intent.OnRateClicked -> chat(it, rate = true)
+            SessionDetailContract.Intent.OnPracticeClicked -> SessionDetailContract.Effect.NavigateToPractice(it.threadId)
+            SessionDetailContract.Intent.OnChangeTimeClicked -> SessionDetailContract.Effect.NavigateToMoveSession(it.id)
+            is SessionDetailContract.Intent.OnBookAgainClicked ->
+                SessionDetailContract.Effect.NavigateToBookSession(it.coachId, intent.startsAtEpochMs)
         }
     }
 

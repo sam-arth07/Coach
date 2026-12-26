@@ -107,6 +107,11 @@ import com.example.coach.feature.onboarding.VerifyOtpViewModel
 import com.example.coach.feature.onboarding.WelcomeContract
 import com.example.coach.feature.onboarding.WelcomeScreen
 import com.example.coach.feature.onboarding.WelcomeViewModel
+import com.example.coach.feature.practice.PracticeCardContract
+import com.example.coach.feature.practice.PracticeCardViewModel
+import com.example.coach.feature.practice.PracticeContract
+import com.example.coach.feature.practice.PracticeScreen
+import com.example.coach.feature.practice.PracticeViewModel
 import com.example.coach.feature.queries.QueriesContract
 import com.example.coach.feature.queries.QueriesScreen
 import com.example.coach.feature.queries.QueriesViewModel
@@ -418,10 +423,35 @@ private fun CoachApp() {
                                 }
                             }
 
+                            val practiceViewModel: PracticeCardViewModel = koinViewModel()
+                            val practice by practiceViewModel.state.collectAsState()
+                            val isAppVisible by visibility.isVisible.collectAsState()
+
+                            LaunchedEffect(practiceViewModel, isAppVisible) {
+                                if (isAppVisible) practiceViewModel.handleIntent(PracticeCardContract.Intent.OnShown)
+                            }
+
+                            LaunchedEffect(practiceViewModel) {
+                                practiceViewModel.effect.collect { effect ->
+                                    when (effect) {
+                                        is PracticeCardContract.Effect.NavigateToPractice -> {
+                                            navViewModel.navigateTo(Routes.Practice(effect.threadId))
+                                        }
+                                        is PracticeCardContract.Effect.ShowSnackbar -> {
+                                            CoachSnackbarManager.show(effect.message, effect.type)
+                                        }
+                                    }
+                                }
+                            }
+
                             CoacheeHomeScreen(
                                 state = state,
                                 onIntent = { intent ->
                                     coacheeHomeViewModel.handleIntent(intent)
+                                },
+                                practice = practice,
+                                onPracticeIntent = { intent ->
+                                    practiceViewModel.handleIntent(intent)
                                 }
                             )
                         }
@@ -961,6 +991,9 @@ private fun CoachApp() {
                                         is SessionDetailContract.Effect.NavigateToLearner -> {
                                             navViewModel.navigateTo(Routes.Learner(effect.threadId, effect.name))
                                         }
+                                        is SessionDetailContract.Effect.NavigateToPractice -> {
+                                            navViewModel.navigateTo(Routes.Practice(effect.threadId))
+                                        }
                                         SessionDetailContract.Effect.NavigateBack -> {
                                             navViewModel.pop()
                                         }
@@ -1028,6 +1061,9 @@ private fun CoachApp() {
                                         LearnerContract.Effect.NavigateBack -> {
                                             navViewModel.pop()
                                         }
+                                        is LearnerContract.Effect.NavigateToPractice -> {
+                                            navViewModel.navigateTo(Routes.Practice(effect.threadId))
+                                        }
                                         is LearnerContract.Effect.ShowSnackbar -> {
                                             CoachSnackbarManager.show(effect.message, effect.type)
                                         }
@@ -1040,6 +1076,35 @@ private fun CoachApp() {
                                 state = state,
                                 onIntent = { intent ->
                                     learnerViewModel.handleIntent(intent)
+                                }
+                            )
+                        }
+                        entry<Routes.Practice> { key ->
+                            val practiceViewModel: PracticeViewModel = koinViewModel()
+                            val state by practiceViewModel.state.collectAsState()
+                            val isAppVisible by visibility.isVisible.collectAsState()
+
+                            LaunchedEffect(key, isAppVisible, navViewModel.refreshes) {
+                                if (isAppVisible) practiceViewModel.handleIntent(PracticeContract.Intent.Load(key.threadId))
+                            }
+
+                            LaunchedEffect(practiceViewModel) {
+                                practiceViewModel.effect.collect { effect ->
+                                    when (effect) {
+                                        PracticeContract.Effect.NavigateBack -> {
+                                            navViewModel.pop()
+                                        }
+                                        is PracticeContract.Effect.ShowSnackbar -> {
+                                            CoachSnackbarManager.show(effect.message, effect.type)
+                                        }
+                                    }
+                                }
+                            }
+
+                            PracticeScreen(
+                                state = state,
+                                onIntent = { intent ->
+                                    practiceViewModel.handleIntent(intent)
                                 }
                             )
                         }

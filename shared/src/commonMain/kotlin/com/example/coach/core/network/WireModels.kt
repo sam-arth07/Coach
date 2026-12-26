@@ -102,6 +102,12 @@ data class CreateBookingRequestBody(
 data class MoveBookingRequestBody(val startsAtEpochMs: Long)
 
 @Serializable
+data class AddTaskRequestBody(val text: String, val requestId: String)
+
+@Serializable
+data class TaskDoneRequestBody(val done: Boolean)
+
+@Serializable
 data class SaveNoteRequestBody(val text: String)
 
 @Serializable

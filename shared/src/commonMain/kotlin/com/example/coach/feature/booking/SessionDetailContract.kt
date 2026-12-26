@@ -67,14 +67,18 @@ interface SessionDetailContract {
     sealed interface Intent {
         data class Load(val bookingId: String) : Intent
         data object OnRetryClicked : Intent
-        data object OnMessageClicked : Intent
-        data object OnRateClicked : Intent
         data object OnMoreEarlierClicked : Intent
+        data object OnCalendarAppMissing : Intent
+
+        /** What opens another screen about this session or the other person. */
+        sealed interface LeaveIntent : Intent
+        data object OnMessageClicked : LeaveIntent
+        data object OnRateClicked : LeaveIntent
+        data object OnPracticeClicked : LeaveIntent
+        data object OnChangeTimeClicked : LeaveIntent
 
         /** @param startsAtEpochMs The time to book, null to pick one. */
-        data class OnBookAgainClicked(val startsAtEpochMs: Long? = null) : Intent
-        data object OnCalendarAppMissing : Intent
-        data object OnChangeTimeClicked : Intent
+        data class OnBookAgainClicked(val startsAtEpochMs: Long? = null) : LeaveIntent
         data object OnLinkNotOpened : Intent
 
         /** What only the coach can do. */
@@ -100,6 +104,7 @@ interface SessionDetailContract {
         data class NavigateToLearner(val threadId: String, val name: String) : Effect
         data object NavigateToSessionHours : Effect
         data class NavigateToSummary(val bookingId: String) : Effect
+        data class NavigateToPractice(val threadId: String) : Effect
         data class NavigateToMoveSession(val bookingId: String) : Effect
         data class ShowSnackbar(
             val message: String,

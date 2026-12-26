@@ -38,17 +38,18 @@ class LearnerViewModel(private val learnerRepository: LearnerRepository) : ViewM
             is LearnerContract.Intent.OnNoteChanged ->
                 _state.update { if (it.isSaving) it else it.copy(note = intent.text.take(MAX_LEARNER_NOTE_LENGTH)) }
             LearnerContract.Intent.OnSaveClicked -> save()
+            LearnerContract.Intent.OnPracticeClicked -> threadId?.let { emit(LearnerContract.Effect.NavigateToPractice(it)) }
             LearnerContract.Intent.OnBackClicked -> goBack()
             LearnerContract.Intent.OnDiscardConfirmed -> {
                 _state.update { it.copy(isConfirmingDiscard = false) }
-                leave()
+                emit(LearnerContract.Effect.NavigateBack)
             }
             LearnerContract.Intent.OnDiscardDismissed -> _state.update { it.copy(isConfirmingDiscard = false) }
         }
     }
 
-    private fun leave() {
-        viewModelScope.launch { _effect.send(LearnerContract.Effect.NavigateBack) }
+    private fun emit(effect: LearnerContract.Effect) {
+        viewModelScope.launch { _effect.send(effect) }
     }
 
     private fun goBack() {
@@ -57,7 +58,7 @@ class LearnerViewModel(private val learnerRepository: LearnerRepository) : ViewM
             // The note may be saved already, so the answer decides where to go.
             s.isSaving -> Unit
             s.hasUnsavedChanges -> _state.update { it.copy(isConfirmingDiscard = true) }
-            else -> leave()
+            else -> emit(LearnerContract.Effect.NavigateBack)
         }
     }
 
