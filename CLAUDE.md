@@ -35,6 +35,10 @@ iOS: open `iosApp/` in Xcode and run from there.
 
 Merging to master publishes a signed APK on GitHub Releases when the Android app changed (`.github/workflows/release.yml`). The version is semver and comes from the git tags, so never edit a version number. Before merging, label a pull request `release:minor` if it adds a feature, or `release:major` if it breaks something for people on older versions. Without a label it is a patch.
 
+### R8
+
+Release builds go through R8 in full mode, which removes and renames what it can't see being used, so a release can crash where a debug build works. After adding or updating a library, run the release app and not only the build. The rules are in `androidApp/proguard-rules.pro`, which also replaces the Clerk SDK's own, so sign in with a release build after updating Clerk. Keep rules narrow: [R8 Configuration Analyzer](https://developer.android.com/r8-analyzer) shows what each one costs. Each release has a `mapping.txt.gz` for `retrace`, which makes its crash reports readable.
+
 ## Architecture
 
 ### MVI per feature
