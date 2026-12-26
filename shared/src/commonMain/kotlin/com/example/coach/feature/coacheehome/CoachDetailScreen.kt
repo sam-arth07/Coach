@@ -371,13 +371,17 @@ private fun CoachDetailContent(
                 }
             }
 
-            if (coach.acceptingRequests && state.freeTimes.isNotEmpty()) {
+            if (state.canBook) {
                 SectionCard(
                     title = "Next free times",
                     modifier = Modifier.padding(horizontal = sp.medium)
                 ) {
                     FreeTimes(state.freeTimes, onIntent)
                 }
+                Spacer(Modifier.height(sp.medium))
+            }
+            if (state.canAskForAlert) {
+                FreeTimeAlert(state, coach, onIntent, Modifier.padding(horizontal = sp.medium))
                 Spacer(Modifier.height(sp.medium))
             }
 
@@ -653,6 +657,39 @@ private fun FreeTimes(times: List<Long>, onIntent: (CoachDetailContract.Intent) 
     )
 }
 
+/** For a coach who can't be booked right now, so that the learner doesn't have to keep looking. */
+@Composable
+private fun FreeTimeAlert(
+    state: CoachDetailContract.State,
+    coach: Coach,
+    onIntent: (CoachDetailContract.Intent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val firstName = coach.name.substringBefore(' ')
+    SectionCard(
+        title = if (coach.acceptingRequests) "Fully booked right now" else "Taking a break",
+        modifier = modifier
+    ) {
+        Text(
+            text = if (state.isAlertOn) {
+                "You'll get a notification once you can book $firstName."
+            } else {
+                "Times become free when others cancel or $firstName adds new ones."
+            },
+            style = CoachTheme.typography.bodyMedium,
+            color = CoachTheme.colors.textSecondary
+        )
+        Spacer(Modifier.height(CoachTheme.spacing.small))
+        CoachButton(
+            text = if (state.isAlertOn) "Don't tell me any more" else "Tell me when a time is free",
+            onClick = { onIntent(CoachDetailContract.Intent.OnAlertClicked) },
+            loading = state.isSavingAlert,
+            variant = CoachButtonVariant.Outlined,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
 /** Booking and writing. A conversation that exists stays open to both, also when the coach takes nobody new. */
 @Composable
 private fun RowScope.ContactActions(
@@ -660,7 +697,7 @@ private fun RowScope.ContactActions(
     coach: Coach,
     onIntent: (CoachDetailContract.Intent) -> Unit
 ) {
-    val canBook = coach.acceptingRequests && state.freeTimes.isNotEmpty()
+    val canBook = state.canBook
     val canWrite = coach.acceptingRequests || state.threadId != null
     if (!coach.acceptingRequests) {
         Text(

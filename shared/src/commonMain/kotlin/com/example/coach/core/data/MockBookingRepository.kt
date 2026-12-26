@@ -96,6 +96,15 @@ class MockBookingRepository(
         )
     }
 
+    private val alerts = mutableSetOf<String>()
+
+    override suspend fun isAlertOn(coachId: String): Boolean = coachId in alerts
+
+    override suspend fun setAlert(coachId: String, isOn: Boolean) {
+        delay(300)
+        if (isOn) alerts += coachId else alerts -= coachId
+    }
+
     override suspend fun getLaterWeeks(coachId: String, startsAtEpochMs: Long): List<Long> =
         (1..4).map { startsAtEpochMs + it * 7 * 24 * HOUR_MS }
 

@@ -92,6 +92,8 @@ Adding a screen requires touching four places:
 
 After a session the coach can write a summary for the learner (`SessionSummary*`, `Booking.summary`), which both see on the session, followed by the ones of their earlier sessions. It is not the private note below.
 
+A learner can ask on a coach's page for a notification once the coach can be booked again (`isAlertOn`, `setAlert`). The backend sends it once.
+
 ### Notes about learners
 
 `feature/learner/` is for coaches: the sessions with one learner so far and the coach's private note, both found by the conversation's id. Never show the note in the learner's view.

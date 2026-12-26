@@ -55,6 +55,8 @@ private fun screenFor(data: Map<String, String>): Routes? = when (data["type"]) 
     "review" -> Routes.MyReviews
     // The coach answered the learner's review, which their page shows.
     "reviewAnswer" -> data["coachId"]?.let { Routes.CoachDetail(it) }
+    // A coach the learner waits for can be booked again.
+    "freeTime" -> data["coachId"]?.let { Routes.CoachDetail(it) }
     else -> null
 }
 
