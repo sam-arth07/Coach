@@ -276,10 +276,15 @@ class QueriesViewModelTest {
         backgroundScope.launch { viewModel.effect.collect { effects += it } }
         runCurrent()
         viewModel.handleIntent(QueriesContract.Intent.OnBookClicked(FUTURE_MS))
+        viewModel.handleIntent(QueriesContract.Intent.OnPersonClicked)
         viewModel.handleIntent(QueriesContract.Intent.OnChatDismissed)
         runCurrent()
         assertEquals(
-            listOf(QueriesContract.Effect.NavigateToBookSession("c1", FUTURE_MS), QueriesContract.Effect.NavigateBack),
+            listOf(
+                QueriesContract.Effect.NavigateToBookSession("c1", FUTURE_MS),
+                QueriesContract.Effect.NavigateToCoach("c1"),
+                QueriesContract.Effect.NavigateBack
+            ),
             effects
         )
     }
@@ -482,10 +487,13 @@ class QueriesViewModelTest {
         val viewModel = viewModel()
         val effects = mutableListOf<QueriesContract.Effect>()
         backgroundScope.launch { viewModel.effect.collect { effects += it } }
-        queries.inbox.value = Inbox.Loaded(listOf(thread("t1")))
-        viewModel.handleIntent(QueriesContract.Intent.Load())
+        queries.inbox.value = Inbox.Loading
+        viewModel.handleIntent(QueriesContract.Intent.Load("gone"))
         runCurrent()
-        viewModel.handleIntent(QueriesContract.Intent.OnChatRequested("gone"))
+        // The inbox may still have it.
+        assertEquals(0, effects.size)
+
+        queries.inbox.value = Inbox.Loaded(listOf(thread("t1")))
         runCurrent()
         assertNull(viewModel.state.value.selectedThread)
         assertEquals(1, effects.size)
@@ -520,7 +528,7 @@ class QueriesViewModelTest {
     fun aFullInboxIsSearchedOnTheBackendToo() = runTest {
         val viewModel = viewModel()
         queries.inbox.value = Inbox.Loaded(List(INBOX_SIZE) { thread("t$it").copy(coachName = "Coach $it") })
-        queries.older = listOf(thread("t7").copy(coachName = "Coach 7"), thread("old").copy(coachName = "Old coach 7"))
+        queries.older = listOf(thread("t7").copy(coachName = "Coach 7"), thread("old").copy(coachName = "Old coach 7", unread = true))
         viewModel.handleIntent(QueriesContract.Intent.Load())
         runCurrent()
         assertTrue(viewModel.state.value.canSearch)
@@ -533,6 +541,10 @@ class QueriesViewModelTest {
         assertEquals(listOf("coach 7"), queries.searches)
         assertEquals(12, viewModel.shownNames().size)
         assertFalse(viewModel.state.value.isSearching)
+
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(viewModel.state.value.shownThreads.last()))
+        viewModel.handleIntent(QueriesContract.Intent.OnChatDismissed)
+        assertFalse(viewModel.state.value.shownThreads.last().unread)
 
         queries.isOffline = true
         viewModel.searchFor("coach 8")

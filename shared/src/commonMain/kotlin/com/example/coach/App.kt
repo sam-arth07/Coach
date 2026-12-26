@@ -750,8 +750,11 @@ private fun CoachApp() {
                                         is QueriesContract.Effect.NavigateToSuggestTime -> {
                                             navViewModel.navigateTo(Routes.SuggestTime(effect.threadId, effect.coachId, effect.name))
                                         }
+                                        is QueriesContract.Effect.NavigateToCoach -> {
+                                            navViewModel.returnToOrOpen(Routes.CoachDetail(effect.coachId))
+                                        }
                                         is QueriesContract.Effect.NavigateToLearner -> {
-                                            navViewModel.navigateTo(Routes.Learner(effect.threadId, effect.name))
+                                            navViewModel.returnToOrOpen(Routes.Learner(effect.threadId, effect.name))
                                         }
                                         QueriesContract.Effect.NavigateBack -> {
                                             navViewModel.pop()

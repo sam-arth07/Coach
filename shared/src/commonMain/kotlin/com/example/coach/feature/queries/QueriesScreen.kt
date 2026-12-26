@@ -37,10 +37,10 @@ import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachEmptyState
 import com.example.coach.designsystem.components.CoachErrorScreen
+import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachSearchField
 import com.example.coach.designsystem.components.CoachShimmerBox
 import com.example.coach.designsystem.components.CoachTopBar
-import com.example.coach.designsystem.components.InitialsAvatar
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.feature.booking.currentMinute
 import kotlinx.datetime.DateTimeUnit
@@ -219,7 +219,7 @@ internal fun ThreadCard(
         ) {
             // Avatar with optional unread dot
             Box {
-                InitialsAvatar(name = counterpartName)
+                CoachProfileAvatar(photoRef = thread.photoRef, name = counterpartName, size = 48.dp)
                 if (thread.unread) {
                     Box(
                         modifier = Modifier

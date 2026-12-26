@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -63,8 +64,8 @@ import com.example.coach.designsystem.components.CoachDivider
 import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.components.CoachPhoto
 import com.example.coach.designsystem.components.CoachPhotoViewer
+import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachTextField
-import com.example.coach.designsystem.components.InitialsAvatar
 import com.example.coach.designsystem.components.rememberPhoto
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.feature.booking.currentMinute
@@ -154,15 +155,27 @@ private fun ChatTopBar(
                     tint = CoachTheme.colors.textPrimary
                 )
             }
-            InitialsAvatar(name = name, size = 36.dp)
-            Text(
-                text = name,
-                style = CoachTheme.typography.titleMedium,
-                color = CoachTheme.colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = CoachTheme.spacing.small)
-            )
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(CoachTheme.shapes.medium)
+                    .clickable(
+                        enabled = !thread.accountDeleted,
+                        onClickLabel = if (isCoachView) "Open your notes" else "Open their page"
+                    ) { onIntent(QueriesContract.Intent.OnPersonClicked) }
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CoachProfileAvatar(photoRef = thread.photoRef, name = name, size = 36.dp)
+                Text(
+                    text = name,
+                    style = CoachTheme.typography.titleMedium,
+                    color = CoachTheme.colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = CoachTheme.spacing.small)
+                )
+            }
             if (isCoachView && !thread.accountDeleted) {
                 IconButton(onClick = { onIntent(QueriesContract.Intent.OnNotesClicked) }) {
                     Icon(

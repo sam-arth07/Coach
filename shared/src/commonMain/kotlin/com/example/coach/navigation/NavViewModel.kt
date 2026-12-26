@@ -65,6 +65,12 @@ class NavViewModel : ViewModel() {
         backStack = base + route
     }
 
+    /** Back to [route] if it is open already, for screens that lead to each other. Otherwise like [navigateTo]. */
+    fun returnToOrOpen(route: Routes) {
+        val index = backStack.lastIndexOf(route)
+        backStack = if (index >= 0) backStack.take(index + 1) else backStack + route
+    }
+
     /** Replaces the whole stack — [route] becomes the new root (e.g. Home after onboarding). */
     fun resetTo(route: Routes) = resetTo(listOf(route))
 
