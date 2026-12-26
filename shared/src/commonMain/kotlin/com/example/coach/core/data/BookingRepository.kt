@@ -5,6 +5,7 @@ import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.OwnTimes
+import com.example.coach.core.model.PastSummary
 import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.PagedResponse
 import kotlinx.coroutines.flow.Flow
@@ -67,6 +68,12 @@ interface BookingRepository {
 
     /** Each session as it is after [setPaid] or [setSummary], for lists that show it too. */
     val edits: SharedFlow<Booking>
+
+    /** Each session that [booking] loads, for lists that have an older version of it. */
+    val loaded: SharedFlow<Booking>
+
+    /** The summaries of the pair's sessions before this one, latest first. */
+    suspend fun getEarlierSummaries(id: String, offset: Int): PagedResponse<PastSummary>
 
     /** The signed-in coach's sessions that took place without being noted as paid, latest first. */
     suspend fun getUnpaid(offset: Int): PagedResponse<Booking>

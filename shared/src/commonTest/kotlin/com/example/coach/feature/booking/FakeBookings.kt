@@ -10,6 +10,7 @@ import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.model.OwnTimes
+import com.example.coach.core.model.PastSummary
 import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.PagedResponse
 import com.example.coach.core.session.FakeAuthClient
@@ -135,6 +136,13 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
         paidPending?.join()
         return respond { edit(id) { it.copy(paid = paid) } }.also { edits.emit(it) }
     }
+
+    override val loaded = MutableSharedFlow<Booking>()
+
+    var earlierSummaries = emptyList<PastSummary>()
+
+    override suspend fun getEarlierSummaries(id: String, offset: Int) =
+        respond { PagedResponse(earlierSummaries.drop(offset).take(2), earlierSummaries.size) }
 
     override suspend fun setSummary(id: String, summary: String): Booking =
         respond { edit(id) { it.copy(summary = summary) } }.also { edits.emit(it) }

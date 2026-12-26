@@ -40,6 +40,7 @@ class SessionsViewModel(
         }
         loadPast()
         viewModelScope.launch { bookingRepository.edits.collect(::showEdited) }
+        viewModelScope.launch { bookingRepository.loaded.collect(::showNewest) }
     }
 
     fun handleIntent(intent: SessionsContract.Intent) {
@@ -76,6 +77,11 @@ class SessionsViewModel(
 
     private fun showFailure(cause: Throwable) {
         _state.update { it.copy(error = cause.message ?: "Couldn't load your sessions") }
+    }
+
+    /** The other side may have changed it since the list was loaded. */
+    private fun showNewest(session: Booking) = _state.update { s ->
+        s.copy(past = s.past?.map { if (it.id == session.id) session else it })
     }
 
     private fun showEdited(changed: Booking) {

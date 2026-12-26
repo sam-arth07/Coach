@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.data.LearnerRepository
 import com.example.coach.core.model.Booking
+import com.example.coach.core.model.PastSummary
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
 import com.example.coach.core.time.startLabel
@@ -42,6 +43,7 @@ class SessionDetailViewModel(
     private var bookingId: String? = null
     private var followJob: Job? = null
     private var learnerJob: Job? = null
+    private var earlierJob: Job? = null
 
     fun handleIntent(intent: SessionDetailContract.Intent) {
         when (intent) {
@@ -60,6 +62,7 @@ class SessionDetailViewModel(
                 emit(SessionDetailContract.Effect.ShowSnackbar("Couldn't open the meeting link", CoachSnackbarType.Error))
             is SessionDetailContract.Intent.CoachIntent -> handleCoachIntent(intent)
             is SessionDetailContract.Intent.CancelIntent -> handleCancelIntent(intent)
+            SessionDetailContract.Intent.OnMoreEarlierClicked -> loadMoreEarlier()
             SessionDetailContract.Intent.OnBackClicked -> emit(SessionDetailContract.Effect.NavigateBack)
         }
     }
@@ -101,12 +104,14 @@ class SessionDetailViewModel(
         if (bookingId == id) {
             // Back from another screen, which may be the one where the coach edits the note.
             _state.value.booking?.let(::loadLearner)
+            loadEarlier(id)
             // Or the one where the coach adds the link.
             bookingRepository.refresh()
             return
         }
         bookingId = id
         follow(id)
+        loadEarlier(id)
     }
 
     private fun follow(id: String) {
@@ -136,6 +141,41 @@ class SessionDetailViewModel(
             } catch (@Suppress("SwallowedException") e: Exception) {
                 // The button to the notes shows the error if it is still there.
             }
+        }
+    }
+
+    /** The page works without them, so a failure isn't shown. Opening the page again tries again. */
+    private fun loadEarlier(id: String) {
+        earlierJob?.cancel()
+        _state.update { it.copy(isLoadingEarlier = false) }
+        earlierJob = viewModelScope.launch {
+            runCatching { bookingRepository.getEarlierSummaries(id, offset = 0) }.onSuccess { page ->
+                _state.update { it.copy(earlierSummaries = page.items, earlierTotal = page.total) }
+            }
+        }
+    }
+
+    private fun loadMoreEarlier() {
+        val id = bookingId
+        if (id == null || earlierJob?.isActive == true) return
+        _state.update { it.copy(isLoadingEarlier = true) }
+        earlierJob = viewModelScope.launch {
+            try {
+                val page = bookingRepository.getEarlierSummaries(id, offset = _state.value.earlierSummaries.size)
+                _state.update {
+                    it.copy(
+                        earlierSummaries = (it.earlierSummaries + page.items).distinctBy(PastSummary::bookingId),
+                        earlierTotal = page.total
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _effect.emit(
+                    SessionDetailContract.Effect.ShowSnackbar(e.message ?: "Couldn't load the summaries", CoachSnackbarType.Error)
+                )
+            }
+            _state.update { it.copy(isLoadingEarlier = false) }
         }
     }
 

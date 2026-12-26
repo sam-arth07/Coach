@@ -5,6 +5,7 @@ import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.OwnTimes
+import com.example.coach.core.model.PastSummary
 import com.example.coach.core.network.CancelBookingRequestBody
 import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.MoveBookingRequestBody
@@ -89,7 +90,15 @@ class RemoteBookingRepository(
             parameter("offset", offset)
         }.bodyOrThrow()
 
-    override fun booking(id: String): Flow<Result<Booking>> = polled { client.get("/bookings/$id").bodyOrThrow() }
+    private val _loaded = MutableSharedFlow<Booking>()
+    override val loaded = _loaded.asSharedFlow()
+
+    override fun booking(id: String): Flow<Result<Booking>> = polled {
+        client.get("/bookings/$id").bodyOrThrow<Booking>().also { _loaded.emit(it) }
+    }
+
+    override suspend fun getEarlierSummaries(id: String, offset: Int): PagedResponse<PastSummary> =
+        client.get("/bookings/$id/earlier-summaries") { parameter("offset", offset) }.bodyOrThrow()
 
     override suspend fun getTimesToMove(id: String): FreeTimes = client.get("/bookings/$id/slots").bodyOrThrow()
 

@@ -923,7 +923,7 @@ private fun CoachApp() {
                             val sessionDetailViewModel: SessionDetailViewModel = koinViewModel()
                             val state by sessionDetailViewModel.state.collectAsState()
 
-                            LaunchedEffect(key) {
+                            LaunchedEffect(key, navViewModel.refreshes) {
                                 sessionDetailViewModel.handleIntent(SessionDetailContract.Intent.Load(key.bookingId))
                             }
 
