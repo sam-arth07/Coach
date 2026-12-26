@@ -57,7 +57,9 @@ import com.example.coach.feature.booking.placeLabel
 @Composable
 fun DiscoveryCoachCard(
     coach: Coach,
+    isSaved: Boolean,
     onClick: () -> Unit,
+    onSaveClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     CoachCard(modifier = modifier, variant = CoachCardVariant.Elevated) {
@@ -80,6 +82,13 @@ fun DiscoveryCoachCard(
                 ) {
                     InitialsAvatar(name = coach.name, size = 52.dp)
                 }
+
+                SaveCoachButton(
+                    coachName = coach.name,
+                    isSaved = isSaved,
+                    onClick = onSaveClick,
+                    modifier = Modifier.align(Alignment.TopStart)
+                )
 
                 // Top-right: the price
                 Box(
@@ -226,9 +235,9 @@ fun DiscoveryCoachCard(
     }
 }
 
-/** What they teach and where, always two lines so that the cards in a row are equally tall. */
+/** What they teach and where, or that they take no one new. Always two lines so that the cards in a row are equally tall. */
 private fun Coach.descriptionLines(): List<String> {
     val place = location.takeIf { deliveryMode == DeliveryMode.IN_PERSON && it.isNotBlank() } ?: deliveryMode.placeLabel()
     val subject = subcategory?.takeIf { it.isNotBlank() } ?: location.takeIf { it != place }
-    return listOf(subject.orEmpty(), place)
+    return listOf(subject.orEmpty(), if (acceptingRequests) place else "Not taking new learners")
 }

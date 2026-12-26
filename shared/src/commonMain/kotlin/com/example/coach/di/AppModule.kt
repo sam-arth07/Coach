@@ -19,6 +19,7 @@ import com.example.coach.core.data.MockInterestRepository
 import com.example.coach.core.data.MockProfileImageRepository
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.MockReviewRepository
+import com.example.coach.core.data.MockSavedCoachRepository
 import com.example.coach.core.data.MockUserRepository
 import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.QueriesRepository
@@ -30,8 +31,10 @@ import com.example.coach.core.data.RemoteInterestRepository
 import com.example.coach.core.data.RemoteProfileImageRepository
 import com.example.coach.core.data.RemoteQueriesRepository
 import com.example.coach.core.data.RemoteReviewRepository
+import com.example.coach.core.data.RemoteSavedCoachRepository
 import com.example.coach.core.data.RemoteUserRepository
 import com.example.coach.core.data.ReviewRepository
+import com.example.coach.core.data.SavedCoachRepository
 import com.example.coach.core.data.UserRepository
 import com.example.coach.core.network.NetworkConfig
 import com.example.coach.core.network.createMediaHttpClient
@@ -111,6 +114,9 @@ val appModule = module {
     }
     single<CoacheeProfileRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteCoacheeProfileRepository(get(), get(), get()) else MockCoacheeProfileRepository()
+    }
+    single<SavedCoachRepository> {
+        if (NetworkConfig.useRemoteBackend) RemoteSavedCoachRepository(get(), get(), get()) else MockSavedCoachRepository()
     }
     single<ProfileImageRepository> {
         if (NetworkConfig.useRemoteBackend) {
