@@ -4,6 +4,7 @@ import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
 
 /** One session, seen by the coach or by the learner. */
 interface SessionDetailContract {
@@ -28,6 +29,10 @@ interface SessionDetailContract {
         /** Learners pick another time with the same coach once this one is over or cancelled. */
         val canBookAgain: Boolean
             get() = !isCoachView && booking != null && !booking.accountDeleted && !booking.upcoming
+
+        /** Most people meet weekly. Whether the coach is free then shows on the next screen. */
+        val sameTimeNextWeek: Long?
+            get() = booking?.takeIf { canBookAgain }?.sameTimeNextWeek(Clock.System.now(), TimeZone.currentSystemDefault())
     }
 
     sealed interface Intent {
@@ -35,7 +40,10 @@ interface SessionDetailContract {
         data object OnRetryClicked : Intent
         data object OnMessageClicked : Intent
         data object OnRateClicked : Intent
-        data object OnBookAgainClicked : Intent
+
+        /** @param startsAtEpochMs The time to book, null to pick one. */
+        data class OnBookAgainClicked(val startsAtEpochMs: Long? = null) : Intent
+        data object OnCalendarAppMissing : Intent
         data object OnChangeTimeClicked : Intent
         data object OnCancelClicked : Intent
         data class OnCancelReasonChanged(val text: String) : Intent
@@ -47,7 +55,7 @@ interface SessionDetailContract {
     sealed interface Effect {
         data object NavigateBack : Effect
         data class NavigateToChat(val threadId: String, val rate: Boolean = false) : Effect
-        data class NavigateToBookSession(val coachId: String) : Effect
+        data class NavigateToBookSession(val coachId: String, val startsAtEpochMs: Long? = null) : Effect
         data class NavigateToMoveSession(val bookingId: String) : Effect
         data class ShowSnackbar(
             val message: String,

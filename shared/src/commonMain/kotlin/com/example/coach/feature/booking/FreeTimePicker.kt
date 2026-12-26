@@ -31,7 +31,7 @@ internal fun FreeTimePicker(
             CoachCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(CoachTheme.spacing.medium)) {
                     Text(
-                        text = "${choice.takenTime.timeLabel(choice.timeZone)} was just taken",
+                        text = "${choice.takenTime.timeLabel(choice.timeZone)} isn't free any more",
                         style = CoachTheme.typography.titleMedium,
                         color = CoachTheme.colors.textPrimary
                     )

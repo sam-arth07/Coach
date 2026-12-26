@@ -839,7 +839,7 @@ private fun CoachApp() {
                                             navViewModel.navigateTo(Routes.Queries(effect.threadId, effect.rate))
                                         }
                                         is SessionDetailContract.Effect.NavigateToBookSession -> {
-                                            navViewModel.navigateTo(Routes.BookSession(effect.coachId))
+                                            navViewModel.navigateTo(Routes.BookSession(effect.coachId, effect.startsAtEpochMs))
                                         }
                                         is SessionDetailContract.Effect.NavigateToMoveSession -> {
                                             navViewModel.navigateTo(Routes.MoveSession(effect.bookingId))
