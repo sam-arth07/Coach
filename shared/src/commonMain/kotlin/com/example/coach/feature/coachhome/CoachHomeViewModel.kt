@@ -43,6 +43,12 @@ class CoachHomeViewModel(
                     .onFailure { _state.update { it.copy(sessionsFailed = true) } }
             }
         }
+        // Nothing depends on it, so a failure isn't shown.
+        viewModelScope.launch {
+            bookingRepository.progress(asCoach = true).collect { result ->
+                result.onSuccess { progress -> _state.update { it.copy(progress = progress.takeIf { it.sessions > 0 }) } }
+            }
+        }
         viewModelScope.launch {
             queriesRepository.inbox(asCoach = true).collect { inbox ->
                 val unread = (inbox as? Inbox.Loaded)?.threads.orEmpty().filter { it.unread }

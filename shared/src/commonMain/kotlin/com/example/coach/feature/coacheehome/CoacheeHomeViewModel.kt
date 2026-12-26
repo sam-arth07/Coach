@@ -62,7 +62,7 @@ class CoacheeHomeViewModel(
                 _state.update { it.copy(threads = (inbox as? Inbox.Loaded)?.threads.orEmpty()) }
             }
         }
-        followNextSession()
+        followSessions()
         viewModelScope.launch {
             savedCoachRepository.saved.collect { saved -> _state.update { it.copy(savedCoaches = saved).filtered() } }
         }
@@ -142,11 +142,17 @@ class CoacheeHomeViewModel(
     }
 
     // Guests have no sessions to ask for. The learner who just signed in does.
-    private fun followNextSession() {
+    private fun followSessions() {
         viewModelScope.launch {
             session.userIdAs(UserRole.COACHEE).collectLatest { userId ->
-                _state.update { it.copy(nextSession = null) }
+                _state.update { it.copy(nextSession = null, progress = null) }
                 if (userId == null) return@collectLatest
+                launch {
+                    // Nothing depends on it, so a failure isn't shown.
+                    bookingRepository.progress(asCoach = false).collect { result ->
+                        result.onSuccess { progress -> _state.update { it.copy(progress = progress.takeIf { it.sessions > 0 }) } }
+                    }
+                }
                 bookingRepository.upcoming(asCoach = false).collect { result ->
                     // One that failed to load is on the sessions tab, with a way to try again.
                     result.onSuccess { sessions -> _state.update { it.copy(nextSession = sessions.firstOrNull()) } }

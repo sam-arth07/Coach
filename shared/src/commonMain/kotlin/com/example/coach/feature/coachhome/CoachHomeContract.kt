@@ -3,6 +3,7 @@ package com.example.coach.feature.coachhome
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.CoachProfile
 import com.example.coach.core.model.ProfileSection
+import com.example.coach.core.model.Progress
 import com.example.coach.core.model.QueryThread
 import com.example.coach.core.model.ThreadStats
 import com.example.coach.designsystem.components.CoachSnackbarType
@@ -19,6 +20,8 @@ interface CoachHomeContract {
         /** The next sessions. Null until they have loaded. */
         val sessions: List<Booking>? = null,
         val sessionsFailed: Boolean = false,
+        /** Null until it has loaded, and before the first session. */
+        val progress: Progress? = null,
         /** Conversations with something the coach hasn't read, latest first. */
         val unreadThreads: List<QueryThread> = emptyList(),
         val isLoading: Boolean = true,

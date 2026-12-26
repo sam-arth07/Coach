@@ -65,9 +65,12 @@ class NavViewModel : ViewModel() {
         backStack = base + route
     }
 
-    /** Back to [route] if it is open already, for screens that lead to each other. Otherwise like [navigateTo]. */
-    fun returnToOrOpen(route: Routes) {
-        val index = backStack.lastIndexOf(route)
+    /**
+     * Back to [route] if it is open already, for screens that lead to each other. Otherwise like
+     * [navigateTo], also when the current screen has to stay ([keepCurrent]), for example for a draft.
+     */
+    fun returnToOrOpen(route: Routes, keepCurrent: Boolean = false) {
+        val index = if (keepCurrent) -1 else backStack.lastIndexOf(route)
         backStack = if (index >= 0) backStack.take(index + 1) else backStack + route
     }
 

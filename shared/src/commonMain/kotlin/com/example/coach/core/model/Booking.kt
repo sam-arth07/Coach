@@ -72,6 +72,18 @@ data class Earnings(
     val monthAmount: Long = 0
 )
 
+/** What someone's sessions that took place come to, as a coach or as a learner. Weeks begin on Monday. */
+@Serializable
+data class Progress(
+    val sessions: Int = 0,
+    val minutes: Int = 0,
+    /** The learners of a coach, or the coaches of a learner. */
+    val people: Int = 0,
+    /** Goes on until a whole week without a session is over. */
+    val weeksInARow: Int = 0,
+    val hadSessionThisWeek: Boolean = false
+)
+
 /** The times a coach can be booked at, soonest first. */
 @Serializable
 data class FreeTimes(

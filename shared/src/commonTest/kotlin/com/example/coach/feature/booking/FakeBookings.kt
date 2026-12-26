@@ -11,6 +11,7 @@ import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.model.PastSummary
+import com.example.coach.core.model.Progress
 import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.PagedResponse
 import com.example.coach.core.session.FakeAuthClient
@@ -169,6 +170,11 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
         val unpaid = all.value.filter { it.isUnpaid }
         Earnings(unpaidSessions = unpaid.size, unpaidAmount = unpaid.sumOf { it.price.toLong() })
     }
+
+    val progress = MutableStateFlow(Progress())
+
+    override fun progress(asCoach: Boolean): Flow<Result<Progress>> =
+        progress.map { value -> failure?.let { Result.failure(it) } ?: Result.success(value) }
 
     override fun refresh() {
         // A changed list makes the flows give their value again.

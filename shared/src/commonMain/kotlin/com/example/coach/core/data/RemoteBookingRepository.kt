@@ -6,6 +6,7 @@ import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.model.PastSummary
+import com.example.coach.core.model.Progress
 import com.example.coach.core.network.CancelBookingRequestBody
 import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.FreeTimeAlertBody
@@ -33,11 +34,15 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
+import kotlinx.datetime.TimeZone
 
 private const val BOOKINGS_POLL_MS = 30_000L
 
 /** These are only a hint in the lists, and a coach's page and the booking form ask again. */
 private const val NEXT_FREE_POLL_MS = 5 * 60_000L
+
+/** It only changes when a session ends. */
+private const val PROGRESS_POLL_MS = 5 * 60_000L
 
 /**
  * 🔒 everything but the free times. Nothing is kept here between collectors, so
@@ -133,6 +138,13 @@ class RemoteBookingRepository(
         fetchPage(asCoach = true, "unpaid", offset, limit = 20)
 
     override suspend fun getEarnings(): Earnings = client.get("/me/earnings").bodyOrThrow()
+
+    override fun progress(asCoach: Boolean): Flow<Result<Progress>> = polled(PROGRESS_POLL_MS) {
+        client.get("/me/progress") {
+            parameter("as", if (asCoach) "coach" else "coachee")
+            parameter("timeZone", TimeZone.currentSystemDefault().id)
+        }.bodyOrThrow()
+    }
 
     private fun <T> polled(everyMs: Long = BOOKINGS_POLL_MS, fetch: suspend () -> T): Flow<Result<T>> = channelFlow {
         var hasLoaded = false

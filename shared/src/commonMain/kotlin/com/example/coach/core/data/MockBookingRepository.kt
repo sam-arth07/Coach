@@ -9,6 +9,7 @@ import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.model.PastSummary
+import com.example.coach.core.model.Progress
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.PagedResponse
@@ -214,5 +215,10 @@ class MockBookingRepository(
     override suspend fun getEarnings(): Earnings {
         val done = bookings.value.filter { it.isOf(asCoach = true) && !it.upcoming && it.status == BookingStatus.CONFIRMED }
         return Earnings(unpaid().size, unpaid().sumOf { it.price.toLong() }, done.size, done.sumOf { it.price.toLong() })
+    }
+
+    override fun progress(asCoach: Boolean): Flow<Result<Progress>> = bookings.map { all ->
+        val done = all.filter { it.isOf(asCoach) && !it.upcoming && it.status == BookingStatus.CONFIRMED }
+        Result.success(Progress(done.size, done.sumOf { it.minutes }, done.distinctBy { it.threadId }.size))
     }
 }

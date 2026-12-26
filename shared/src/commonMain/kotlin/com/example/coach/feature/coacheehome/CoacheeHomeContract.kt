@@ -3,6 +3,7 @@ package com.example.coach.feature.coacheehome
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.Category
 import com.example.coach.core.model.Coach
+import com.example.coach.core.model.Progress
 import com.example.coach.core.model.QueryThread
 import com.example.coach.designsystem.components.CoachSnackbarType
 
@@ -49,6 +50,8 @@ interface CoacheeHomeContract {
         val selectedLocation: String? = null,
         /** The learner's next session, if they have one. */
         val nextSession: Booking? = null,
+        /** Null until it has loaded, and before the first session. */
+        val progress: Progress? = null,
         /** Everyone the learner has a conversation with, latest first. */
         val threads: List<QueryThread> = emptyList()
     ) {
