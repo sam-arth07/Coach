@@ -29,7 +29,7 @@ fun CoachActionList(
     modifier: Modifier = Modifier
 ) {
     if (actions.isEmpty()) return
-    CoachCard(modifier = modifier.fillMaxWidth()) {
+    CoachCard(modifier = modifier.fillMaxWidth(), variant = CoachCardVariant.Outlined) {
         Column {
             actions.forEachIndexed { index, action ->
                 if (index > 0) CoachSeparator(modifier = Modifier.padding(horizontal = CoachTheme.spacing.medium))
