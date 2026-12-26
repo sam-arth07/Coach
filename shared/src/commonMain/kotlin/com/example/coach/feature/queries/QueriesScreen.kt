@@ -30,12 +30,14 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageSquare
 import com.example.coach.core.model.QueryThread
+import com.example.coach.core.model.otherName
 import com.example.coach.core.push.NotificationsOffCard
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachEmptyState
 import com.example.coach.designsystem.components.CoachErrorScreen
+import com.example.coach.designsystem.components.CoachSearchField
 import com.example.coach.designsystem.components.CoachShimmerBox
 import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.components.InitialsAvatar
@@ -88,6 +90,14 @@ private fun ThreadList(
                 .padding(padding)
         ) {
             NotificationsOffCard(Modifier.padding(bottom = CoachTheme.spacing.small))
+            if (state.canSearch) {
+                CoachSearchField(
+                    query = state.query,
+                    onQueryChange = { onIntent(QueriesContract.Intent.OnQueryChanged(it)) },
+                    placeholder = "Search by name",
+                    modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
+                )
+            }
             // Thread list / loading / empty state
             Box(modifier = Modifier.weight(1f)) {
                 when {
@@ -96,7 +106,7 @@ private fun ThreadList(
                         message = state.error,
                         onRetry = { onIntent(QueriesContract.Intent.OnRetryClicked) }
                     )
-                    state.threads.isEmpty() -> CoachEmptyState(
+                    state.threads.isEmpty() && !state.canSearch -> CoachEmptyState(
                         modifier = Modifier.fillMaxSize(),
                         icon = Lucide.MessageSquare,
                         title = "No chats yet",
@@ -114,15 +124,22 @@ private fun ThreadList(
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
                         ) {
-                            items(state.threads, key = { it.id }) { thread ->
-                                val counterpartName =
-                                    if (state.isCoachView) thread.coacheeName else thread.coachName
+                            items(state.shownThreads, key = { it.id }) { thread ->
                                 ThreadCard(
                                     thread = thread,
-                                    counterpartName = counterpartName,
+                                    counterpartName = thread.otherName(state.isCoachView),
                                     nowMs = nowMs,
                                     onClick = { onIntent(QueriesContract.Intent.OnThreadClicked(thread)) }
                                 )
+                            }
+                            if (state.isSearching || state.shownThreads.isEmpty()) {
+                                item {
+                                    Text(
+                                        text = if (state.isSearching) "Looking through your older chats" else "No chat with that name",
+                                        style = CoachTheme.typography.bodyMedium,
+                                        color = CoachTheme.colors.textSecondary
+                                    )
+                                }
                             }
                         }
                     }

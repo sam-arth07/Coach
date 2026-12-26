@@ -51,6 +51,7 @@ class RemoteQueriesRepositoryTest {
         var isDown = false
         val chatRequests = mutableListOf<String?>()
         var inboxRequests = 0
+        val searches = mutableListOf<String?>()
         var statsRequests = 0
         var areStatsDown = false
 
@@ -83,7 +84,10 @@ class RemoteQueriesRepositoryTest {
             addHandler { request ->
                 val path = request.url.encodedPath
                 // Counted before failing, so that attempts made while offline show up too.
-                if (path == "/me/threads") backend.inboxRequests++
+                if (path == "/me/threads") {
+                    backend.inboxRequests++
+                    backend.searches += request.url.parameters["q"]
+                }
                 if (path == "/me/threads/stats") backend.statsRequests++
                 if (path == "/threads/t1/messages" && request.method == HttpMethod.Get) {
                     backend.chatRequests += request.url.parameters["after"]
@@ -92,6 +96,7 @@ class RemoteQueriesRepositoryTest {
                 if (path == "/me/threads/stats" && backend.areStatsDown) error("offline")
                 val body = when {
                     path == "/me/threads/stats" -> Json.encodeToString(ThreadStats(1, 0, backend.messages.size))
+                    path == "/threads/t1" -> Json.encodeToString(backend.inbox().items.single())
                     path == "/me/threads" -> Json.encodeToString(backend.inbox())
                     request.method == HttpMethod.Post -> Json.encodeToString(backend.add("sent", senderIsCoach = false))
                     else -> Json.encodeToString(backend.messagesAfter(request.url.parameters["after"]))
@@ -282,5 +287,15 @@ class RemoteQueriesRepositoryTest {
         backend.add("new", senderIsCoach = false)
         wait(10_000)
         assertEquals(listOf<Int?>(0, 1), shown)
+    }
+
+    @Test
+    fun searchesByNameAndGetsASingleThreadUnread() = runTest {
+        backend.add("hello")
+        val repository = repository()
+        assertEquals("t1", repository.search(asCoach = false, name = "Ash & co").single().id)
+        assertEquals(listOf<String?>("Ash & co"), backend.searches)
+        assertTrue(repository.thread("t1").unread)
+        assertTrue(backend.unread)
     }
 }

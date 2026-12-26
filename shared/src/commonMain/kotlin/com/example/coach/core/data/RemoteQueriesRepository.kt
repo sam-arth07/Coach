@@ -90,13 +90,19 @@ class RemoteQueriesRepository(
         }
     }
 
-    private suspend fun fetchInbox(asCoach: Boolean): List<QueryThread> =
+    private suspend fun fetchInbox(asCoach: Boolean, name: String? = null): List<QueryThread> =
         client.get("/me/threads") {
             parameter("as", if (asCoach) "coach" else "coachee")
-            parameter("limit", 100)
+            parameter("limit", INBOX_SIZE)
+            // Left out of the URL when null.
+            parameter("q", name)
         }.bodyOrThrow<PagedResponse<QueryThread>>().items
 
     override fun inbox(asCoach: Boolean): StateFlow<Inbox> = if (asCoach) coachInbox else coacheeInbox
+
+    override suspend fun search(asCoach: Boolean, name: String): List<QueryThread> = fetchInbox(asCoach, name)
+
+    override suspend fun thread(threadId: String): QueryThread = client.get("/threads/$threadId").bodyOrThrow()
 
     override fun refreshInbox() = inboxChanges.update { it + 1 }
 
