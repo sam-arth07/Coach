@@ -104,6 +104,9 @@ import com.example.coach.feature.onboarding.WelcomeViewModel
 import com.example.coach.feature.queries.QueriesContract
 import com.example.coach.feature.queries.QueriesScreen
 import com.example.coach.feature.queries.QueriesViewModel
+import com.example.coach.feature.reviews.MyReviewsContract
+import com.example.coach.feature.reviews.MyReviewsScreen
+import com.example.coach.feature.reviews.MyReviewsViewModel
 import com.example.coach.feature.sendinterest.SendInterestContract
 import com.example.coach.feature.sendinterest.SendInterestScreen
 import com.example.coach.feature.sendinterest.SendInterestViewModel
@@ -117,6 +120,8 @@ import com.example.coach.navigation.openSharedCoach
 import com.example.coach.navigation.startStack
 import io.ktor.client.HttpClient
 import kmp.push.Push
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import org.koin.compose.KoinApplication
@@ -514,6 +519,9 @@ private fun CoachApp() {
                                         }
                                         is CoachHomeContract.Effect.NavigateToSession -> {
                                             navViewModel.navigateTo(Routes.SessionDetail(effect.bookingId))
+                                        }
+                                        CoachHomeContract.Effect.NavigateToReviews -> {
+                                            navViewModel.navigateTo(Routes.MyReviews)
                                         }
                                         CoachHomeContract.Effect.NavigateToGallery -> {
                                             navViewModel.navigateTo(Routes.ComponentGallery)
@@ -1001,6 +1009,35 @@ private fun CoachApp() {
                                 state = state,
                                 onIntent = { intent ->
                                     sessionTimesViewModel.handleIntent(intent)
+                                }
+                            )
+                        }
+                        entry<Routes.MyReviews> {
+                            val myReviewsViewModel: MyReviewsViewModel = koinViewModel()
+                            val state by myReviewsViewModel.state.collectAsState()
+
+                            val isAppVisible by visibility.isVisible.collectAsState()
+                            LaunchedEffect(myReviewsViewModel, isAppVisible) {
+                                while (isAppVisible) {
+                                    myReviewsViewModel.handleIntent(MyReviewsContract.Intent.Load)
+                                    delay(30.seconds)
+                                }
+                            }
+
+                            LaunchedEffect(myReviewsViewModel) {
+                                myReviewsViewModel.effect.collect { effect ->
+                                    when (effect) {
+                                        MyReviewsContract.Effect.NavigateBack -> {
+                                            navViewModel.pop()
+                                        }
+                                    }
+                                }
+                            }
+
+                            MyReviewsScreen(
+                                state = state,
+                                onIntent = { intent ->
+                                    myReviewsViewModel.handleIntent(intent)
                                 }
                             )
                         }

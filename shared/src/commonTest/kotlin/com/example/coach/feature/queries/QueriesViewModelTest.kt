@@ -9,6 +9,7 @@ import com.example.coach.core.data.ReviewRepository
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.model.QueryThread
+import com.example.coach.core.model.Review
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
@@ -112,6 +113,8 @@ class QueriesViewModelTest {
             if (isOffline) error("offline") else mock.getMyReview(coachId)
 
         override suspend fun getReviewsForCoach(coachId: String) = mock.getReviewsForCoach(coachId)
+
+        override suspend fun reply(review: Review, text: String) = mock.reply(review, text)
     }
 
     private val queries = FakeQueries()

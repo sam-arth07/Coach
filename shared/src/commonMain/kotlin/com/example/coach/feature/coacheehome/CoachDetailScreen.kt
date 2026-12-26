@@ -62,7 +62,6 @@ import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.ResponsiveTier
-import com.example.coach.core.model.Review
 import com.example.coach.core.model.VerificationStatus
 import com.example.coach.core.time.startLabel
 import com.example.coach.designsystem.components.CoachButton
@@ -81,6 +80,7 @@ import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachStickyBottomBar
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.feature.booking.placeLabel
+import com.example.coach.feature.reviews.ReviewItem
 import com.example.coach.rememberShareText
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
@@ -515,7 +515,7 @@ private fun CoachDetailContent(
                         if (index > 0) {
                             CoachDivider(modifier = Modifier.padding(vertical = sp.small))
                         }
-                        ReviewRow(review = review)
+                        ReviewItem(review, replyTitle = "${coach.name}'s answer")
                     }
                 }
                 Spacer(Modifier.height(sp.medium))
@@ -923,38 +923,6 @@ private fun DetailInfoRow(icon: ImageVector, value: String) {
             style = CoachTheme.typography.bodyMedium,
             color = CoachTheme.colors.textPrimary,
             modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-/** Single review row: name + non-interactive stars + comment. */
-@Composable
-private fun ReviewRow(review: Review) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = review.coacheeName,
-                style = CoachTheme.typography.labelMedium,
-                color = CoachTheme.colors.textPrimary
-            )
-            CoachRatingStars(
-                rating = review.rating.toDouble(),
-                ratingCount = 0,
-                interactive = false,
-                onRatingChanged = {}
-            )
-        }
-        Text(
-            text = review.comment,
-            style = CoachTheme.typography.bodyMedium,
-            color = CoachTheme.colors.textSecondary
         )
     }
 }

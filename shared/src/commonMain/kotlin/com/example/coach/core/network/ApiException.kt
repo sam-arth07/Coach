@@ -35,4 +35,7 @@ class ApiException(
 
     /** The session has started, or was cancelled or moved from another device. */
     val isSessionChanged: Boolean get() = code == "SESSION_CHANGED"
+
+    /** The learner changed the review while the coach was answering it. */
+    val isReviewChanged: Boolean get() = code == "REVIEW_CHANGED"
 }

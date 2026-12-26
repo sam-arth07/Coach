@@ -9,5 +9,7 @@ data class Review(
     val coacheeName: String,
     val rating: Int,
     val comment: String,
-    val createdAtEpochMs: Long
+    val createdAtEpochMs: Long,
+    /** What the coach answered, null if nothing. */
+    val reply: String? = null
 )

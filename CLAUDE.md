@@ -90,6 +90,10 @@ Adding a screen requires touching four places:
 
 `feature/learner/` is for coaches: the sessions with one learner so far and the coach's private note, both found by the conversation's id. Never show the note in the learner's view.
 
+### Reviews
+
+A coach reads and answers their reviews on `feature/reviews/MyReviews*`; the answer is public and shows below the review on the coach's page. The backend refuses it if the learner has changed the review meanwhile (`isReviewChanged`) and drops it if they change it later.
+
 ### Suggested times
 
 A coach can't book for a learner, but can suggest a free time in the chat (`SuggestTime*`). It is a message with `suggestedStartsAtEpochMs`; the learner's "Book this time" opens the normal booking form with that time picked.

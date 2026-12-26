@@ -72,6 +72,7 @@ import com.example.coach.feature.onboarding.SplashViewModel
 import com.example.coach.feature.onboarding.VerifyOtpViewModel
 import com.example.coach.feature.onboarding.WelcomeViewModel
 import com.example.coach.feature.queries.QueriesViewModel
+import com.example.coach.feature.reviews.MyReviewsViewModel
 import com.example.coach.feature.sendinterest.SendInterestViewModel
 import com.example.coach.navigation.NavViewModel
 import com.russhwolf.settings.Settings
@@ -178,4 +179,5 @@ val appModule = module {
     viewModelOf(::SessionHoursViewModel)
     viewModelOf(::SessionTimesViewModel)
     viewModelOf(::LearnerViewModel)
+    viewModelOf(::MyReviewsViewModel)
 }
