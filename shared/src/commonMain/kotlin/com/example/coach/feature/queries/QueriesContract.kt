@@ -42,11 +42,15 @@ interface QueriesContract {
         data object OnChatDismissed : Intent
         data class OnDraftChanged(val text: String) : Intent
         data object OnSendClicked : Intent
-        data object OnRateNowClicked : Intent
-        data class OnRatingChanged(val rating: Int) : Intent
-        data class OnRatingCommentChanged(val comment: String) : Intent
-        data object OnRatingSubmitted : Intent
-        data object OnRatingDialogDismissed : Intent
+
+        sealed interface RatingIntent : Intent
+        data object OnRateNowClicked : RatingIntent
+        data class OnRatingChanged(val rating: Int) : RatingIntent
+        data class OnRatingCommentChanged(val comment: String) : RatingIntent
+        data object OnRatingSubmitted : RatingIntent
+        data object OnRatingDialogDismissed : RatingIntent
+
+        data object OnFindCoachClicked : Intent
         data object OnBackClicked : Intent
     }
 
@@ -56,6 +60,7 @@ interface QueriesContract {
             val type: CoachSnackbarType = CoachSnackbarType.Info
         ) : Effect
 
+        data object NavigateToHome : Effect
         data object NavigateBack : Effect
     }
 }

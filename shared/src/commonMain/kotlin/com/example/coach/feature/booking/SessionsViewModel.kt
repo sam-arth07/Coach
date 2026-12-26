@@ -51,6 +51,10 @@ class SessionsViewModel(
             is SessionsContract.Intent.OnSessionClicked ->
                 emit(SessionsContract.Effect.NavigateToSession(intent.bookingId))
             SessionsContract.Intent.OnShowMoreClicked -> if (pastJob?.isActive != true) loadMorePast()
+            SessionsContract.Intent.OnGetStartedClicked -> emit(
+                if (isCoachView) SessionsContract.Effect.NavigateToSessionHours else SessionsContract.Effect.NavigateToHome
+            )
+            SessionsContract.Intent.OnHoursClicked -> emit(SessionsContract.Effect.NavigateToSessionHours)
             SessionsContract.Intent.OnBackClicked -> emit(SessionsContract.Effect.NavigateBack)
         }
     }

@@ -1,12 +1,18 @@
 package com.example.coach.feature.coacheehome
 
+import com.example.coach.core.model.Booking
 import com.example.coach.core.model.Category
 import com.example.coach.core.model.Coach
+import com.example.coach.core.model.QueryThread
 
 /**
  * MVI Contract for the Coachee Home Screen (learner-side discovery).
  */
 interface CoacheeHomeContract {
+
+    data class MyCoach(val id: String, val name: String, val photoUrl: String?) {
+        val firstName: String get() = name.trim().substringBefore(' ')
+    }
 
     data class State(
         /** Blank for a guest, and until the profile has loaded or been given a name. */
@@ -35,11 +41,24 @@ interface CoacheeHomeContract {
         // Location picker: where the loaded coaches teach in person; null means anywhere
         val locations: List<CoachLocation> = emptyList(),
         val selectedLocation: String? = null,
-        // Promo banner
-        val promoBannerDismissed: Boolean = false,
-        // Queries red-dot indicator
-        val unreadQueries: Boolean = false
+        /** The learner's next session, if they have one. */
+        val nextSession: Booking? = null,
+        /** Everyone the learner has a conversation with, latest first. */
+        val threads: List<QueryThread> = emptyList()
     ) {
+        /** For booking again with one tap. A chat has no photo, so it comes from the list. */
+        val myCoaches: List<MyCoach>
+            get() = threads
+                .filterNot { it.accountDeleted }
+                .distinctBy { it.coachId }
+                .map { thread ->
+                    MyCoach(
+                        id = thread.coachId,
+                        name = thread.coachName,
+                        photoUrl = allCoaches.firstOrNull { it.id == thread.coachId }?.photoUrl
+                    )
+                }
+
         val greeting: String
             get() = if (userName.isBlank()) "Hey there!" else "Hey, ${userName.trim()}!"
 
@@ -73,13 +92,8 @@ interface CoacheeHomeContract {
         data class OnLocationSelected(val location: String?) : Intent
         data object OnLocationSheetDismissed : Intent
 
-        // Promo banner
-        data object OnPromoBannerDismissed : Intent
-
-        // Quick actions
-        data object OnQueriesClicked : Intent
-        data object OnSessionsClicked : Intent
-        data object OnBecomeCoachClicked : Intent
+        data class OnSessionClicked(val bookingId: String) : Intent
+        data object OnSignUpClicked : Intent
         data object OnProfileClicked : Intent
     }
 
@@ -88,8 +102,7 @@ interface CoacheeHomeContract {
         data class NavigateToCoachList(val categoryId: String) : Effect
         data class NavigateToCoachDetail(val coachId: String) : Effect
         data object NavigateToGallery : Effect
-        data object NavigateToQueries : Effect
-        data object NavigateToSessions : Effect
+        data class NavigateToSession(val bookingId: String) : Effect
         data object NavigateToWelcome : Effect
     }
 }

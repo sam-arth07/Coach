@@ -1,9 +1,7 @@
 package com.example.coach.feature.coacheehome
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,24 +21,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
-import com.composables.icons.lucide.MessageCircle
-import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.SlidersHorizontal
 import com.composables.icons.lucide.WifiOff
 import com.composables.icons.lucide.Wrench
-import com.composables.icons.lucide.X
 import com.example.coach.BuildInfo
 import com.example.coach.core.model.Category
 import com.example.coach.core.model.Coach
-import com.example.coach.designsystem.components.CoachBadge
 import com.example.coach.designsystem.components.CoachBaseScreen
+import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachEmptyState
@@ -49,6 +44,7 @@ import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachShimmerBox
 import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.theme.CoachTheme
+import com.example.coach.feature.booking.NextSessionCard
 
 @Composable
 fun CoacheeHomeScreen(
@@ -98,6 +94,10 @@ fun CoacheeHomeScreen(
             )
 
             Spacer(Modifier.height(CoachTheme.spacing.medium))
+
+            if (state.searchQuery.isBlank()) {
+                TopCard(state = state, onIntent = onIntent)
+            }
 
             // Search bar
             CoachTextField(
@@ -251,15 +251,12 @@ private fun BrowseContent(
     state: CoacheeHomeContract.State,
     onIntent: (CoacheeHomeContract.Intent) -> Unit
 ) {
-    // Quick actions: "Become a Coach" + "Queries"
-    QuickActionsRow(state = state, onIntent = onIntent)
-
-    Spacer(Modifier.height(CoachTheme.spacing.medium))
-
-    // Dismissible promo banner
-    if (!state.promoBannerDismissed) {
-        PromoBanner(onDismiss = { onIntent(CoacheeHomeContract.Intent.OnPromoBannerDismissed) })
-        Spacer(Modifier.height(CoachTheme.spacing.medium))
+    if (state.myCoaches.isNotEmpty()) {
+        MyCoaches(
+            coaches = state.myCoaches,
+            onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(it)) }
+        )
+        Spacer(Modifier.height(CoachTheme.spacing.large))
     }
 
     // Personalised section headline
@@ -355,141 +352,86 @@ private fun BrowseContent(
 }
 
 // ---------------------------------------------------------------------------
-// Quick actions
+// What matters now
 // ---------------------------------------------------------------------------
 
+/** The learner's next session, or what a guest gets by signing up. */
 @Composable
-private fun QuickActionsRow(
+private fun TopCard(
     state: CoacheeHomeContract.State,
     onIntent: (CoacheeHomeContract.Intent) -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
-    ) {
-        QuickActionCard(
-            label = "Become a Coach",
-            icon = {
-                Icon(
-                    imageVector = Lucide.Plus,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = CoachTheme.colors.brandPrimary
-                )
-            },
-            badge = null,
-            onClick = { onIntent(CoacheeHomeContract.Intent.OnBecomeCoachClicked) },
-            modifier = Modifier.weight(1f)
+    val nextSession = state.nextSession
+    if (nextSession != null) {
+        NextSessionCard(
+            booking = nextSession,
+            isCoachView = false,
+            onClick = { onIntent(CoacheeHomeContract.Intent.OnSessionClicked(nextSession.id)) },
+            modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
         )
-        QuickActionCard(
-            label = "Queries",
-            icon = {
-                Box {
-                    Icon(
-                        imageVector = Lucide.MessageCircle,
-                        contentDescription = if (state.unreadQueries) "Unread messages" else null,
-                        modifier = Modifier.size(20.dp),
-                        tint = CoachTheme.colors.brandPrimary
-                    )
-                    if (state.unreadQueries) {
-                        CoachBadge(
-                            modifier = Modifier.align(Alignment.TopEnd)
-                        )
-                    }
-                }
-            },
-            badge = null,
-            onClick = { onIntent(CoacheeHomeContract.Intent.OnQueriesClicked) },
-            modifier = Modifier.weight(1f)
+    } else if (state.isGuest) {
+        SignUpCard(
+            onClick = { onIntent(CoacheeHomeContract.Intent.OnSignUpClicked) },
+            modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
         )
-        if (!state.isGuest) {
-            QuickActionCard(
-                label = "Sessions",
-                icon = {
-                    Icon(
-                        imageVector = Lucide.CalendarClock,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = CoachTheme.colors.brandPrimary
-                    )
-                },
-                badge = null,
-                onClick = { onIntent(CoacheeHomeContract.Intent.OnSessionsClicked) },
-                modifier = Modifier.weight(1f)
-            )
-        }
     }
 }
 
 @Composable
-private fun QuickActionCard(
-    label: String,
-    icon: @Composable () -> Unit,
-    badge: @Composable (() -> Unit)?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    CoachCard(
-        modifier = modifier,
-        variant = CoachCardVariant.Outlined
-    ) {
+private fun SignUpCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    CoachCard(modifier = modifier.fillMaxWidth(), variant = CoachCardVariant.Outlined) {
         Column(
-            modifier = Modifier
-                .clickable(onClick = onClick)
-                .fillMaxWidth()
-                .padding(CoachTheme.spacing.medium),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(CoachTheme.spacing.medium),
             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
         ) {
-            icon()
             Text(
-                text = label,
-                style = CoachTheme.typography.labelMedium,
-                color = CoachTheme.colors.textPrimary,
-                textAlign = TextAlign.Center
+                text = "Found someone you like?",
+                style = CoachTheme.typography.titleMedium,
+                color = CoachTheme.colors.textPrimary
             )
+            Text(
+                text = "Sign up with your phone number to message coaches and book sessions.",
+                style = CoachTheme.typography.bodyMedium,
+                color = CoachTheme.colors.textSecondary
+            )
+            CoachButton(text = "Sign up", onClick = onClick, modifier = Modifier.fillMaxWidth())
         }
     }
 }
 
-// ---------------------------------------------------------------------------
-// Promo banner
-// ---------------------------------------------------------------------------
-
 @Composable
-private fun PromoBanner(onDismiss: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                color = CoachTheme.colors.brandPrimary,
-                shape = CoachTheme.shapes.extraLarge
-            )
-            .padding(CoachTheme.spacing.medium)
-    ) {
-        Column {
-            Text(
-                text = "LEVEL UP YOUR GAME SKILLS",
-                style = CoachTheme.typography.titleLarge,
-                color = CoachTheme.colors.textOnPrimary
-            )
-            Spacer(Modifier.height(CoachTheme.spacing.extraSmall))
-            Text(
-                text = "Find your coach today",
-                style = CoachTheme.typography.bodyMedium,
-                color = CoachTheme.colors.textOnPrimary.copy(alpha = 0.75f)
-            )
-        }
-        IconButton(
-            onClick = onDismiss,
-            modifier = Modifier.align(Alignment.TopEnd)
-        ) {
-            Icon(
-                imageVector = Lucide.X,
-                contentDescription = "Dismiss",
-                tint = CoachTheme.colors.textOnPrimary,
-                modifier = Modifier.size(18.dp)
-            )
+private fun MyCoaches(
+    coaches: List<CoacheeHomeContract.MyCoach>,
+    onClick: (coachId: String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+        Text(
+            text = "Your coaches",
+            style = CoachTheme.typography.titleMedium,
+            color = CoachTheme.colors.textPrimary
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+            items(coaches, key = { it.id }) { coach ->
+                Column(
+                    modifier = Modifier
+                        .width(72.dp)
+                        .clip(CoachTheme.shapes.medium)
+                        .clickable { onClick(coach.id) }
+                        .padding(vertical = CoachTheme.spacing.extraSmall),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall)
+                ) {
+                    CoachProfileAvatar(photoRef = coach.photoUrl, name = coach.name, size = 56.dp)
+                    Text(
+                        text = coach.firstName,
+                        style = CoachTheme.typography.labelSmall,
+                        color = CoachTheme.colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }

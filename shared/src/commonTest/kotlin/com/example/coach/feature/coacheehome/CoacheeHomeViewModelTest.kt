@@ -7,10 +7,12 @@ import com.example.coach.core.data.MockCoacheeProfileRepository
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.QueryThread
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.InMemorySessionStore
 import com.example.coach.core.session.SessionManager
+import com.example.coach.feature.booking.FakeBookings
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -59,7 +61,7 @@ class CoacheeHomeViewModelTest {
 
     private fun TestScope.loadedHome(): CoacheeHomeViewModel {
         val session = SessionManager(FakeAuthClient(), FakeUserRepository(), InMemorySessionStore(), backgroundScope)
-        val home = CoacheeHomeViewModel(repository, session, MockCoacheeProfileRepository(), MockQueriesRepository())
+        val home = CoacheeHomeViewModel(repository, session, MockCoacheeProfileRepository(), MockQueriesRepository(), FakeBookings())
         advanceTimeBy(5_000)
         return home
     }
@@ -79,6 +81,26 @@ class CoacheeHomeViewModelTest {
         home.handleIntent(CoacheeHomeContract.Intent.OnLocationSelected("Bandra, Mumbai"))
         // delhi2 also teaches online.
         assertEquals(listOf("delhi2", "mumbai", "online"), home.shownIds())
+    }
+
+    @Test
+    fun coachesFromTheChatsAreShownOnceWithTheirPhoto() {
+        fun thread(id: String, coachId: String, isGone: Boolean = false) = QueryThread(
+            id = id,
+            coachId = coachId,
+            coachName = "Asha Rao",
+            coacheeName = "You",
+            lastMessagePreview = "",
+            lastMessageAtEpochMs = 0,
+            accountDeleted = isGone
+        )
+        val state = CoacheeHomeContract.State(
+            allCoaches = listOf(coach("a", "Delhi", DeliveryMode.REMOTE).copy(photoUrl = "photo")),
+            threads = listOf(thread("t1", "a"), thread("t2", "a"), thread("t3", "gone", isGone = true), thread("t4", "b"))
+        )
+
+        assertEquals(listOf("a" to "photo", "b" to null), state.myCoaches.map { it.id to it.photoUrl })
+        assertEquals("Asha", state.myCoaches.first().firstName)
     }
 
     @Test

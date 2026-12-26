@@ -43,14 +43,19 @@ interface CoacheeProfileContract {
         data object OnBackClicked : Intent
         data object OnDiscardConfirmed : Intent
         data object OnDiscardDismissed : Intent
-        data object OnSignOutClicked : Intent
-        data object OnSignOutConfirmed : Intent
-        data object OnSignOutDismissed : Intent
-        data object OnDeleteAccountClicked : Intent
+
+        /** About the account rather than what the form holds. */
+        sealed interface AccountIntent : Intent
+        data object OnSignOutClicked : AccountIntent
+        data object OnSignOutConfirmed : AccountIntent
+        data object OnSignOutDismissed : AccountIntent
+        data object OnBecomeCoachClicked : AccountIntent
+        data object OnDeleteAccountClicked : AccountIntent
     }
 
     sealed interface Effect {
         data object NavigateBack : Effect
+        data object NavigateToWelcome : Effect
         data object NavigateToDeleteAccount : Effect
         data class ShowSnackbar(
             val message: String,

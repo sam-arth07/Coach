@@ -77,6 +77,18 @@ class QueriesViewModel(
             QueriesContract.Intent.OnChatDismissed -> closeChat()
             is QueriesContract.Intent.OnDraftChanged -> changeDraft(intent.text)
             QueriesContract.Intent.OnSendClicked -> sendMessage()
+            is QueriesContract.Intent.RatingIntent -> handleRatingIntent(intent)
+            QueriesContract.Intent.OnFindCoachClicked -> viewModelScope.launch {
+                _effect.emit(QueriesContract.Effect.NavigateToHome)
+            }
+            QueriesContract.Intent.OnBackClicked -> viewModelScope.launch {
+                _effect.emit(QueriesContract.Effect.NavigateBack)
+            }
+        }
+    }
+
+    private fun handleRatingIntent(intent: QueriesContract.Intent.RatingIntent) {
+        when (intent) {
             QueriesContract.Intent.OnRateNowClicked -> openRating()
             is QueriesContract.Intent.OnRatingChanged -> _state.update {
                 it.copy(ratingValue = intent.rating)
@@ -86,9 +98,6 @@ class QueriesViewModel(
             }
             QueriesContract.Intent.OnRatingSubmitted -> submitRating()
             QueriesContract.Intent.OnRatingDialogDismissed -> dismissRating()
-            QueriesContract.Intent.OnBackClicked -> viewModelScope.launch {
-                _effect.emit(QueriesContract.Effect.NavigateBack)
-            }
         }
     }
 

@@ -90,6 +90,13 @@ data class CoachProfile(
             else -> ListingStatus.LISTED
         }
 
+    /** What to fill in next: first what keeps the coach out of the lists. */
+    val nextStep: ChecklistItem?
+        get() {
+            val open = checklist().filter { !it.done && it.section != null }
+            return open.firstOrNull { it.section in missingForListing } ?: open.firstOrNull()
+        }
+
     val completionPercent: Int
         get() {
             val items = checklist()

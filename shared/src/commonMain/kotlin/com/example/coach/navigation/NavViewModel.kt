@@ -18,6 +18,17 @@ class NavViewModel : ViewModel() {
     /** The chat that is open in the inbox, if any. */
     var openThreadId by mutableStateOf<String?>(null)
 
+    /** The open screen holds changes that aren't saved. Its own back button asks about them, a tab wouldn't. */
+    var hasUnsavedChanges by mutableStateOf(false)
+
+    /** The open tab, or null while there are none to show. */
+    val selectedTab: HomeTab? get() = backStack.selectedTab().takeIf { !hasUnsavedChanges }
+
+    /** Opens [tab] and closes everything above the home screen, for a tap on it or a finished form that leads there. */
+    fun openTab(tab: HomeTab) {
+        backStack = backStack.withTab(tab)
+    }
+
     private val _chatRequests = Channel<String>(Channel.CONFLATED)
 
     /** Threads to open in the inbox that is already on screen, which is the one collector. */

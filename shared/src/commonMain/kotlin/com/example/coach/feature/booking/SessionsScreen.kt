@@ -23,6 +23,7 @@ import com.example.coach.designsystem.theme.CoachTheme
 fun SessionsScreen(
     state: SessionsContract.State,
     onIntent: (SessionsContract.Intent) -> Unit,
+    isTab: Boolean,
     modifier: Modifier = Modifier
 ) {
     CoachBaseScreen(
@@ -30,7 +31,20 @@ fun SessionsScreen(
         isLoading = state.isLoading,
         error = state.error,
         onRetry = { onIntent(SessionsContract.Intent.OnRetryClicked) },
-        topBar = { CoachTopBar("My sessions", onBack = { onIntent(SessionsContract.Intent.OnBackClicked) }) }
+        topBar = {
+            CoachTopBar(
+                title = "My sessions",
+                onBack = { onIntent(SessionsContract.Intent.OnBackClicked) }.takeUnless { isTab }
+            ) {
+                if (state.isCoachView) {
+                    CoachButton(
+                        text = "My hours",
+                        onClick = { onIntent(SessionsContract.Intent.OnHoursClicked) },
+                        variant = CoachButtonVariant.Text
+                    )
+                }
+            }
+        }
     ) { padding ->
         val upcoming = state.upcoming ?: return@CoachBaseScreen
         val past = state.past ?: return@CoachBaseScreen
@@ -43,7 +57,9 @@ fun SessionsScreen(
                     "Set your session hours, and coachees can book you."
                 } else {
                     "Open a coach's page to book your first one."
-                }
+                },
+                actionLabel = if (state.isCoachView) "Set my hours" else "Find a coach",
+                onAction = { onIntent(SessionsContract.Intent.OnGetStartedClicked) }
             )
             return@CoachBaseScreen
         }
