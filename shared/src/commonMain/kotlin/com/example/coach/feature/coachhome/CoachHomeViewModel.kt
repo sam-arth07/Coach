@@ -36,6 +36,8 @@ class CoachHomeViewModel(
         viewModelScope.launch {
             queriesRepository.coachStats().collect { stats -> _state.update { it.copy(stats = stats) } }
         }
+        val saved = bookingRepository.savedUpcoming(asCoach = true)
+        if (saved.isNotEmpty()) _state.update { it.copy(sessions = saved) }
         viewModelScope.launch {
             bookingRepository.upcoming(asCoach = true).collect { result ->
                 result

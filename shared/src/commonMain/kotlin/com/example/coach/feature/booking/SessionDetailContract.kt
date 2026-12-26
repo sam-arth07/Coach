@@ -16,6 +16,8 @@ interface SessionDetailContract {
         val isCoachView: Boolean = false,
         val booking: Booking? = null,
         val error: String? = null,
+        /** [booking] is from earlier, and the newest version couldn't be loaded. */
+        val isOutOfDate: Boolean = false,
         /** What the coach knows about the learner. Null in the learner's view, and until it has loaded. */
         val learner: Learner? = null,
         /** What the coach wrote after the sessions before this one, latest first, and how many there are. */

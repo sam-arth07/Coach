@@ -145,7 +145,8 @@ class CoacheeHomeViewModel(
     private fun followSessions() {
         viewModelScope.launch {
             session.userIdAs(UserRole.COACHEE).collectLatest { userId ->
-                _state.update { it.copy(nextSession = null, progress = null) }
+                val saved = bookingRepository.savedUpcoming(asCoach = false).firstOrNull()
+                _state.update { it.copy(nextSession = saved, progress = null) }
                 if (userId == null) return@collectLatest
                 launch {
                     // Nothing depends on it, so a failure isn't shown.

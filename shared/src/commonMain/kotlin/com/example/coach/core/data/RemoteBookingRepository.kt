@@ -41,12 +41,13 @@ private const val PROGRESS_POLL_MS = 5 * 60_000L
 
 /**
  * 🔒 everything but the free times. Nothing is kept here between collectors, so
- * nothing carries over from one account to the next. The backend has no push,
+ * nothing carries over from one account to the next, and [SavedSessions] knows whose they are. The backend has no push,
  * so the flows poll, but only while the app is on screen ([AppVisibility]).
  */
 class RemoteBookingRepository(
     private val client: HttpClient,
-    private val visibility: AppVisibility
+    private val visibility: AppVisibility,
+    private val savedSessions: SavedSessions
 ) : BookingRepository {
 
     /** Goes up when a booking changed here, so the flows fetch it now and not at the next poll. */
@@ -85,7 +86,9 @@ class RemoteBookingRepository(
         client.post("/bookings") { setBody(request) }.bodyOrThrow<Booking>().also { refresh() }
 
     override fun upcoming(asCoach: Boolean): Flow<Result<List<Booking>>> =
-        polled { fetchPage(asCoach, "upcoming", offset = 0, limit = 100).items }
+        polled { savedSessions.saving(asCoach) { fetchPage(asCoach, "upcoming", offset = 0, limit = 100).items } }
+
+    override fun savedUpcoming(asCoach: Boolean): List<Booking> = savedSessions.load(asCoach)
 
     override suspend fun getPast(asCoach: Boolean, offset: Int): PagedResponse<Booking> =
         fetchPage(asCoach, "past", offset, limit = 20)

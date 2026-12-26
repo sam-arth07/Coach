@@ -69,6 +69,7 @@ fun CoachHomeScreen(
     state: CoachHomeContract.State,
     onIntent: (CoachHomeContract.Intent) -> Unit
 ) {
+    val next = state.sessions?.firstOrNull()
     CoachBaseScreen(
         isLoading = state.isLoading,
         error = state.error,
@@ -80,6 +81,17 @@ fun CoachHomeScreen(
                 onClick = { onIntent(CoachHomeContract.Intent.OnProfileClicked) },
                 variant = CoachButtonVariant.Text
             )
+        },
+        topBar = {
+            // It is what people open the app for, so it doesn't wait for the rest.
+            if (next != null && (state.isLoading || state.error != null)) {
+                NextSessionCard(
+                    booking = next,
+                    isCoachView = true,
+                    onClick = { onIntent(CoachHomeContract.Intent.OnSessionClicked(next.id)) },
+                    modifier = Modifier.padding(CoachTheme.spacing.medium)
+                )
+            }
         }
     ) { padding ->
         val profile = state.profile ?: return@CoachBaseScreen

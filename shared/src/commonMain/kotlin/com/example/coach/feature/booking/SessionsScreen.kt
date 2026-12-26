@@ -51,7 +51,8 @@ fun SessionsScreen(
         }
     ) { padding ->
         val upcoming = state.upcoming ?: return@CoachBaseScreen
-        val past = state.past ?: return@CoachBaseScreen
+        val past = state.past.orEmpty()
+        if (state.past == null && upcoming.isEmpty()) return@CoachBaseScreen
         if (upcoming.isEmpty() && past.isEmpty() && !state.isUnpaidOnly) {
             NoSessions(state.isCoachView, onIntent)
             return@CoachBaseScreen
@@ -61,6 +62,7 @@ fun SessionsScreen(
             contentPadding = padding,
             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
         ) {
+            if (state.isOutOfDate) item { OutOfDateText() }
             item { BookingSectionTitle("Upcoming") }
             if (upcoming.isEmpty()) {
                 item {
@@ -81,6 +83,7 @@ fun SessionsScreen(
                     onClick = { onIntent(SessionsContract.Intent.OnSessionClicked(booking.id)) }
                 )
             }
+            if (state.past == null && !state.isOutOfDate) item { SecondaryText("Loading your past sessions") }
             pastHeader(state, onIntent)
             items(past, key = { "past-${it.id}" }) { booking ->
                 BookingCard(
