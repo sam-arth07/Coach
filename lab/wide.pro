@@ -1,4 +1,0 @@
--keep class com.clerk.api.** { *; }
--keep class com.auth0.android.jwt.** { *; }
--keep,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken
--keep,allowobfuscation,allowshrinking class * extends com.google.gson.reflect.TypeToken
