@@ -9,7 +9,9 @@ data class Learner(
     /** Null before their first session together. */
     val lastSessionAtEpochMs: Long? = null,
     /** What the coach wrote down, for themselves only. */
-    val note: String = ""
+    val note: String = "",
+    /** What the learner wants to achieve, from their profile. */
+    val goal: String = ""
 )
 
 /** One learner in the list of all of the signed-in coach's. */
@@ -26,5 +28,7 @@ data class ListedLearner(
     /** May have started already. Null if nothing is booked. */
     val nextSessionAtEpochMs: Long? = null,
     /** What the coach wrote down, for themselves only. */
-    val note: String = ""
+    val note: String = "",
+    /** What the learner wants to achieve, from their profile. */
+    val goal: String = ""
 )

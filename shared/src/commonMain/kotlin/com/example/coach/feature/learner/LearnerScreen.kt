@@ -59,6 +59,7 @@ fun LearnerScreen(
                     .padding(padding),
                 verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
             ) {
+                if (learner.goal.isNotEmpty()) Goal(learner.goal)
                 SessionsSoFar(learner)
                 CoachCounterTextField(
                     value = state.note,
@@ -97,6 +98,21 @@ fun LearnerScreen(
             onConfirm = { onIntent(LearnerContract.Intent.OnDiscardConfirmed) },
             onDismiss = { onIntent(LearnerContract.Intent.OnDiscardDismissed) }
         )
+    }
+}
+
+/** What the learner wrote in their profile. */
+@Composable
+private fun Goal(goal: String) {
+    CoachCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(CoachTheme.spacing.medium)) {
+            Text(
+                text = "Their goal",
+                style = CoachTheme.typography.titleMedium,
+                color = CoachTheme.colors.textPrimary
+            )
+            Text(text = goal, style = CoachTheme.typography.bodyMedium, color = CoachTheme.colors.textPrimary)
+        }
     }
 }
 
