@@ -8,3 +8,4 @@ nohup emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indire
 timeout 300 adb wait-for-device; for i in $(seq 100); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
 sleep 10
+dirname $(command -v adb) >> $GITHUB_PATH; adb devices; adb shell getprop ro.build.version.sdk

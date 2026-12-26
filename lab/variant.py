@@ -2,7 +2,7 @@ import sys,subprocess
 o=dict(a.split('=',1) for a in sys.argv[1:])
 show=lambda f:subprocess.run(['git','show','f1708bd:'+f],capture_output=True,text=True,check=True).stdout
 f='androidApp/build.gradle.kts'; s=show(f)
-ign='optimization.keepRules { it.ignoreFrom("com.clerk:clerk-android-api") }' if o.get('clerk') else ''
+ign='optimization.keepRules { ignoreFrom("com.clerk:clerk-android-api") }' if o.get('clerk') else ''
 rules=', "proguard-rules.pro"' if o.get('clerk')=='1' else ', "../lab/wide.pro"' if o.get('clerk')=='wide' else ''
 s=s.replace('isMinifyEnabled = false','''isMinifyEnabled = true
             isShrinkResources = %s
