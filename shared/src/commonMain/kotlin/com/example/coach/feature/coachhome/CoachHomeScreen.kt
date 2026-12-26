@@ -166,7 +166,8 @@ private fun IdentityHeader(
                 Text(
                     text = when (sessionsToday) {
                         null -> "View my profile"
-                        0 -> "No sessions today"
+                        // Those that are over don't count.
+                        0 -> "No more sessions today"
                         1 -> "1 session today"
                         else -> "$sessionsToday sessions today"
                     },

@@ -30,7 +30,7 @@ suspend fun NavViewModel.openNotification(data: Map<String, String>, session: Se
     val threadId = data["threadId"]
     val role = UserRole.entries.find { it.name == data["role"] }
     if (data["type"] != "message" || threadId == null || role == null) return
-    val account = session.useAs(role, canSwitch = backStack.none(Routes::canHoldEdits))?.takeIf { it.isOnboarded } ?: return
+    val account = session.useAs(role, canSwitch = !holdsEdits())?.takeIf { it.isOnboarded } ?: return
 
     // Starting up and switching role both reset the back stack to this home,
     // which would drop a screen opened before that.
@@ -46,8 +46,12 @@ suspend fun NavViewModel.openNotification(data: Map<String, String>, session: Se
  * Changing role closes every screen, and these forms would lose what was typed. A
  * chat or a session isn't one: people leave those open, and a tap should still work.
  */
+private fun NavViewModel.holdsEdits(): Boolean = hasUnsavedChanges || backStack.any { it.canHoldEdits() } ||
+    // Its changes are in hasUnsavedChanges only while nothing covers it.
+    Routes.CoacheeProfile in backStack.dropLast(1)
+
 private fun Routes.canHoldEdits() = this is Routes.EditCoachProfile || this is Routes.SendInterest ||
-    this is Routes.BookSession || this == Routes.CoacheeProfile || this == Routes.SessionHours
+    this is Routes.BookSession || this == Routes.SessionHours
 
 /**
  * The signed-in account in [role], switching to it if needed: one person can be a

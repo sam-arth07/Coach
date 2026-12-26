@@ -16,6 +16,9 @@ fun List<Routes>.selectedTab(): HomeTab? = when {
     else -> null
 }
 
+/** Whether [route] is open as a tab, also while a screen above it is being closed. */
+fun List<Routes>.isTab(route: Routes): Boolean = getOrNull(1) == route && take(2).selectedTab() != null
+
 /** The stack with [tab] open. Back leads to the home screen from every other tab. */
 fun List<Routes>.withTab(tab: HomeTab): List<Routes> {
     val home = first()
