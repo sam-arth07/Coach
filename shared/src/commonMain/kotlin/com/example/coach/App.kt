@@ -93,9 +93,9 @@ import com.example.coach.feature.sendinterest.SendInterestViewModel
 import com.example.coach.navigation.HomeTab
 import com.example.coach.navigation.NavViewModel
 import com.example.coach.navigation.Routes
+import com.example.coach.navigation.isTab
 import com.example.coach.navigation.isWorthShowing
 import com.example.coach.navigation.openNotification
-import com.example.coach.navigation.selectedTab
 import com.example.coach.navigation.startStack
 import io.ktor.client.HttpClient
 import kmp.push.Push
@@ -519,7 +519,7 @@ fun App() {
                                 onIntent = { intent ->
                                     coachProfileViewModel.handleIntent(intent)
                                 },
-                                isTab = remember { navViewModel.backStack.selectedTab() != null }
+                                isTab = remember { navViewModel.backStack.isTab(Routes.CoachProfile) }
                             )
                         }
                         entry<Routes.CoacheeProfile> {
@@ -559,7 +559,7 @@ fun App() {
                                 onIntent = { intent ->
                                     coacheeProfileViewModel.handleIntent(intent)
                                 },
-                                isTab = remember { navViewModel.backStack.selectedTab() != null }
+                                isTab = remember { navViewModel.backStack.isTab(Routes.CoacheeProfile) }
                             )
                         }
                         entry<Routes.DeleteAccount> {
@@ -660,6 +660,10 @@ fun App() {
                                 onDispose { navViewModel.openThreadId = null }
                             }
 
+                            DisposableEffect(queriesViewModel) {
+                                onDispose { queriesViewModel.handleIntent(QueriesContract.Intent.OnHidden) }
+                            }
+
                             LaunchedEffect(queriesViewModel) {
                                 navViewModel.chatRequests.collect {
                                     queriesViewModel.handleIntent(QueriesContract.Intent.OnChatRequested(it))
@@ -675,6 +679,9 @@ fun App() {
                                         QueriesContract.Effect.NavigateToHome -> {
                                             navViewModel.openTab(HomeTab.Home)
                                         }
+                                        is QueriesContract.Effect.NavigateToBookSession -> {
+                                            navViewModel.navigateTo(Routes.BookSession(effect.coachId))
+                                        }
                                         QueriesContract.Effect.NavigateBack -> {
                                             navViewModel.pop()
                                         }
@@ -687,7 +694,7 @@ fun App() {
                                 onIntent = { intent ->
                                     queriesViewModel.handleIntent(intent)
                                 },
-                                isTab = remember { navViewModel.backStack.selectedTab() != null }
+                                isTab = remember { navViewModel.backStack.isTab(key) }
                             )
                         }
                         entry<Routes.BookSession> { key ->
@@ -753,7 +760,7 @@ fun App() {
                                 onIntent = { intent ->
                                     sessionsViewModel.handleIntent(intent)
                                 },
-                                isTab = remember { navViewModel.backStack.selectedTab() != null }
+                                isTab = remember { navViewModel.backStack.isTab(Routes.Sessions) }
                             )
                         }
                         entry<Routes.SessionDetail> { key ->

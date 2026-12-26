@@ -117,10 +117,23 @@ class NotificationRoutesTest {
         val session = session()
         session.selectRole(UserRole.COACHEE)
         show(Routes.CoacheeHome, Routes.CoacheeProfile)
+        navigation.hasUnsavedChanges = true
         navigation.openNotification(message("COACH"), session)
 
         assertEquals(UserRole.COACHEE, session.activeRole)
         assertEquals(listOf(Routes.CoacheeHome, Routes.CoacheeProfile), navigation.backStack)
+    }
+
+    @Test
+    fun profileWithoutChangesLetsATapForTheOtherRoleThrough() = runTest {
+        users.roles = listOf(UserRole.COACHEE, UserRole.COACH)
+        val session = session()
+        session.selectRole(UserRole.COACHEE)
+        show(Routes.CoacheeHome, Routes.CoacheeProfile)
+        backgroundScope.launch { navigation.openNotification(message("COACH"), session) }
+        runCurrent()
+
+        assertEquals(UserRole.COACH, session.activeRole)
     }
 
     @Test

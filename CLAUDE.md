@@ -51,7 +51,6 @@ Navigation uses Navigation3 (`NavDisplay` + `entryProvider`). `navigation/NavVie
 
 **Back-stack hygiene (mandatory when wiring navigation):** when leaving a one-shot screen — a submitted form, an OTP/verification step, a confirmation screen — it must NOT remain on the back stack (back would re-enter it and allow duplicate submission). Pick the right primitive in `NavViewModel`:
 - `navigateTo(route)` — plain push; only for screens the user should return to (lists, detail pages).
-- `replaceTop(route)` — leaving a completed one-shot screen for another one.
 - `openTab(tab)` — a finished form that leads to a tab (e.g. SendInterest → Chats); closes everything above the home screen.
 - `navigateTo(route, popUpTo = X)` — completing a multi-step chain; trims intermediate steps back to X (e.g. the last page of a form that leads to a confirmation).
 - `resetTo(route)` — flow boundary; new root (e.g. onboarding → home).
@@ -71,7 +70,7 @@ Adding a screen requires touching four places:
 `core/session/SessionManager.kt` is the single owner of who is signed in, in which role, and whether onboarding is done. It restores the session at launch, and `navigation/SessionRoutes.kt` maps its state to the back stack the app opens with. Don't add another place that stores the role or decides the start screen.
 
 - Repositories live as long as the process, so anything they cache for the signed-in person must go through `AccountScoped` (or follow `SessionManager.userIdAs`), or the next person to sign in will see it.
-- Anything that polls the backend must follow `AppVisibility`, as `RemoteQueriesRepository` does. Fetching a chat marks it as read, so polling while the app is hidden would mark messages nobody has seen.
+- Anything that polls the backend must follow `AppVisibility`, as `RemoteQueriesRepository` does. Fetching a chat marks it as read, so polling while the app is hidden would mark messages nobody has seen. For the same reason `QueriesViewModel` stops following its chat while another screen covers it.
 - Signing out needs no navigation from the screen: `App.kt` follows `SessionManager.signOuts`. The same goes for changing role: it follows `roleSwitches`.
 - `SessionManager.deleteAccount()` deletes the account (`feature/account/`) and ends the session like a sign-out, with `SignOutReason.AccountDeleted`. Someone who is gone stays in the other person's chats and sessions with `accountDeleted` set: don't offer writing to or rating them.
 - ViewModels are scoped to their back stack entry and are recreated when a screen is opened again.

@@ -151,7 +151,7 @@ internal fun SelfieCameraStep(
             )
             if (isPaused) {
                 CoachButton(text = "Tap to go on", onClick = onResume, variant = CoachButtonVariant.Text)
-            } else {
+            } else if (camera.status == CameraStatus.Starting || camera.status == CameraStatus.Ready) {
                 HintPill(hint = aim?.hint)
             }
         }

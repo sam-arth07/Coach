@@ -34,4 +34,17 @@ class HomeTabTest {
         assertNull(listOf(Routes.Landing, Routes.Welcome, Routes.CoacheeHome).selectedTab())
         assertNull(listOf(Routes.Splash).selectedTab())
     }
+
+    @Test
+    fun tabStaysATabWhileTheScreenAboveItCloses() {
+        val stack = listOf(Routes.CoachHome, Routes.Sessions, Routes.SessionDetail("b1"))
+        assertEquals(true, stack.isTab(Routes.Sessions))
+        assertEquals(false, stack.isTab(Routes.SessionDetail("b1")))
+    }
+
+    @Test
+    fun chatOpenedFurtherUpIsNoTab() {
+        val stack = listOf(Routes.CoacheeHome, Routes.Sessions, Routes.SessionDetail("b1"), Routes.Queries("t1"))
+        assertEquals(false, stack.isTab(Routes.Queries("t1")))
+    }
 }
