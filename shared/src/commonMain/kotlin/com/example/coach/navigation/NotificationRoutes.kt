@@ -27,9 +27,9 @@ fun NavViewModel.isWorthShowing(data: Map<String, String>, role: UserRole?): Boo
  * decides what is in [data].
  */
 suspend fun NavViewModel.openNotification(data: Map<String, String>, session: SessionManager) {
-    val threadId = data["threadId"]
+    val screen = screenFor(data)
     val role = UserRole.entries.find { it.name == data["role"] }
-    if (data["type"] != "message" || threadId == null || role == null) return
+    if (screen == null || role == null) return
     val account = session.useAs(role, canSwitch = !holdsEdits())?.takeIf { it.isOnboarded } ?: return
 
     // Starting up and switching role both reset the back stack to this home,
@@ -37,9 +37,21 @@ suspend fun NavViewModel.openNotification(data: Map<String, String>, session: Se
     val home = SessionState.Active(account).startStack().first()
     withTimeoutOrNull(10.seconds) {
         snapshotFlow { backStack.first() }.first { it == home }
-        // An open inbox stays, because that chat may be open in it with a reply half written.
-        if (backStack.last() is Routes.Queries) requestChat(threadId) else navigateTo(Routes.Queries(threadId))
+        val current = backStack.last()
+        when {
+            // An open inbox stays, because that chat may be open in it with a reply half written.
+            screen is Routes.Queries && current is Routes.Queries -> screen.threadId?.let(::requestChat)
+            screen != current -> navigateTo(screen)
+            else -> Unit
+        }
     }
+}
+
+private fun screenFor(data: Map<String, String>): Routes? = when (data["type"]) {
+    "message" -> data["threadId"]?.let { Routes.Queries(it) }
+    // A reminder that a session starts soon.
+    "session" -> data["bookingId"]?.let { Routes.SessionDetail(it) }
+    else -> null
 }
 
 /**
@@ -64,7 +76,7 @@ private suspend fun SessionManager.useAs(role: UserRole, canSwitch: Boolean): Ac
     if (account == null || account?.role == role) return account
     if (!canSwitch) {
         val side = if (role == UserRole.COACH) "coaching" else "learning"
-        CoachSnackbarManager.show("That message is on your $side side. Finish here first, then switch to it")
+        CoachSnackbarManager.show("That is on your $side side. Finish here first, then switch to it")
     } else {
         try {
             // The data of a tap can't be trusted: other Android apps can make one up.
@@ -72,7 +84,7 @@ private suspend fun SessionManager.useAs(role: UserRole, canSwitch: Boolean): Ac
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            CoachSnackbarManager.show(e.message ?: "Couldn't open the conversation", CoachSnackbarType.Error)
+            CoachSnackbarManager.show(e.message ?: "Couldn't open the notification", CoachSnackbarType.Error)
         }
     }
     return account?.takeIf { it.role == role }

@@ -39,15 +39,14 @@ class SessionHoursViewModel(
     fun handleIntent(intent: SessionHoursContract.Intent) {
         when (intent) {
             SessionHoursContract.Intent.OnRetryClicked -> load()
-            is SessionHoursContract.Intent.OnLengthSelected -> edit { it.copy(sessionMinutes = intent.minutes) }
-            is SessionHoursContract.Intent.OnDayAdded -> edit { it.withDay(intent.day) }
-            is SessionHoursContract.Intent.OnMoreHoursClicked ->
-                edit { it.copy(windows = it.windows + listOfNotNull(it.nextWindow(intent.day))) }
-            is SessionHoursContract.Intent.OnWindowRemoved ->
-                edit { hours -> hours.copy(windows = hours.windows.filterIndexed { i, _ -> i != intent.index }) }
+            is SessionHoursContract.Intent.Edit -> {
+                edit { it.after(intent) }
+                closePicker()
+            }
             is SessionHoursContract.Intent.OnTimeClicked -> _state.update { it.copy(picking = intent.picking) }
             is SessionHoursContract.Intent.OnTimePicked -> pick(intent.minute)
-            SessionHoursContract.Intent.OnPickerDismissed -> _state.update { it.copy(picking = null) }
+            SessionHoursContract.Intent.OnAddDayOffClicked -> _state.update { it.copy(isPickingDayOff = true) }
+            SessionHoursContract.Intent.OnPickerDismissed -> closePicker()
             SessionHoursContract.Intent.OnUsePhoneTimeZoneClicked -> edit { it.copy(timeZone = phoneTimeZone) }
             SessionHoursContract.Intent.OnSaveClicked -> save()
             SessionHoursContract.Intent.OnBackClicked -> goBack()
@@ -66,6 +65,15 @@ class SessionHoursViewModel(
     /** A change made during a save would be lost when the screen closes after it. */
     private fun edit(change: (BookingHours) -> BookingHours) =
         _state.update { if (it.isSaving) it else it.copy(hours = change(it.hours)) }
+
+    private fun BookingHours.after(change: SessionHoursContract.Intent.Edit): BookingHours = when (change) {
+        is SessionHoursContract.Intent.OnLengthSelected -> copy(sessionMinutes = change.minutes)
+        is SessionHoursContract.Intent.OnDayAdded -> withDay(change.day)
+        is SessionHoursContract.Intent.OnMoreHoursClicked -> copy(windows = windows + listOfNotNull(nextWindow(change.day)))
+        is SessionHoursContract.Intent.OnWindowRemoved -> copy(windows = windows.filterIndexed { i, _ -> i != change.index })
+        is SessionHoursContract.Intent.OnDayOffPicked -> copy(daysOff = (daysOff + change.date).distinct().sorted())
+        is SessionHoursContract.Intent.OnDayOffRemoved -> copy(daysOff = daysOff - change.date)
+    }
 
     private fun goBack() {
         // The hours may already have reached the backend, so there is nothing to discard any more.
@@ -97,8 +105,10 @@ class SessionHoursViewModel(
                 }
             )
         }
-        _state.update { it.copy(picking = null) }
+        closePicker()
     }
+
+    private fun closePicker() = _state.update { it.copy(picking = null, isPickingDayOff = false) }
 
     /** Moves the whole window, as far as the day allows. */
     private fun HoursWindow.startingAt(minute: Int) =

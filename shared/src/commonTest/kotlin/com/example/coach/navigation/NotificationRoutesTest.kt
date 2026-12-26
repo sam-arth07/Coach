@@ -74,6 +74,17 @@ class NotificationRoutesTest {
     }
 
     @Test
+    fun reminderOpensItsSessionOnce() = runTest {
+        val session = session()
+        val reminder = mapOf("type" to "session", "bookingId" to "b1", "role" to "COACHEE")
+        show(Routes.CoacheeHome, Routes.Queries())
+        assertTrue(navigation.isWorthShowing(reminder, UserRole.COACHEE))
+        repeat(2) { navigation.openNotification(reminder, session) }
+
+        assertEquals(listOf(Routes.CoacheeHome, Routes.Queries(), Routes.SessionDetail("b1")), navigation.backStack)
+    }
+
+    @Test
     fun messageForTheOtherRoleSwitchesToItFirst() = runTest {
         users.roles = listOf(UserRole.COACHEE, UserRole.COACH)
         val session = session()
@@ -106,6 +117,7 @@ class NotificationRoutesTest {
         show(Routes.Landing)
         navigation.openNotification(message(), session)
         navigation.openNotification(mapOf("type" to "offer"), session)
+        navigation.openNotification(mapOf("type" to "session", "role" to "COACHEE"), session)
         navigation.openNotification(message("ADMIN"), session)
 
         assertEquals(listOf<Routes>(Routes.Landing), navigation.backStack)

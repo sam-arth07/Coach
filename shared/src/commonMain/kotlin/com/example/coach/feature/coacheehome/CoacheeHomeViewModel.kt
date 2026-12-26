@@ -150,7 +150,7 @@ class CoacheeHomeViewModel(
     }
 
     private fun loadHome() {
-        viewModelScope.launch { savedCoachRepository.tryLoad() }
+        viewModelScope.launch { savedCoachRepository.tryRefresh() }
         // Only the greeting and photo depend on it, so a failure isn't shown here.
         viewModelScope.launch {
             try {

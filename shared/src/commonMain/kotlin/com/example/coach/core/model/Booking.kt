@@ -1,6 +1,7 @@
 package com.example.coach.core.model
 
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
 const val MINUTES_PER_DAY = 24 * 60
@@ -72,7 +73,9 @@ data class BookingHours(
     /** The zone the windows are in, like "Asia/Kolkata". Null until the coach first saves. */
     val timeZone: String? = null,
     val sessionMinutes: Int? = null,
-    val windows: List<HoursWindow> = emptyList()
+    val windows: List<HoursWindow> = emptyList(),
+    /** Dates without sessions, whatever [windows] says, in order. */
+    val daysOff: List<LocalDate> = emptyList()
 ) {
     /** Why the backend would refuse these hours, or null if it wouldn't. */
     fun problem(): String? {

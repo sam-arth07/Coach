@@ -115,6 +115,33 @@ class SessionsViewModelTest {
     }
 
     @Test
+    fun onlyTheLearnerBooksAgainOnceASessionIsOver() = runTest {
+        val bookings = FakeBookings(booking("b1"), *past.toTypedArray())
+        val learner = SessionDetailViewModel(bookings, signedInAs(UserRole.COACHEE))
+        val effects = mutableListOf<SessionDetailContract.Effect>()
+        backgroundScope.launch { learner.effect.collect { effects += it } }
+        learner.handleIntent(SessionDetailContract.Intent.Load("b1"))
+        runCurrent()
+        assertFalse(learner.state.value.canBookAgain)
+
+        bookings.cancel("b1", "")
+        runCurrent()
+        assertTrue(learner.state.value.canBookAgain)
+        learner.handleIntent(SessionDetailContract.Intent.OnBookAgainClicked)
+        runCurrent()
+        val coachId = assertNotNull(learner.state.value.booking).coachId
+        assertEquals<List<SessionDetailContract.Effect>>(
+            listOf(SessionDetailContract.Effect.NavigateToBookSession(coachId)),
+            effects
+        )
+
+        val coach = SessionDetailViewModel(bookings, signedInAs(UserRole.COACH))
+        coach.handleIntent(SessionDetailContract.Intent.Load("p1"))
+        runCurrent()
+        assertFalse(coach.state.value.canBookAgain)
+    }
+
+    @Test
     fun onlyTheLearnerRatesAndOnlyAfterwards() = runTest {
         val done = booking("b1", startsAt = 0, upcoming = false)
         fun state(isCoachView: Boolean, booking: Booking) =

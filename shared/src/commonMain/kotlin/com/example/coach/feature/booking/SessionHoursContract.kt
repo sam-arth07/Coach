@@ -5,6 +5,7 @@ import com.example.coach.core.model.HoursWindow
 import com.example.coach.core.model.MINUTES_PER_DAY
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 
 /** How far apart the times are that a coach can pick from. */
 private const val STEP_MINUTES = 30
@@ -22,6 +23,7 @@ interface SessionHoursContract {
         /** The zone this phone is in, which can differ from the one the hours are in. */
         val phoneTimeZone: String = "",
         val picking: Picking? = null,
+        val isPickingDayOff: Boolean = false,
         val isSaving: Boolean = false,
         val isLoading: Boolean = true,
         val error: String? = null,
@@ -55,12 +57,19 @@ interface SessionHoursContract {
 
     sealed interface Intent {
         data object OnRetryClicked : Intent
-        data class OnLengthSelected(val minutes: Int) : Intent
-        data class OnDayAdded(val day: DayOfWeek) : Intent
-        data class OnMoreHoursClicked(val day: DayOfWeek) : Intent
-        data class OnWindowRemoved(val index: Int) : Intent
+
+        /** One that changes the hours by itself. */
+        sealed interface Edit : Intent
+        data class OnLengthSelected(val minutes: Int) : Edit
+        data class OnDayAdded(val day: DayOfWeek) : Edit
+        data class OnMoreHoursClicked(val day: DayOfWeek) : Edit
+        data class OnWindowRemoved(val index: Int) : Edit
+        data class OnDayOffPicked(val date: LocalDate) : Edit
+        data class OnDayOffRemoved(val date: LocalDate) : Edit
+
         data class OnTimeClicked(val picking: Picking) : Intent
         data class OnTimePicked(val minute: Int) : Intent
+        data object OnAddDayOffClicked : Intent
         data object OnPickerDismissed : Intent
         data object OnUsePhoneTimeZoneClicked : Intent
         data object OnSaveClicked : Intent
