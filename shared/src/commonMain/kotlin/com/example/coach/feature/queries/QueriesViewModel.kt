@@ -12,6 +12,7 @@ import com.example.coach.core.model.QueryThread
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
+import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -243,20 +245,31 @@ class QueriesViewModel(
         val text = current.draftMessage.trim()
         _state.update { it.copy(isSending = true) }
         viewModelScope.launch {
-            try {
-                // Leaving the chat ends this ViewModel, which must not take back what was sent.
-                withContext(NonCancellable) {
+            val screen = coroutineContext
+            // Leaving the chat ends this ViewModel, which must not take back what was sent.
+            withContext(NonCancellable) {
+                try {
                     current.photoDraft?.let { sendPhoto(thread.id, it, current.isCoachView) }
                     if (text.isNotEmpty()) sendText(thread.id, text, current.isCoachView)
+                } catch (e: Exception) {
+                    if ((e as? ApiException)?.isAccountDeleted == true) queriesRepository.refreshInbox()
+                    if (screen.isActive) {
+                        showError(e, "Couldn't send message")
+                    } else {
+                        // Nobody follows the effects any more, and a photo takes long enough to leave meanwhile.
+                        CoachSnackbarManager.show(
+                            "Your message to ${current.nameOf(thread)} wasn't sent",
+                            CoachSnackbarType.Error
+                        )
+                    }
                 }
-                _state.update { it.copy(isSending = false) }
-            } catch (e: Exception) {
-                _state.update { it.copy(isSending = false) }
-                if ((e as? ApiException)?.isAccountDeleted == true) queriesRepository.refreshInbox()
-                showError(e, "Couldn't send message")
             }
+            _state.update { it.copy(isSending = false) }
         }
     }
+
+    private fun QueriesContract.State.nameOf(thread: QueryThread) =
+        if (isCoachView) thread.coacheeName else thread.coachName
 
     private suspend fun sendPhoto(threadId: String, photo: QueriesContract.PhotoDraft, isCoachView: Boolean) {
         val requestId = photoRequestIds.idFor(photo)
