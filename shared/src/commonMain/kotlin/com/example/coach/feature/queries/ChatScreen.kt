@@ -223,6 +223,7 @@ private fun ChatMessages(
     val today = now.dateIn(timeZone)
     val items = remember(messages, today) { chatItems(messages, now, timeZone) }
     val listState = rememberLazyListState()
+    val isLastSeen = isLastMessageSeen(messages, state.isCoachView, state.selectedThread?.seenUntilEpochMs)
     val canBook = !state.isCoachView && state.selectedThread?.accountDeleted != true
     var shownCount by remember { mutableIntStateOf(0) }
 
@@ -255,7 +256,8 @@ private fun ChatMessages(
                 is ChatItem.Day -> DayLabel(item.label)
                 is ChatItem.Message -> MessageBubble(
                     message = item.message,
-                    time = item.time,
+                    // The last message always has its time.
+                    time = if (isLastSeen && item.message.id == messages.last().id) "${item.time} · Seen" else item.time,
                     isOwnMessage = item.message.senderIsCoach == state.isCoachView,
                     onPhotoClick = onPhotoClick
                 ) {

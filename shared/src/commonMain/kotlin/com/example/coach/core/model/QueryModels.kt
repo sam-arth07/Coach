@@ -17,7 +17,9 @@ data class QueryThread(
     val lastMessageAtEpochMs: Long,
     val unread: Boolean = false,
     /** The other person deleted their account, so the chat can only be read. */
-    val accountDeleted: Boolean = false
+    val accountDeleted: Boolean = false,
+    /** When the newest message was sent, if the other person has seen them all. */
+    val seenUntilEpochMs: Long? = null
 )
 
 @Serializable
