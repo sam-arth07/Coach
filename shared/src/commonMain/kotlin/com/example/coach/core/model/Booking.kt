@@ -43,7 +43,9 @@ data class Booking(
     /** Where to join an online session that isn't over. Empty until the coach gives one. */
     val meetingLink: String = "",
     /** The coach noted that they got the money. Nothing in the app checks it. */
-    val paid: Boolean = false
+    val paid: Boolean = false,
+    /** What the coach wrote for the learner after the session. */
+    val summary: String = ""
 ) {
     val minutes: Int get() = ((endsAtEpochMs - startsAtEpochMs) / 60_000).toInt()
 

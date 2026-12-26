@@ -244,6 +244,34 @@ class SessionsViewModelTest {
     }
 
     @Test
+    fun onlyTheCoachWritesASummaryAndOnlyOnceItStarted() {
+        val done = booking("b1", startsAt = 0, upcoming = false)
+        fun canWrite(booking: Booking, isCoachView: Boolean = true) =
+            SessionDetailContract.State(isCoachView = isCoachView, booking = booking).canWriteSummary
+        assertTrue(canWrite(done))
+        assertFalse(canWrite(done, isCoachView = false))
+        assertFalse(canWrite(booking("b2")))
+        assertFalse(canWrite(done.copy(status = BookingStatus.CANCELLED)))
+        assertFalse(canWrite(done.copy(accountDeleted = true)))
+    }
+
+    @Test
+    fun aSummaryShowsInTheListWithoutLosingThePlace() = runTest {
+        val bookings = FakeBookings(*past.toTypedArray())
+        val viewModel = SessionsViewModel(bookings, signedInAs(UserRole.COACH))
+        listOf(SessionsContract.Intent.OnUnpaidOnlyChanged(true), SessionsContract.Intent.OnShowMoreClicked).forEach {
+            runCurrent()
+            viewModel.handleIntent(it)
+        }
+        runCurrent()
+
+        bookings.setSummary("p1", "Backhand")
+        runCurrent()
+
+        assertEquals(listOf("Backhand", "", ""), viewModel.state.value.past?.map { it.summary })
+    }
+
+    @Test
     fun theCoachSeesTheirNoteAndTheLearnerDoesNot() = runTest {
         val learners = MockLearnerRepository()
         learners.saveNote("t1", "Beginner")

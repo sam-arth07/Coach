@@ -39,7 +39,7 @@ class SessionsViewModel(
             }
         }
         loadPast()
-        viewModelScope.launch { bookingRepository.paidChanges.collect(::showPaid) }
+        viewModelScope.launch { bookingRepository.edits.collect(::showEdited) }
     }
 
     fun handleIntent(intent: SessionsContract.Intent) {
@@ -78,14 +78,15 @@ class SessionsViewModel(
         _state.update { it.copy(error = cause.message ?: "Couldn't load your sessions") }
     }
 
-    private fun showPaid(changed: Booking) {
+    private fun showEdited(changed: Booking) {
+        val isListed = _state.value.past.orEmpty().any { it.id == changed.id }
         // One that isn't paid after all belongs into the list of those again.
-        if (_state.value.isUnpaidOnly && !changed.paid) return loadPast()
+        if (_state.value.isUnpaidOnly && !changed.paid && !isListed) return loadPast()
         _state.update { s ->
             val past = s.past.orEmpty()
             when {
-                past.none { it.id == changed.id } -> s
-                s.isUnpaidOnly -> s.copy(past = past.filter { it.id != changed.id }, pastTotal = s.pastTotal - 1)
+                !isListed -> s
+                s.isUnpaidOnly && changed.paid -> s.copy(past = past.filter { it.id != changed.id }, pastTotal = s.pastTotal - 1)
                 else -> s.copy(past = past.map { if (it.id == changed.id) changed else it })
             }
         }

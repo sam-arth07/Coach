@@ -40,6 +40,11 @@ interface SessionDetailContract {
 
         val joinLink: String? get() = booking?.meetingLink?.takeIf { isOnlineAhead && isMeetingLink(it) }
 
+        /** Once it has started, since it is about what they did. */
+        val canWriteSummary: Boolean
+            get() = isCoachView && booking != null && !booking.accountDeleted &&
+                booking.status == BookingStatus.CONFIRMED && !canCancel
+
         /** Learners rate a coach once a session took place. */
         val canRate: Boolean
             get() = !isCoachView && booking != null && !booking.accountDeleted &&
@@ -64,10 +69,14 @@ interface SessionDetailContract {
         data class OnBookAgainClicked(val startsAtEpochMs: Long? = null) : Intent
         data object OnCalendarAppMissing : Intent
         data object OnChangeTimeClicked : Intent
-        data object OnNotesClicked : Intent
-        data object OnAddLinkClicked : Intent
         data object OnLinkNotOpened : Intent
-        data class OnPaidChanged(val paid: Boolean) : Intent
+
+        /** What only the coach can do. */
+        sealed interface CoachIntent : Intent
+        data object OnNotesClicked : CoachIntent
+        data object OnSummaryClicked : CoachIntent
+        data object OnAddLinkClicked : CoachIntent
+        data class OnPaidChanged(val paid: Boolean) : CoachIntent
 
         sealed interface CancelIntent : Intent
         data object OnCancelClicked : CancelIntent
@@ -84,6 +93,7 @@ interface SessionDetailContract {
         data class NavigateToBookSession(val coachId: String, val startsAtEpochMs: Long? = null) : Effect
         data class NavigateToLearner(val threadId: String, val name: String) : Effect
         data object NavigateToSessionHours : Effect
+        data class NavigateToSummary(val bookingId: String) : Effect
         data class NavigateToMoveSession(val bookingId: String) : Effect
         data class ShowSnackbar(
             val message: String,

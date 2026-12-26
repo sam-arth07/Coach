@@ -49,7 +49,7 @@ suspend fun NavViewModel.openNotification(data: Map<String, String>, session: Se
 
 private fun screenFor(data: Map<String, String>): Routes? = when (data["type"]) {
     "message" -> data["threadId"]?.let { Routes.Queries(it) }
-    // A reminder that a session starts soon.
+    // A reminder that a session starts soon, or the coach's summary of one.
     "session" -> data["bookingId"]?.let { Routes.SessionDetail(it) }
     // A learner rated the coach.
     "review" -> Routes.MyReviews
@@ -68,7 +68,7 @@ private fun NavViewModel.holdsEdits(): Boolean = hasUnsavedChanges || backStack.
 
 private fun Routes.canHoldEdits() = this is Routes.EditCoachProfile || this is Routes.SendInterest ||
     this is Routes.BookSession || this is Routes.MoveSession || this is Routes.SuggestTime ||
-    this == Routes.SessionHours || this is Routes.Learner
+    this == Routes.SessionHours || this is Routes.Learner || this is Routes.SessionSummary
 
 /**
  * The signed-in account in [role], switching to it if needed: one person can be a
