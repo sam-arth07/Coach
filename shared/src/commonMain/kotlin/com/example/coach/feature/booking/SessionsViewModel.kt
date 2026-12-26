@@ -79,12 +79,17 @@ class SessionsViewModel(
     }
 
     private fun showPaid(changed: Booking) {
-        if (_state.value.isUnpaidOnly) {
-            loadPast()
-        } else {
-            _state.update { s -> s.copy(past = s.past?.map { if (it.id == changed.id) changed else it }) }
-            loadEarnings()
+        // One that isn't paid after all belongs into the list of those again.
+        if (_state.value.isUnpaidOnly && !changed.paid) return loadPast()
+        _state.update { s ->
+            val past = s.past.orEmpty()
+            when {
+                past.none { it.id == changed.id } -> s
+                s.isUnpaidOnly -> s.copy(past = past.filter { it.id != changed.id }, pastTotal = s.pastTotal - 1)
+                else -> s.copy(past = past.map { if (it.id == changed.id) changed else it })
+            }
         }
+        loadEarnings()
     }
 
     /** The list works without it, so a failure isn't shown. */
@@ -102,11 +107,12 @@ class SessionsViewModel(
     private fun loadPast(isUnpaidOnly: Boolean = _state.value.isUnpaidOnly) {
         loadEarnings()
         pastJob?.cancel()
+        _state.update { it.copy(isLoadingMore = false) }
         pastJob = viewModelScope.launch {
             try {
                 val page = getPast(isUnpaidOnly, offset = 0)
                 _state.update {
-                    it.copy(past = page.items, pastTotal = page.total, isUnpaidOnly = isUnpaidOnly, isLoadingMore = false)
+                    it.copy(past = page.items, pastTotal = page.total, isUnpaidOnly = isUnpaidOnly)
                 }
             } catch (e: CancellationException) {
                 throw e

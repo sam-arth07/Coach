@@ -1,5 +1,6 @@
 package com.example.coach.feature.booking
 
+import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.MockLearnerRepository
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
@@ -16,6 +17,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -88,6 +91,30 @@ class SessionsViewModelTest {
         bookings.setPaid("p2", true)
         runCurrent()
         assertEquals(listOf("p3"), sessions.state.value.past?.map { it.id })
+        assertFalse(sessions.state.value.hasMorePast)
+
+        bookings.setPaid("p2", false)
+        runCurrent()
+        assertEquals(listOf("p2", "p3"), sessions.state.value.past?.map { it.id })
+    }
+
+    @Test
+    fun aNoteIsSavedEvenIfTheCoachLeavesRightAway() = runTest {
+        val bookings = FakeBookings(*past.toTypedArray())
+        val sessions = SessionsViewModel(bookings, signedInAs(UserRole.COACH))
+        val detail = SessionDetailViewModel(bookings, MockLearnerRepository(), signedInAs(UserRole.COACH))
+        detail.handleIntent(SessionDetailContract.Intent.Load("p1"))
+        runCurrent()
+        val connection = Job()
+        bookings.paidPending = connection
+
+        detail.handleIntent(SessionDetailContract.Intent.OnPaidChanged(true))
+        runCurrent()
+        detail.viewModelScope.cancel()
+        connection.complete()
+        runCurrent()
+
+        assertEquals(true, sessions.state.value.past?.first { it.id == "p1" }?.paid)
     }
 
     @Test

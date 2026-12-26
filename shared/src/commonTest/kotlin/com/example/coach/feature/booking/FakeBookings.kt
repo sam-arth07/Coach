@@ -128,10 +128,18 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
 
     override val paidChanges = MutableSharedFlow<Booking>()
 
-    override suspend fun setPaid(id: String, paid: Boolean) = respond {
+    /** Noting a payment takes until this completes. */
+    var paidPending: Job? = null
+
+    override suspend fun setPaid(id: String, paid: Boolean): Booking {
+        paidPending?.join()
+        return respond { savePaid(id, paid) }.also { paidChanges.emit(it) }
+    }
+
+    private fun savePaid(id: String, paid: Boolean): Booking {
         all.value = all.value.map { if (it.id == id) it.copy(paid = paid) else it }
-        all.value.first { it.id == id }
-    }.also { paidChanges.emit(it) }
+        return all.value.first { it.id == id }
+    }
 
     override suspend fun getUnpaid(offset: Int) = respond {
         val unpaid = all.value.filter { it.isUnpaid }
