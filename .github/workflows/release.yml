@@ -70,7 +70,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-apk
-          path: androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk
+          path: |
+            androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk
+            androidApp/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
           retention-days: 7
 
@@ -100,7 +102,7 @@ jobs:
           printf %s "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)
           "$tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD \
-            --out coach.apk androidApp-release-unsigned.apk
+            --out coach.apk apk/release/androidApp-release-unsigned.apk
           "$tools/apksigner" verify --print-certs coach.apk
       # The file name never changes, so releases/latest/download/coach.apk is always the newest.
       - name: Publish
@@ -117,5 +119,7 @@ jobs:
             echo "::error::$newest is already released, so $VERSION would be a step back. Start a new run instead."
             exit 1
           fi
-          gh release create "v$VERSION" coach.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          # Turns the names in a crash report of this version back into ours.
+          gzip -c mapping/release/mapping.txt > mapping.txt.gz
+          gh release create "v$VERSION" coach.apk mapping.txt.gz --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Coach $VERSION" --generate-notes --latest

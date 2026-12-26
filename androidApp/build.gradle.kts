@@ -62,9 +62,18 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    androidResources {
+        // The app is only in English, so the libraries' texts in other languages are left out.
+        localeFilters += "en"
+    }
     buildTypes {
         getByName("release") {
-            isMinifyEnabled = false
+            // R8 in full mode, the default: removes unused code and resources, and renames the rest.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // The SDK's own rules keep about a fifth of the app from R8. proguard-rules.pro has narrower ones.
+            optimization.keepRules { ignoreFrom("com.clerk:clerk-android-api") }
         }
     }
     compileOptions {
