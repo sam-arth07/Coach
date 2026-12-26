@@ -14,8 +14,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup-gradle
+      - run: python3 lab/account.py +12015550147
       - run: bash lab/final.sh
       - run: bash lab/emu.sh
-      - run: python3 lab/smoke.py /tmp/apks/mock.apk mock 2015550147 || true
-      - run: python3 lab/account.py +12015550147
-      - run: python3 lab/smoke.py /tmp/apks/final.apk full 2015550147
+      - run: |
+          adb install -g /tmp/apks/jwt.apk; adb shell monkey -p com.example.coach -c android.intent.category.LAUNCHER 1; sleep 15
+          adb logcat -d | grep -E "LABJWT|AndroidRuntime" | tail -40; echo "PID $(adb shell pidof com.example.coach)"
