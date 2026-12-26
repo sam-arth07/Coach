@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Sessions between coaches and learners. A learner books a free time and has it
- * right away, and either side can cancel before it starts.
+ * right away. Either side can cancel before it starts, and the learner can move it.
  *
  * The flows stay up to date while they are collected. They give a failure only
  * until something has loaded, and go on trying.
@@ -40,6 +40,12 @@ interface BookingRepository {
     suspend fun getPast(asCoach: Boolean, offset: Int): PagedResponse<Booking>
 
     fun booking(id: String): Flow<Result<Booking>>
+
+    /** The other times a booked session can have. It keeps its length, even if the coach's sessions have another by now. */
+    suspend fun getTimesToMove(id: String): FreeTimes
+
+    /** Gives a session another free time. The coach gets a message, and repeating it does nothing. */
+    suspend fun move(id: String, startsAtEpochMs: Long): Booking
 
     /** The other side gets the [reason], which may be empty, in the chat. */
     suspend fun cancel(id: String, reason: String): Booking

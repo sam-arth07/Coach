@@ -6,7 +6,6 @@ import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.RequestIds
 import com.example.coach.core.model.DeliveryMode
-import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.time.dateIn
 import com.example.coach.core.time.startLabel
@@ -50,11 +49,11 @@ class BookSessionViewModel(
             }
             BookSessionContract.Intent.OnRetryClicked -> loadedCoachId?.let(::load)
             is BookSessionContract.Intent.OnDaySelected ->
-                _state.update { it.copy(selectedDay = intent.day, selectedTime = null) }
+                _state.update { it.copy(times = it.times.withDay(intent.day)) }
             is BookSessionContract.Intent.OnTimeSelected ->
-                _state.update { it.copy(selectedTime = intent.startsAtEpochMs, takenTime = null) }
+                _state.update { it.copy(times = it.times.withTime(intent.startsAtEpochMs)) }
             BookSessionContract.Intent.OnContinueClicked ->
-                _state.update { it.copy(isReviewing = it.selectedTime != null) }
+                _state.update { it.copy(isReviewing = it.times.selectedTime != null) }
             is BookSessionContract.Intent.OnModeSelected -> _state.update { it.copy(deliveryMode = intent.mode) }
             is BookSessionContract.Intent.OnNoteChanged ->
                 _state.update { it.copy(note = intent.text.take(MAX_NOTE_LENGTH)) }
@@ -94,8 +93,9 @@ class BookSessionViewModel(
                     it.copy(
                         isLoading = false,
                         coach = coach,
-                        deliveryMode = coach.deliveryMode.takeIf { mode -> mode != DeliveryMode.BOTH }
-                    ).withFreeTimes(free).withPickedTime()
+                        deliveryMode = coach.deliveryMode.takeIf { mode -> mode != DeliveryMode.BOTH },
+                        times = it.times.withFreeTimes(free)
+                    ).withPickedTime()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -108,30 +108,22 @@ class BookSessionViewModel(
     /** Goes on to the last step, unless someone else was faster. */
     private fun BookSessionContract.State.withPickedTime(): BookSessionContract.State {
         val time = pickedTime ?: return this
-        val isFree = time in freeTimes
+        val isFree = time in times.freeTimes
         return copy(
-            selectedDay = time.dateIn(timeZone).takeIf { it in days } ?: selectedDay,
-            selectedTime = time.takeIf { isFree },
-            takenTime = time.takeUnless { isFree },
+            times = times.copy(
+                selectedDay = time.dateIn(times.timeZone).takeIf { it in times.days } ?: times.selectedDay,
+                selectedTime = time.takeIf { isFree },
+                takenTime = time.takeUnless { isFree }
+            ),
             isReviewing = isFree
         )
-    }
-
-    /** Stays on the selected day while it has a free time, and forgets a selected time that is gone. */
-    private fun BookSessionContract.State.withFreeTimes(free: FreeTimes): BookSessionContract.State {
-        val updated = copy(
-            sessionMinutes = free.sessionMinutes ?: sessionMinutes,
-            freeTimes = free.startsAtEpochMs,
-            selectedTime = selectedTime.takeIf { it in free.startsAtEpochMs }
-        )
-        return updated.copy(selectedDay = selectedDay?.takeIf { it in updated.days } ?: updated.days.firstOrNull())
     }
 
     private fun book() {
         val s = _state.value
         if (!s.canBook) return
         val coach = checkNotNull(s.coach)
-        val time = checkNotNull(s.selectedTime)
+        val time = checkNotNull(s.times.selectedTime)
         val mode = checkNotNull(s.deliveryMode)
         val note = s.note.trim()
         val requestId = requestIds.idFor(Triple(time, mode, note))
@@ -142,7 +134,7 @@ class BookSessionViewModel(
                 requestIds.confirm(requestId)
                 _effect.send(
                     BookSessionContract.Effect.ShowSnackbar(
-                        "Booked: ${time.startLabel(s.timeZone)} with ${coach.name}",
+                        "Booked: ${time.startLabel(s.times.timeZone)} with ${coach.name}",
                         CoachSnackbarType.Success
                     )
                 )
@@ -159,13 +151,10 @@ class BookSessionViewModel(
     private suspend fun onBookingFailed(cause: Exception, coachId: String, coachName: String, time: Long) {
         val api = cause as? ApiException
         if (api?.isTimeTaken == true) {
-            _state.update {
-                it.copy(isReviewing = false, takenTime = time, selectedDay = time.dateIn(it.timeZone))
-                    .withFreeTimes(FreeTimes(it.sessionMinutes, it.freeTimes - time))
-            }
+            _state.update { it.copy(isReviewing = false, times = it.times.withTaken(time)) }
             // Others may be gone as well. If this fails, the next attempt finds out.
             runCatching { bookingRepository.getFreeTimes(coachId) }.onSuccess { free ->
-                _state.update { it.withFreeTimes(free) }
+                _state.update { it.copy(times = it.times.withFreeTimes(free)) }
             }
             return
         }

@@ -142,6 +142,16 @@ class SessionsViewModelTest {
     }
 
     @Test
+    fun onlyTheLearnerMovesASessionThatIsStillToCome() = runTest {
+        fun state(isCoachView: Boolean, booking: Booking) =
+            SessionDetailContract.State(isCoachView = isCoachView, booking = booking)
+        assertTrue(state(isCoachView = false, booking("b1")).canMove)
+        assertFalse(state(isCoachView = true, booking("b1")).canMove)
+        assertFalse(state(isCoachView = false, past.first()).canMove)
+        assertFalse(state(isCoachView = false, booking("b1").copy(accountDeleted = true)).canMove)
+    }
+
+    @Test
     fun onlyTheLearnerRatesAndOnlyAfterwards() = runTest {
         val done = booking("b1", startsAt = 0, upcoming = false)
         fun state(isCoachView: Boolean, booking: Booking) =

@@ -55,7 +55,7 @@ private fun screenFor(data: Map<String, String>): Routes? = when (data["type"]) 
 }
 
 /**
- * Changing role closes every screen, and these forms would lose what was typed. A
+ * Changing role closes every screen, and these forms would lose what was typed or picked. A
  * chat or a session isn't one: people leave those open, and a tap should still work.
  */
 private fun NavViewModel.holdsEdits(): Boolean = hasUnsavedChanges || backStack.any { it.canHoldEdits() } ||
@@ -63,7 +63,7 @@ private fun NavViewModel.holdsEdits(): Boolean = hasUnsavedChanges || backStack.
     Routes.CoacheeProfile in backStack.dropLast(1)
 
 private fun Routes.canHoldEdits() = this is Routes.EditCoachProfile || this is Routes.SendInterest ||
-    this is Routes.BookSession || this == Routes.SessionHours
+    this is Routes.BookSession || this is Routes.MoveSession || this == Routes.SessionHours
 
 /**
  * The signed-in account in [role], switching to it if needed: one person can be a

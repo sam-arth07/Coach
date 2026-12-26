@@ -17,6 +17,9 @@ interface SessionDetailContract {
     ) {
         val canCancel: Boolean get() = booking?.canCancel(Clock.System.now().toEpochMilliseconds()) == true
 
+        /** Only the learner moves a session, because the coach doesn't know when they are free. */
+        val canMove: Boolean get() = !isCoachView && canCancel && booking?.accountDeleted == false
+
         /** Learners rate a coach once a session took place. */
         val canRate: Boolean
             get() = !isCoachView && booking != null && !booking.accountDeleted &&
@@ -33,6 +36,7 @@ interface SessionDetailContract {
         data object OnMessageClicked : Intent
         data object OnRateClicked : Intent
         data object OnBookAgainClicked : Intent
+        data object OnChangeTimeClicked : Intent
         data object OnCancelClicked : Intent
         data class OnCancelReasonChanged(val text: String) : Intent
         data object OnCancelConfirmed : Intent
@@ -44,6 +48,7 @@ interface SessionDetailContract {
         data object NavigateBack : Effect
         data class NavigateToChat(val threadId: String, val rate: Boolean = false) : Effect
         data class NavigateToBookSession(val coachId: String) : Effect
+        data class NavigateToMoveSession(val bookingId: String) : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info

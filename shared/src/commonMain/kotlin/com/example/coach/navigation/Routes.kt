@@ -66,6 +66,10 @@ sealed interface Routes : NavKey {
     @Serializable
     data class SessionDetail(val bookingId: String) : Routes
 
+    /** Another time for a session the signed-in learner booked. */
+    @Serializable
+    data class MoveSession(val bookingId: String) : Routes
+
     /** When the signed-in coach can be booked. */
     @Serializable
     data object SessionHours : Routes

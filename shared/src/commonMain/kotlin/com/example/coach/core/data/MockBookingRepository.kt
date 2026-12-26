@@ -120,6 +120,23 @@ class MockBookingRepository(
 
     override fun booking(id: String): Flow<Result<Booking>> = bookings.map { all -> Result.success(all.first { it.id == id }) }
 
+    override suspend fun getTimesToMove(id: String): FreeTimes =
+        getFreeTimes(bookings.value.first { it.id == id }.coachId)
+
+    override suspend fun move(id: String, startsAtEpochMs: Long): Booking {
+        delay(300)
+        bookings.update { all ->
+            all.map {
+                if (it.id == id) {
+                    it.copy(startsAtEpochMs = startsAtEpochMs, endsAtEpochMs = startsAtEpochMs + HOUR_MS)
+                } else {
+                    it
+                }
+            }
+        }
+        return bookings.value.first { it.id == id }
+    }
+
     override suspend fun cancel(id: String, reason: String): Booking {
         delay(300)
         bookings.update { all ->
