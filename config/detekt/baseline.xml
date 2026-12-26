@@ -38,7 +38,6 @@
     <ID>ModifierMissing:LocationPickerSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun LocationPickerSheet</ID>
     <ID>ModifierMissing:QueriesScreen.kt:@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class) @Composable fun QueriesScreen</ID>
     <ID>ModifierMissing:SendInterestScreen.kt:@Composable fun SendInterestScreen</ID>
-    <ID>MultipleEmitters:CoacheeHomeScreen.kt:@Composable private fun BrowseContent</ID>
     <ID>MutableStateAutoboxing:CoachSwipeableButton.kt:mutableStateOf(0f)</ID>
     <ID>MutableStateAutoboxing:ComponentGalleryScreen.kt:mutableStateOf(0)</ID>
     <ID>MutableStateAutoboxing:ComponentGalleryScreen.kt:mutableStateOf(0.5f)</ID>
