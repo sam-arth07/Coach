@@ -78,7 +78,11 @@ internal fun BookingCard(
                 color = CoachTheme.colors.textPrimary
             )
             Text(
-                text = "${booking.minutes} minutes · ${booking.placeLabel()}",
+                text = listOfNotNull(
+                    "${booking.minutes} minutes",
+                    booking.placeLabel(),
+                    "Not paid yet".takeIf { isCoachView && booking.isUnpaid }
+                ).joinToString(" · "),
                 style = CoachTheme.typography.bodyMedium,
                 color = CoachTheme.colors.textSecondary
             )

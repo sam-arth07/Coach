@@ -3,6 +3,7 @@ package com.example.coach.core.data
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.network.CancelBookingRequestBody
@@ -10,6 +11,7 @@ import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.MoveBookingRequestBody
 import com.example.coach.core.network.NextFreeResponse
 import com.example.coach.core.network.PagedResponse
+import com.example.coach.core.network.PaidRequestBody
 import com.example.coach.core.network.TimeClosedRequestBody
 import com.example.coach.core.network.bodyOrThrow
 import com.example.coach.core.session.AppVisibility
@@ -22,7 +24,9 @@ import io.ktor.client.request.setBody
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -99,6 +103,18 @@ class RemoteBookingRepository(
     override suspend fun cancel(id: String, reason: String): Booking =
         client.post("/bookings/$id/cancel") { setBody(CancelBookingRequestBody(reason)) }
             .bodyOrThrow<Booking>().also { refresh() }
+
+    private val _paidChanges = MutableSharedFlow<Booking>()
+    override val paidChanges = _paidChanges.asSharedFlow()
+
+    override suspend fun setPaid(id: String, paid: Boolean): Booking =
+        client.put("/bookings/$id/paid") { setBody(PaidRequestBody(paid)) }
+            .bodyOrThrow<Booking>().also { _paidChanges.emit(it) }
+
+    override suspend fun getUnpaid(offset: Int): PagedResponse<Booking> =
+        fetchPage(asCoach = true, "unpaid", offset, limit = 20)
+
+    override suspend fun getEarnings(): Earnings = client.get("/me/earnings").bodyOrThrow()
 
     private fun <T> polled(everyMs: Long = BOOKINGS_POLL_MS, fetch: suspend () -> T): Flow<Result<T>> = channelFlow {
         var hasLoaded = false

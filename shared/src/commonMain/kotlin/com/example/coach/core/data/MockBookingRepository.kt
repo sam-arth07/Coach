@@ -4,6 +4,7 @@ import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.model.OwnTimes
@@ -12,7 +13,9 @@ import com.example.coach.core.network.PagedResponse
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
@@ -163,5 +166,26 @@ class MockBookingRepository(
             all.map { if (it.id == id) it.copy(status = BookingStatus.CANCELLED, upcoming = false) else it }
         }
         return bookings.value.first { it.id == id }
+    }
+
+    private val _paidChanges = MutableSharedFlow<Booking>()
+    override val paidChanges = _paidChanges.asSharedFlow()
+
+    override suspend fun setPaid(id: String, paid: Boolean): Booking {
+        delay(300)
+        bookings.update { all -> all.map { if (it.id == id) it.copy(paid = paid) else it } }
+        return bookings.value.first { it.id == id }.also { _paidChanges.emit(it) }
+    }
+
+    private fun unpaid() = bookings.value.filter { it.isOf(asCoach = true) && it.isUnpaid }
+
+    override suspend fun getUnpaid(offset: Int): PagedResponse<Booking> {
+        val unpaid = unpaid().sortedByDescending { it.startsAtEpochMs }
+        return PagedResponse(unpaid.drop(offset), unpaid.size)
+    }
+
+    override suspend fun getEarnings(): Earnings {
+        val done = bookings.value.filter { it.isOf(asCoach = true) && !it.upcoming && it.status == BookingStatus.CONFIRMED }
+        return Earnings(unpaid().size, unpaid().sumOf { it.price.toLong() }, done.size, done.sumOf { it.price.toLong() })
     }
 }

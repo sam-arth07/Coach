@@ -65,6 +65,46 @@ class SessionsViewModelTest {
     }
 
     @Test
+    fun aCoachSeesWhoStillHasToPay() = runTest {
+        val bookings = FakeBookings(*past.toTypedArray())
+        val sessions = SessionsViewModel(bookings, signedInAs(UserRole.COACH))
+        val detail = SessionDetailViewModel(bookings, MockLearnerRepository(), signedInAs(UserRole.COACH))
+        detail.handleIntent(SessionDetailContract.Intent.Load("p1"))
+        runCurrent()
+        assertEquals(3, sessions.state.value.earnings?.unpaidSessions)
+
+        detail.handleIntent(SessionDetailContract.Intent.OnPaidChanged(true))
+        assertTrue(detail.state.value.isPaid)
+        runCurrent()
+
+        assertTrue(detail.state.value.isPaid && detail.state.value.savingPaid == null)
+        assertEquals(true, sessions.state.value.past?.first { it.id == "p1" }?.paid)
+        assertEquals(1600L, sessions.state.value.earnings?.unpaidAmount)
+
+        sessions.handleIntent(SessionsContract.Intent.OnUnpaidOnlyChanged(true))
+        runCurrent()
+        assertEquals(listOf("p2", "p3"), sessions.state.value.past?.map { it.id })
+
+        bookings.setPaid("p2", true)
+        runCurrent()
+        assertEquals(listOf("p3"), sessions.state.value.past?.map { it.id })
+    }
+
+    @Test
+    fun aNoteThatWasNotSavedIsTakenBack() = runTest {
+        val bookings = FakeBookings(past.first())
+        val detail = SessionDetailViewModel(bookings, MockLearnerRepository(), signedInAs(UserRole.COACH))
+        detail.handleIntent(SessionDetailContract.Intent.Load("p1"))
+        runCurrent()
+        bookings.failure = IllegalStateException("offline")
+
+        detail.handleIntent(SessionDetailContract.Intent.OnPaidChanged(true))
+        runCurrent()
+
+        assertFalse(detail.state.value.isPaid)
+    }
+
+    @Test
     fun failedLoadCanBeRetried() = runTest {
         val bookings = FakeBookings(booking("b1"))
         bookings.failure = IllegalStateException("offline")

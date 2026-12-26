@@ -41,16 +41,30 @@ data class Booking(
     /** The other person deleted their account. */
     val accountDeleted: Boolean = false,
     /** Where to join an online session that isn't over. Empty until the coach gives one. */
-    val meetingLink: String = ""
+    val meetingLink: String = "",
+    /** The coach noted that they got the money. Nothing in the app checks it. */
+    val paid: Boolean = false
 ) {
     val minutes: Int get() = ((endsAtEpochMs - startsAtEpochMs) / 60_000).toInt()
 
     /** The person on the other side. */
     fun otherName(isCoachView: Boolean): String = if (isCoachView) coacheeName else coachName
 
+    /** It took place, and the coach still waits for the money. */
+    val isUnpaid: Boolean get() = status == BookingStatus.CONFIRMED && !upcoming && !paid
+
     /** The backend refuses to cancel a session that has started. */
     fun canCancel(nowEpochMs: Long): Boolean = status == BookingStatus.CONFIRMED && startsAtEpochMs > nowEpochMs
 }
+
+/** What a coach's sessions that took place come to, whoever paid already. The month is the current one. */
+@Serializable
+data class Earnings(
+    val unpaidSessions: Int = 0,
+    val unpaidAmount: Long = 0,
+    val monthSessions: Int = 0,
+    val monthAmount: Long = 0
+)
 
 /** The times a coach can be booked at, soonest first. */
 @Serializable

@@ -58,6 +58,7 @@ fun SessionDetailScreen(
             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
         ) {
             BookingSummary(booking, state.isCoachView, otherName)
+            if (state.canSetPaid) PaidSwitch(state, onIntent)
             JoinSession(state, otherFirstName, onIntent)
             if (booking.note.isNotBlank()) {
                 BookingSectionTitle(if (state.isCoachView) "Their note" else "Your note")
@@ -229,6 +230,7 @@ private fun BookingSummary(booking: Booking, isCoachView: Boolean, otherName: St
             )
             Text(
                 text = when {
+                    !isCoachView && booking.paid -> "₹${booking.price}, paid"
                     isCoachView -> "₹${booking.price}, paid to you directly"
                     booking.accountDeleted -> "₹${booking.price}, paid to the coach directly"
                     else -> "₹${booking.price}, paid to ${booking.coachName.substringBefore(' ')} directly"

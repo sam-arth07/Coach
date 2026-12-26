@@ -56,6 +56,7 @@ class SessionDetailViewModel(
             SessionDetailContract.Intent.OnAddLinkClicked -> emit(SessionDetailContract.Effect.NavigateToSessionHours)
             SessionDetailContract.Intent.OnLinkNotOpened ->
                 emit(SessionDetailContract.Effect.ShowSnackbar("Couldn't open the meeting link", CoachSnackbarType.Error))
+            is SessionDetailContract.Intent.OnPaidChanged -> setPaid(intent.paid)
             is SessionDetailContract.Intent.CancelIntent -> handleCancelIntent(intent)
             SessionDetailContract.Intent.OnBackClicked -> emit(SessionDetailContract.Effect.NavigateBack)
         }
@@ -121,6 +122,26 @@ class SessionDetailViewModel(
                 throw e
             } catch (@Suppress("SwallowedException") e: Exception) {
                 // The button to the notes shows the error if it is still there.
+            }
+        }
+    }
+
+    private fun setPaid(paid: Boolean) {
+        val booking = _state.value.booking ?: return
+        if (_state.value.savingPaid != null) return
+        _state.update { it.copy(savingPaid = paid) }
+        viewModelScope.launch {
+            try {
+                val saved = bookingRepository.setPaid(booking.id, paid)
+                _state.update { it.copy(booking = saved) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _effect.emit(
+                    SessionDetailContract.Effect.ShowSnackbar(e.message ?: "Couldn't save that", CoachSnackbarType.Error)
+                )
+            } finally {
+                _state.update { it.copy(savingPaid = null) }
             }
         }
     }
