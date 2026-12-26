@@ -21,9 +21,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachCheckbox
+import com.example.coach.designsystem.components.CoachConfirmDialog
 import com.example.coach.designsystem.components.CoachCounterTextField
 import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.components.CoachTopBar
@@ -44,6 +48,22 @@ fun SendInterestScreen(
     state: SendInterestContract.State,
     onIntent: (SendInterestContract.Intent) -> Unit
 ) {
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = state.shouldHandleBack,
+        onBackCompleted = { onIntent(SendInterestContract.Intent.OnBackClicked) }
+    )
+    if (state.isConfirmingDiscard) {
+        CoachConfirmDialog(
+            title = "Leave without sending?",
+            message = "Your message will be lost.",
+            confirmText = "Leave",
+            dismissText = "Stay",
+            onConfirm = { onIntent(SendInterestContract.Intent.OnDiscardConfirmed) },
+            onDismiss = { onIntent(SendInterestContract.Intent.OnDiscardDismissed) }
+        )
+    }
+
     CoachBaseScreen(
         isLoading = state.isLoading,
         error = state.error,
@@ -51,7 +71,7 @@ fun SendInterestScreen(
         topBar = {
             CoachTopBar(
                 title = if (state.coachName.isBlank()) "Send a message" else "Message ${state.coachName}",
-                onBack = { onIntent(SendInterestContract.Intent.OnBackClicked) }
+                onBack = { onIntent(SendInterestContract.Intent.OnBackClicked) }.takeUnless { state.isSubmitting }
             )
         }
     ) { padding ->

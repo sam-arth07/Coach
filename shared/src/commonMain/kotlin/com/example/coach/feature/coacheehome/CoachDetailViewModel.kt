@@ -6,6 +6,7 @@ import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.ReviewRepository
+import com.example.coach.core.data.UserRepository
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
@@ -33,6 +34,7 @@ class CoachDetailViewModel(
     private val reviewRepository: ReviewRepository,
     private val bookingRepository: BookingRepository,
     private val queriesRepository: QueriesRepository,
+    private val userRepository: UserRepository,
     private val session: SessionManager
 ) : ViewModel() {
 
@@ -103,13 +105,22 @@ class CoachDetailViewModel(
         }
     }
 
+    /** Asks the backend whether the page is the coach's own, because the session only knows Clerk's id. */
+    private suspend fun viewerOf(coachId: String): CoachDetailContract.Viewer = when {
+        session.account?.role != UserRole.COACH -> CoachDetailContract.Viewer.LEARNER
+        userRepository.getId() == coachId -> CoachDetailContract.Viewer.OWNER
+        else -> CoachDetailContract.Viewer.OTHER_COACH
+    }
+
     /** Opens a screen about this coach. A guest has to sign in first, because the backend refuses them there. */
     private fun leaveFor(guestMessage: String, screen: (String) -> CoachDetailContract.Effect) {
         val id = coachId ?: return
         viewModelScope.launch {
-            if (session.activeRole == UserRole.GUEST) {
+            if (session.account == null) {
                 _effect.emit(CoachDetailContract.Effect.ShowSnackbar(guestMessage))
                 _effect.emit(CoachDetailContract.Effect.NavigateToWelcome)
+            } else if (_state.value.viewer != CoachDetailContract.Viewer.LEARNER) {
+                _effect.emit(CoachDetailContract.Effect.ShowSnackbar("Only learners can book and write"))
             } else {
                 _effect.emit(screen(id))
             }
@@ -135,6 +146,7 @@ class CoachDetailViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             try {
+                val viewer = viewerOf(coachId)
                 val coach = coachRepository.getCoachById(coachId)
                 val categoryNames = if (coach != null) {
                     val categories = coachRepository.getCategories()
@@ -150,6 +162,7 @@ class CoachDetailViewModel(
                 _state.update {
                     it.copy(
                         isLoading = false,
+                        viewer = viewer,
                         coach = coach,
                         freeTimes = freeTimes.take(SHOWN_FREE_TIMES),
                         categoryNames = categoryNames,

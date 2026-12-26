@@ -57,6 +57,7 @@ class FakeUserRepository(
     }
 
     override suspend fun getRoles(): List<UserRole> = respond { roles }
+    override suspend fun getId(): String = respond { "1" }
     override suspend fun setRole(role: UserRole) = respond { roles = roles + role }
     override suspend fun hasProfilePhoto(role: UserRole): Boolean = respond { role in rolesWithPhoto }
 

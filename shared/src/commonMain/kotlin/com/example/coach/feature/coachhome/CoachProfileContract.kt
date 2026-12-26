@@ -26,6 +26,9 @@ interface CoachProfileContract {
         val audienceTypes: List<AudienceType> = emptyList(),
         val batchTypes: List<BatchType> = emptyList(),
         val completionPercent: Int = 0,
+        /** The coach has a page once learners could be shown it. */
+        val hasPage: Boolean = false,
+        val isOpeningPage: Boolean = false,
         val isLoading: Boolean = true,
         val error: String? = null,
         val isSignOutDialogOpen: Boolean = false,
@@ -37,6 +40,7 @@ interface CoachProfileContract {
         data object Load : Intent
         data object Retry : Intent
         data object OnEditClicked : Intent
+        data object OnPageClicked : Intent
         data object OnBackClicked : Intent
         data object OnSwitchToLearningClicked : Intent
         data object OnSignOutClicked : Intent
@@ -47,6 +51,9 @@ interface CoachProfileContract {
 
     sealed interface Effect {
         data object NavigateToEdit : Effect
+
+        /** The coach's page as learners see it, from where it can be shared. */
+        data class NavigateToPage(val coachId: String) : Effect
         data object NavigateBack : Effect
         data object NavigateToDeleteAccount : Effect
         data class ShowSnackbar(

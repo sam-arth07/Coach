@@ -15,12 +15,16 @@ interface CoachDetailContract {
         val freeTimes: List<Long> = emptyList(),
         /** The learner's conversation with this coach, if they have one. */
         val threadId: String? = null,
+        val viewer: Viewer = Viewer.LEARNER,
         val isLoading: Boolean = false,
         val error: String? = null,
         val reviews: List<Review> = emptyList(),
         val heroPage: Int = 0,
         val isShareSheetOpen: Boolean = false
     )
+
+    /** Only a learner or a guest can book and write. */
+    enum class Viewer { LEARNER, OTHER_COACH, OWNER }
 
     sealed interface Intent {
         /** Sent every time the page is shown, also when coming back to it. */

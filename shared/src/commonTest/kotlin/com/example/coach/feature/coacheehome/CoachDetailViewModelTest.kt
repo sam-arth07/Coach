@@ -4,9 +4,11 @@ import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockCoachRepository
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.MockReviewRepository
+import com.example.coach.core.data.MockUserRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.QueryThread
+import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.UserRole
 import com.example.coach.feature.booking.FUTURE_MS
 import com.example.coach.feature.booking.FakeBookings
@@ -16,6 +18,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -44,6 +48,7 @@ class CoachDetailViewModelTest {
             MockReviewRepository(),
             bookings,
             MockQueriesRepository(),
+            MockUserRepository(),
             signedInAs(UserRole.COACHEE)
         )
         viewModel.handleIntent(CoachDetailContract.Intent.Load("1"))
@@ -73,11 +78,52 @@ class CoachDetailViewModelTest {
             MockReviewRepository(),
             FakeBookings(),
             queries,
+            MockUserRepository(),
             signedInAs(UserRole.COACHEE)
         )
         val effect = async { viewModel.effect.first() }
         viewModel.handleIntent(CoachDetailContract.Intent.Load(coachId))
         viewModel.handleIntent(CoachDetailContract.Intent.OnMessageClicked)
         return effect.await()
+    }
+
+    @Test
+    fun coachSeesTheirOwnPageAsItsOwnerAndCannotBook() = runTest {
+        val viewModel = CoachDetailViewModel(
+            MockCoachRepository(MockCoachProfileRepository()),
+            MockReviewRepository(),
+            FakeBookings(),
+            MockQueriesRepository(),
+            MockUserRepository(),
+            signedInAs(UserRole.COACH)
+        )
+        viewModel.handleIntent(CoachDetailContract.Intent.Load("1"))
+        advanceUntilIdle()
+        assertEquals(CoachDetailContract.Viewer.OWNER, viewModel.state.value.viewer)
+
+        val effect = async { viewModel.effect.first() }
+        viewModel.handleIntent(CoachDetailContract.Intent.OnBookClicked())
+        assertIs<CoachDetailContract.Effect.ShowSnackbar>(effect.await())
+    }
+
+    @Test
+    fun coachWhoCannotBeRecognisedYetCanTryAgain() = runTest {
+        val users = FakeUserRepository().apply { isOffline = true }
+        val viewModel = CoachDetailViewModel(
+            MockCoachRepository(MockCoachProfileRepository()),
+            MockReviewRepository(),
+            FakeBookings(),
+            MockQueriesRepository(),
+            users,
+            signedInAs(UserRole.COACH)
+        )
+        viewModel.handleIntent(CoachDetailContract.Intent.Load("1"))
+        advanceUntilIdle()
+        assertNotNull(viewModel.state.value.error)
+
+        users.isOffline = false
+        viewModel.handleIntent(CoachDetailContract.Intent.Refresh)
+        advanceUntilIdle()
+        assertEquals(CoachDetailContract.Viewer.OWNER, viewModel.state.value.viewer)
     }
 }
