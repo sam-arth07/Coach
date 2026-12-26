@@ -15,5 +15,8 @@ internal fun panWithin(offset: Offset, screen: Size, photo: Size, zoom: Float): 
     val fit = minOf(screen.width / photo.width, screen.height / photo.height)
     val maxX = ((photo.width * fit * zoom - screen.width) / 2).coerceAtLeast(0f)
     val maxY = ((photo.height * fit * zoom - screen.height) / 2).coerceAtLeast(0f)
-    return Offset(offset.x.coerceIn(-maxX, maxX), offset.y.coerceIn(-maxY, maxY))
+    return Offset(offset.x.within(maxX), offset.y.within(maxY))
 }
+
+// Not coerceIn alone, which can answer -0, and that isn't equal to 0.
+private fun Float.within(max: Float) = if (max == 0f) 0f else coerceIn(-max, max)

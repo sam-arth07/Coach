@@ -269,7 +269,7 @@ class QueriesViewModel(
     }
 
     private fun QueriesContract.State.nameOf(thread: QueryThread) =
-        if (isCoachView) thread.coacheeName else thread.coachName
+        if (isCoachView) thread.coacheeName.ifBlank { "your learner" } else thread.coachName.ifBlank { "your coach" }
 
     private suspend fun sendPhoto(threadId: String, photo: QueriesContract.PhotoDraft, isCoachView: Boolean) {
         val requestId = photoRequestIds.idFor(photo)
