@@ -48,7 +48,10 @@ class SessionDetailViewModel(
     fun handleIntent(intent: SessionDetailContract.Intent) {
         when (intent) {
             is SessionDetailContract.Intent.Load -> load(intent.bookingId)
-            SessionDetailContract.Intent.OnRetryClicked -> bookingId?.let(::follow)
+            SessionDetailContract.Intent.OnRetryClicked -> bookingId?.let {
+                follow(it)
+                loadEarlier(it)
+            }
             SessionDetailContract.Intent.OnMessageClicked -> leaveFor { chat(it, rate = false) }
             SessionDetailContract.Intent.OnRateClicked -> leaveFor { chat(it, rate = true) }
             is SessionDetailContract.Intent.OnBookAgainClicked ->

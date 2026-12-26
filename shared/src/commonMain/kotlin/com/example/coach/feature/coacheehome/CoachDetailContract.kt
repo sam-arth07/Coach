@@ -13,6 +13,11 @@ interface CoachDetailContract {
         val categoryNames: List<String> = emptyList(),
         /** The first times at which the coach can be booked. Empty if they can't be, or it couldn't be loaded. */
         val freeTimes: List<Long> = emptyList(),
+        /** They have session hours, so a time can become free. */
+        val hasHours: Boolean = false,
+        /** The learner gets a notification once there is a free time. */
+        val isAlertOn: Boolean = false,
+        val isSavingAlert: Boolean = false,
         /** The learner's conversation with this coach, if they have one. */
         val threadId: String? = null,
         val viewer: Viewer = Viewer.LEARNER,
@@ -24,6 +29,11 @@ interface CoachDetailContract {
         val isShareSheetOpen: Boolean = false
     ) {
         val isSaved: Boolean get() = coach?.id in savedIds
+
+        val canBook: Boolean get() = coach?.acceptingRequests == true && freeTimes.isNotEmpty()
+
+        /** Fully booked or paused, and both can change. */
+        val canAskForAlert: Boolean get() = viewer == Viewer.LEARNER && coach != null && hasHours && !canBook
     }
 
     /** Only a learner or a guest can book and write. */
@@ -36,16 +46,20 @@ interface CoachDetailContract {
         /** @param startsAtEpochMs The free time that was tapped, if any. */
         data class OnBookClicked(val startsAtEpochMs: Long? = null) : Intent
         data object OnMessageClicked : Intent
+        data object OnAlertClicked : Intent
         data object OnSaveClicked : Intent
         data class OnHeroPageChanged(val page: Int) : Intent
-        data object OnShareClicked : Intent
-        data object OnShareSheetDismissed : Intent
+
+        sealed interface ShareIntent : Intent
+        data object OnShareClicked : ShareIntent
+        data object OnShareSheetDismissed : ShareIntent
 
         /** Clipboard is set by the Screen; VM shows "Link copied" snackbar. */
-        data object OnCopyLinkClicked : Intent
+        data object OnCopyLinkClicked : ShareIntent
 
         /** Platform share is triggered by the Screen; VM closes sheet. */
-        data object OnShareExternalClicked : Intent
+        data object OnShareExternalClicked : ShareIntent
+
         data object OnBackClicked : Intent
         data object Refresh : Intent
     }

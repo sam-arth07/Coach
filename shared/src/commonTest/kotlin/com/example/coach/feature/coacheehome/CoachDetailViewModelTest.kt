@@ -19,8 +19,10 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -62,6 +64,40 @@ class CoachDetailViewModelTest {
         advanceUntilIdle()
 
         assertEquals(FUTURE_MS + HOUR_MS, viewModel.state.value.freeTimes.first())
+    }
+
+    @Test
+    fun aLearnerCanWaitForAFullyBookedCoach() = runTest {
+        val bookings = FakeBookings()
+        val viewModel = CoachDetailViewModel(
+            MockCoachRepository(MockCoachProfileRepository()),
+            MockReviewRepository(),
+            bookings,
+            MockQueriesRepository(),
+            MockUserRepository(),
+            MockSavedCoachRepository(),
+            signedInAs(UserRole.COACHEE)
+        )
+        suspend fun send(intent: CoachDetailContract.Intent) {
+            viewModel.handleIntent(intent)
+            advanceUntilIdle()
+        }
+        send(CoachDetailContract.Intent.Load("c1"))
+        assertFalse(viewModel.state.value.canAskForAlert)
+
+        bookings.freeTimes = emptyList()
+        send(CoachDetailContract.Intent.Load("c1"))
+        assertTrue(viewModel.state.value.canAskForAlert)
+        assertFalse(viewModel.state.value.isAlertOn)
+
+        send(CoachDetailContract.Intent.OnAlertClicked)
+        assertTrue(viewModel.state.value.isAlertOn)
+        assertEquals(setOf("c1"), bookings.alerts.toSet())
+
+        // Told meanwhile, which turned it off.
+        bookings.alerts.clear()
+        send(CoachDetailContract.Intent.Load("c1"))
+        assertFalse(viewModel.state.value.isAlertOn)
     }
 
     @Test

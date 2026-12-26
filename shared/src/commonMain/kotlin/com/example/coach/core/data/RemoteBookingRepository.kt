@@ -8,6 +8,7 @@ import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.model.PastSummary
 import com.example.coach.core.network.CancelBookingRequestBody
 import com.example.coach.core.network.CreateBookingRequestBody
+import com.example.coach.core.network.FreeTimeAlertBody
 import com.example.coach.core.network.MoveBookingRequestBody
 import com.example.coach.core.network.NextFreeResponse
 import com.example.coach.core.network.PagedResponse
@@ -67,6 +68,13 @@ class RemoteBookingRepository(
 
     override fun nextFreeTimes(): Flow<Result<Map<String, Long>>> = polled(NEXT_FREE_POLL_MS) {
         client.get("/coaches/next-free").bodyOrThrow<List<NextFreeResponse>>().associate { it.coachId to it.startsAtEpochMs }
+    }
+
+    override suspend fun isAlertOn(coachId: String): Boolean =
+        client.get("/coaches/$coachId/free-time-alert").bodyOrThrow<FreeTimeAlertBody>().on
+
+    override suspend fun setAlert(coachId: String, isOn: Boolean) {
+        client.put("/coaches/$coachId/free-time-alert") { setBody(FreeTimeAlertBody(isOn)) }.bodyOrThrow<FreeTimeAlertBody>()
     }
 
     override suspend fun getLaterWeeks(coachId: String, startsAtEpochMs: Long): List<Long> =

@@ -92,6 +92,14 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
     val requests = mutableListOf<CreateBookingRequestBody>()
     val requestIds get() = requests.map { it.requestId }
 
+    val alerts = mutableSetOf<String>()
+
+    override suspend fun isAlertOn(coachId: String) = respond { coachId in alerts }
+
+    override suspend fun setAlert(coachId: String, isOn: Boolean) {
+        respond { if (isOn) alerts += coachId else alerts -= coachId }
+    }
+
     override suspend fun getLaterWeeks(coachId: String, startsAtEpochMs: Long) = laterWeeks
 
     override suspend fun book(request: CreateBookingRequestBody): Booking {

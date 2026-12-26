@@ -8,10 +8,12 @@ import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.ReviewRepository
 import com.example.coach.core.data.SavedCoachRepository
 import com.example.coach.core.data.UserRepository
+import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
 import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -76,10 +78,26 @@ class CoachDetailViewModel(
                 _state.value.threadId?.let(CoachDetailContract.Effect::NavigateToChat)
                     ?: CoachDetailContract.Effect.NavigateToSendInterest(it)
             }
+            CoachDetailContract.Intent.OnAlertClicked ->
+                asLearner("Sign in to hear when a time is free") { toggleAlert() }
             CoachDetailContract.Intent.OnSaveClicked -> asLearner("Sign in to save coaches") { toggleSaved() }
             is CoachDetailContract.Intent.OnHeroPageChanged -> {
                 _state.update { it.copy(heroPage = intent.page) }
             }
+            is CoachDetailContract.Intent.ShareIntent -> handleShareIntent(intent)
+            CoachDetailContract.Intent.OnBackClicked -> {
+                viewModelScope.launch {
+                    _effect.emit(CoachDetailContract.Effect.NavigateBack)
+                }
+            }
+            CoachDetailContract.Intent.Refresh -> {
+                coachId?.let { load(it) }
+            }
+        }
+    }
+
+    private fun handleShareIntent(intent: CoachDetailContract.Intent.ShareIntent) {
+        when (intent) {
             CoachDetailContract.Intent.OnShareClicked -> {
                 _state.update { it.copy(isShareSheetOpen = true) }
             }
@@ -100,14 +118,6 @@ class CoachDetailViewModel(
                     )
                 }
             }
-            CoachDetailContract.Intent.OnBackClicked -> {
-                viewModelScope.launch {
-                    _effect.emit(CoachDetailContract.Effect.NavigateBack)
-                }
-            }
-            CoachDetailContract.Intent.Refresh -> {
-                coachId?.let { load(it) }
-            }
         }
     }
 
@@ -123,6 +133,33 @@ class CoachDetailViewModel(
         val coach = s.coach ?: return
         savedCoachRepository.trySetSaved(coach, isSaved = !s.isSaved)
     }
+
+    /** Without an answer it shows as off, and turning it on again does no harm. */
+    private suspend fun loadAlert(coachId: String) {
+        if (session.account == null || !_state.value.canAskForAlert) return
+        runCatching { bookingRepository.isAlertOn(coachId) }
+            .onSuccess { isOn -> _state.update { if (it.isSavingAlert) it else it.copy(isAlertOn = isOn) } }
+    }
+
+    private suspend fun toggleAlert() {
+        val s = _state.value
+        val coach = s.coach
+        if (coach == null || s.isSavingAlert) return
+        _state.update { it.copy(isSavingAlert = true) }
+        try {
+            bookingRepository.setAlert(coach.id, !s.isAlertOn)
+            _state.update { it.copy(isAlertOn = !s.isAlertOn) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _effect.emit(CoachDetailContract.Effect.ShowSnackbar(e.message ?: "Couldn't save that", CoachSnackbarType.Error))
+        } finally {
+            _state.update { it.copy(isSavingAlert = false) }
+        }
+    }
+
+    private fun CoachDetailContract.State.with(free: FreeTimes) =
+        copy(freeTimes = free.startsAtEpochMs.take(SHOWN_FREE_TIMES), hasHours = free.sessionMinutes != null)
 
     /** Opens a screen about this coach. */
     private fun leaveFor(guestMessage: String, screen: (String) -> CoachDetailContract.Effect) {
@@ -165,8 +202,9 @@ class CoachDetailViewModel(
                 .onSuccess { reviews -> _state.update { it.copy(reviews = reviews) } }
         }
         viewModelScope.launch {
-            runCatching { bookingRepository.getFreeTimes(coachId).startsAtEpochMs }
-                .onSuccess { times -> _state.update { it.copy(freeTimes = times.take(SHOWN_FREE_TIMES)) } }
+            runCatching { bookingRepository.getFreeTimes(coachId) }
+                .onSuccess { free -> _state.update { it.with(free) } }
+            loadAlert(coachId)
         }
     }
 
@@ -187,19 +225,18 @@ class CoachDetailViewModel(
                 val reviews = runCatching { reviewRepository.getReviewsForCoach(coachId) }
                     .getOrDefault(emptyList())
                 // Without them the page still offers a message.
-                val freeTimes = runCatching { bookingRepository.getFreeTimes(coachId).startsAtEpochMs }
-                    .getOrDefault(emptyList())
+                val free = runCatching { bookingRepository.getFreeTimes(coachId) }.getOrDefault(FreeTimes())
                 _state.update {
                     it.copy(
                         isLoading = false,
                         viewer = viewer,
                         coach = coach,
-                        freeTimes = freeTimes.take(SHOWN_FREE_TIMES),
                         categoryNames = categoryNames,
                         reviews = reviews,
                         error = if (coach == null) "Coach not found" else null
-                    )
+                    ).with(free)
                 }
+                loadAlert(coachId)
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load this coach") }
             }

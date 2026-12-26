@@ -37,6 +37,11 @@ interface BookingRepository {
     /** When each coach can be booked next, by their id. Coaches without a free time are left out. */
     fun nextFreeTimes(): Flow<Result<Map<String, Long>>>
 
+    /** Whether the learner will get a notification once [coachId] has a free time. They get one, then it is off again. */
+    suspend fun isAlertOn(coachId: String): Boolean
+
+    suspend fun setAlert(coachId: String, isOn: Boolean)
+
     /** The weeks after [startsAtEpochMs] in which the coach is free at the same time, to book along with it. */
     suspend fun getLaterWeeks(coachId: String, startsAtEpochMs: Long): List<Long>
 

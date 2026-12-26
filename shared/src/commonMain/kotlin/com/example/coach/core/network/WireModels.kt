@@ -70,6 +70,9 @@ data class SuggestTimeRequestBody(val suggestedStartsAtEpochMs: Long, val reques
 data class TimeClosedRequestBody(val closed: Boolean)
 
 @Serializable
+data class FreeTimeAlertBody(val on: Boolean)
+
+@Serializable
 data class PaidRequestBody(val paid: Boolean)
 
 @Serializable
