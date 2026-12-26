@@ -43,6 +43,7 @@ class CoacheeProfileViewModel(
             is CoacheeProfileContract.Intent.OnLocationChanged -> {
                 _state.update { it.copy(locationDraft = intent.location.take(80)) }
             }
+            is CoacheeProfileContract.Intent.OnGoalChanged -> _state.update { it.copy(goalDraft = intent.goal) }
             CoacheeProfileContract.Intent.OnSaveClicked -> save()
             is CoacheeProfileContract.Intent.OnPhotoPicked -> uploadPhoto(intent.image)
             CoacheeProfileContract.Intent.OnBackClicked -> leaveOrAsk()
@@ -142,7 +143,8 @@ class CoacheeProfileViewModel(
                     photoRef = profile.photoRef,
                     phone = session.account?.phoneNumber,
                     nameDraft = profile.name,
-                    locationDraft = profile.location
+                    locationDraft = profile.location,
+                    goalDraft = profile.goal
                 )
             }
             _state.update { it.copy(saved = it.draft) }

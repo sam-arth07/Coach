@@ -79,6 +79,20 @@ class CoacheeProfileViewModelTest {
     }
 
     @Test
+    fun aGoalIsSavedWithTheProfileAndCanBeRemoved() = runTest {
+        open()
+        send(Intent.OnGoalChanged(" Run 10 km "))
+        send(Intent.OnSaveClicked)
+        assertEquals("Run 10 km", profiles.profile.value.goal)
+        assertFalse(viewModel.state.value.hasUnsavedChanges)
+
+        send(Intent.OnGoalChanged(""))
+        send(Intent.OnSaveClicked)
+        assertEquals("", profiles.profile.value.goal)
+        assertEquals("Delhi", profiles.profile.value.location)
+    }
+
+    @Test
     fun newPhotoIsKeptOnSaveAndNotBeforeItIsUploaded() = runTest {
         open()
         send(Intent.OnPhotoPicked(ByteArray(1)))

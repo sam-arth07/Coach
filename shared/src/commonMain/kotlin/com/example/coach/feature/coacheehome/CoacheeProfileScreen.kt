@@ -23,10 +23,12 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Phone
+import com.example.coach.core.model.MAX_GOAL_LENGTH
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachConfirmDialog
+import com.example.coach.designsystem.components.CoachCounterTextField
 import com.example.coach.designsystem.components.CoachProfilePhotoPicker
 import com.example.coach.designsystem.components.CoachSignOutAction
 import com.example.coach.designsystem.components.CoachTextField
@@ -137,6 +139,29 @@ fun CoacheeProfileScreen(
                     value = state.locationDraft,
                     onValueChange = { onIntent(CoacheeProfileContract.Intent.OnLocationChanged(it)) },
                     placeholder = "Where should we look for coaches?"
+                )
+
+                Spacer(Modifier.height(CoachTheme.spacing.medium))
+
+                Text(
+                    text = "My goal",
+                    style = CoachTheme.typography.labelMedium,
+                    color = CoachTheme.colors.textPrimary,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(CoachTheme.spacing.extraSmall))
+                CoachCounterTextField(
+                    value = state.goalDraft,
+                    onValueChange = { onIntent(CoacheeProfileContract.Intent.OnGoalChanged(it)) },
+                    maxLength = MAX_GOAL_LENGTH,
+                    placeholder = "For example, play my first song by summer",
+                    minLines = 2
+                )
+                Text(
+                    text = "Coaches you chat with can read it, so they can prepare.",
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary,
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 Spacer(Modifier.height(CoachTheme.spacing.large))

@@ -14,6 +14,7 @@ interface CoacheeProfileContract {
         val phone: String? = null,
         val nameDraft: String = "",
         val locationDraft: String = "",
+        val goalDraft: String = "",
         val isSaving: Boolean = false,
         val isLoading: Boolean = true,
         val error: String? = null,
@@ -24,7 +25,7 @@ interface CoacheeProfileContract {
         val isConfirmingDiscard: Boolean = false
     ) {
         val draft: CoacheeProfile
-            get() = CoacheeProfile(name = nameDraft.trim(), photoRef = photoRef, location = locationDraft.trim())
+            get() = CoacheeProfile(nameDraft.trim(), photoRef, locationDraft.trim(), goalDraft.trim())
 
         /** Includes a photo that is still uploading. */
         val hasUnsavedChanges: Boolean get() = saved != null && (isUploadingPhoto || draft != saved)
@@ -38,6 +39,7 @@ interface CoacheeProfileContract {
         data object Retry : Intent
         data class OnNameChanged(val name: String) : Intent
         data class OnLocationChanged(val location: String) : Intent
+        data class OnGoalChanged(val goal: String) : Intent
         class OnPhotoPicked(val image: ByteArray) : Intent
         data object OnSaveClicked : Intent
         data object OnBackClicked : Intent

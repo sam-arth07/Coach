@@ -19,3 +19,5 @@ internal fun ListedLearner.unpaidLabel(): String? = when (unpaidSessions) {
     1 -> "1 session not paid yet"
     else -> "$unpaidSessions sessions not paid yet"
 }
+
+internal fun ListedLearner.goalLabel(): String? = "Goal: $goal".takeIf { goal.isNotBlank() }

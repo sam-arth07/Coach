@@ -10,5 +10,9 @@ import kotlinx.serialization.Serializable
 data class CoacheeProfile(
     val name: String = "",
     val photoRef: String? = null,
-    val location: String = ""
+    val location: String = "",
+    /** What they want to achieve. The coaches they have a chat with can read it. */
+    val goal: String = ""
 )
+
+const val MAX_GOAL_LENGTH = 300
