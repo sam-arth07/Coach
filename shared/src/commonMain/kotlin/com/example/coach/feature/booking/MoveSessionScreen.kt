@@ -42,7 +42,12 @@ fun MoveSessionScreen(
         isLoading = state.isLoading,
         error = state.error,
         onRetry = { onIntent(MoveSessionContract.Intent.OnRetryClicked) },
-        topBar = { CoachTopBar("Change time", onBack = { onIntent(MoveSessionContract.Intent.OnBackClicked) }) }
+        topBar = {
+            CoachTopBar(
+                title = "Change time",
+                onBack = { onIntent(MoveSessionContract.Intent.OnBackClicked) }.takeUnless { state.isMoving }
+            )
+        }
     ) { padding ->
         val booking = state.booking ?: return@CoachBaseScreen
         val times = state.times
