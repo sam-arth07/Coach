@@ -2,7 +2,6 @@ package com.example.coach.core.data
 
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingHours
-import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.OwnTimes
@@ -68,15 +67,12 @@ class RemoteBookingRepository(
         client.get("/coaches/next-free").bodyOrThrow<List<NextFreeResponse>>().associate { it.coachId to it.startsAtEpochMs }
     }
 
-    override suspend fun book(
-        coachId: String,
-        startsAtEpochMs: Long,
-        deliveryMode: DeliveryMode,
-        note: String,
-        requestId: String
-    ): Booking = client.post("/bookings") {
-        setBody(CreateBookingRequestBody(coachId, startsAtEpochMs, deliveryMode, note, requestId))
-    }.bodyOrThrow<Booking>().also { refresh() }
+    override suspend fun getLaterWeeks(coachId: String, startsAtEpochMs: Long): List<Long> =
+        client.get("/coaches/$coachId/later-slots") { parameter("startsAtEpochMs", startsAtEpochMs) }
+            .bodyOrThrow<FreeTimes>().startsAtEpochMs
+
+    override suspend fun book(request: CreateBookingRequestBody): Booking =
+        client.post("/bookings") { setBody(request) }.bodyOrThrow<Booking>().also { refresh() }
 
     override fun upcoming(asCoach: Boolean): Flow<Result<List<Booking>>> =
         polled { fetchPage(asCoach, "upcoming", offset = 0, limit = 100).items }

@@ -85,6 +85,8 @@ data class NextFreeResponse(val coachId: String, val startsAtEpochMs: Long)
 data class CreateBookingRequestBody(
     val coachId: String,
     val startsAtEpochMs: Long,
+    /** Later weeks at the same time, booked along with it or not at all. */
+    val laterStartsAtEpochMs: List<Long>,
     val deliveryMode: DeliveryMode,
     val note: String,
     val requestId: String

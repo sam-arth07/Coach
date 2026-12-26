@@ -9,6 +9,7 @@ import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.network.ApiException
+import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.PagedResponse
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
@@ -94,19 +95,16 @@ class MockBookingRepository(
         )
     }
 
-    override suspend fun book(
-        coachId: String,
-        startsAtEpochMs: Long,
-        deliveryMode: DeliveryMode,
-        note: String,
-        requestId: String
-    ): Booking {
-        if (startsAtEpochMs !in getFreeTimes(coachId).startsAtEpochMs) {
+    override suspend fun getLaterWeeks(coachId: String, startsAtEpochMs: Long): List<Long> =
+        (1..4).map { startsAtEpochMs + it * 7 * 24 * HOUR_MS }
+
+    override suspend fun book(request: CreateBookingRequestBody): Booking {
+        if (request.startsAtEpochMs !in getFreeTimes(request.coachId).startsAtEpochMs) {
             throw ApiException("this time is no longer free", code = "SLOT_TAKEN", httpStatus = 409)
         }
-        val coach = coachRepository.getCoachById(coachId) ?: throw ApiException("coach not found", httpStatus = 404)
+        val coach = coachRepository.getCoachById(request.coachId) ?: throw ApiException("coach not found", httpStatus = 404)
         val thread = queriesRepository.createThread(
-            coachId = coachId,
+            coachId = request.coachId,
             coachName = coach.name,
             coacheeName = MockQueriesRepository.SELF_COACHEE_NAME,
             firstMessage = "Session booked"
@@ -114,20 +112,23 @@ class MockBookingRepository(
         val booking = Booking(
             id = "b${bookings.value.size + 1}",
             threadId = thread.id,
-            coachId = coachId,
+            coachId = request.coachId,
             coachName = coach.name,
             coachPhotoUrl = coach.photoUrl,
             coacheeName = MockQueriesRepository.SELF_COACHEE_NAME,
-            startsAtEpochMs = startsAtEpochMs,
-            endsAtEpochMs = startsAtEpochMs + SESSION_MINUTES * 60_000L,
-            deliveryMode = deliveryMode,
-            location = if (deliveryMode == DeliveryMode.IN_PERSON) coach.location else "",
+            startsAtEpochMs = request.startsAtEpochMs,
+            endsAtEpochMs = request.startsAtEpochMs + SESSION_MINUTES * 60_000L,
+            deliveryMode = request.deliveryMode,
+            location = if (request.deliveryMode == DeliveryMode.IN_PERSON) coach.location else "",
             price = coach.pricePerSession,
-            note = note,
+            note = request.note,
             status = BookingStatus.CONFIRMED,
             upcoming = true
         )
-        bookings.update { it + booking }
+        val later = request.laterStartsAtEpochMs.map {
+            booking.copy(id = "${booking.id}-$it", startsAtEpochMs = it, endsAtEpochMs = it + SESSION_MINUTES * 60_000L)
+        }
+        bookings.update { it + booking + later }
         return booking
     }
 

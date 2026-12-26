@@ -10,6 +10,7 @@ import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.model.OwnTimes
+import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.PagedResponse
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
@@ -50,7 +51,6 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
     var failure: Exception? = null
     var hours = BookingHours()
     var freeTimes = listOf(FUTURE_MS, FUTURE_MS + HOUR_MS, FUTURE_MS + 48 * HOUR_MS)
-    val requestIds = mutableListOf<String>()
 
     /** Saving the hours takes until this completes. */
     var savePending: Job? = null
@@ -87,15 +87,15 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
     override fun nextFreeTimes(): Flow<Result<Map<String, Long>>> =
         nextFree.map { times -> failure?.let { Result.failure(it) } ?: Result.success(times) }
 
-    override suspend fun book(
-        coachId: String,
-        startsAtEpochMs: Long,
-        deliveryMode: DeliveryMode,
-        note: String,
-        requestId: String
-    ): Booking {
-        requestIds += requestId
-        return respond { booking("new", startsAtEpochMs).also { new -> all.value += new } }
+    var laterWeeks = emptyList<Long>()
+    val requests = mutableListOf<CreateBookingRequestBody>()
+    val requestIds get() = requests.map { it.requestId }
+
+    override suspend fun getLaterWeeks(coachId: String, startsAtEpochMs: Long) = laterWeeks
+
+    override suspend fun book(request: CreateBookingRequestBody): Booking {
+        requests += request
+        return respond { booking("new", request.startsAtEpochMs).also { new -> all.value += new } }
     }
 
     override fun upcoming(asCoach: Boolean): Flow<Result<List<Booking>>> =

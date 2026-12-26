@@ -3,6 +3,8 @@ package com.example.coach.feature.booking
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +21,12 @@ import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Lucide
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.inRupees
+import com.example.coach.core.time.dateIn
+import com.example.coach.core.time.dateLabel
 import com.example.coach.core.time.rangeLabel
+import com.example.coach.core.time.startLabel
+import com.example.coach.core.time.timeLabel
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachCard
@@ -77,7 +84,11 @@ fun BookSessionScreen(
             }
             CoachStickyBottomBar {
                 CoachButton(
-                    text = if (state.isReviewing) "Book session" else "Continue",
+                    text = when {
+                        !state.isReviewing -> "Continue"
+                        state.sessionCount > 1 -> "Book ${state.sessionCount} sessions"
+                        else -> "Book session"
+                    },
                     onClick = {
                         onIntent(
                             if (state.isReviewing) {
@@ -137,7 +148,11 @@ private fun ColumnScope.ReviewStep(
                 style = CoachTheme.typography.titleLarge,
                 color = CoachTheme.colors.textPrimary
             )
-            SecondaryText("${coach.name} · ₹${coach.pricePerSession}")
+            SecondaryText("${coach.name} · ${coach.pricePerSession.toLong().inRupees()}")
+            if (state.sessionCount > 1) {
+                val total = (state.sessionCount * coach.pricePerSession.toLong()).inRupees()
+                SecondaryText("${state.sessionCount} sessions in all, $total")
+            }
             if (!state.hasToPickMode) SecondaryText(coach.deliveryMode.placeLabel())
         }
     }
@@ -153,6 +168,7 @@ private fun ColumnScope.ReviewStep(
             }
         }
     }
+    LaterWeeks(state, time, onIntent)
     BookingSectionTitle("Anything $firstName should know?")
     CoachCounterTextField(
         value = state.note,
@@ -163,4 +179,34 @@ private fun ColumnScope.ReviewStep(
         modifier = Modifier.fillMaxWidth()
     )
     SecondaryText("You pay $firstName directly. Nothing is charged in the app.")
+}
+
+/** Most people meet weekly, so the same time in the next weeks is one tap each. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LaterWeeks(
+    state: BookSessionContract.State,
+    time: Long,
+    onIntent: (BookSessionContract.Intent) -> Unit
+) {
+    if (state.laterWeeks.isEmpty()) return
+    val timeZone = state.times.timeZone
+    Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+        BookingSectionTitle("Same time in later weeks too?")
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
+            verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+        ) {
+            state.laterWeeks.forEach { week ->
+                // It is the coach's clock that stays the same, so another zone can be an hour off.
+                val isSameHour = week.timeLabel(timeZone) == time.timeLabel(timeZone)
+                CoachFilterChip(
+                    label = if (isSameHour) week.dateIn(timeZone).dateLabel() else week.startLabel(timeZone),
+                    selected = week in state.pickedWeeks,
+                    onClick = { onIntent(BookSessionContract.Intent.OnWeekToggled(week)) }
+                )
+            }
+        }
+        SecondaryText("You can move or cancel each one on its own.")
+    }
 }

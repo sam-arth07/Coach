@@ -2,10 +2,10 @@ package com.example.coach.core.data
 
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingHours
-import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.OwnTimes
+import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.PagedResponse
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
@@ -36,14 +36,11 @@ interface BookingRepository {
     /** When each coach can be booked next, by their id. Coaches without a free time are left out. */
     fun nextFreeTimes(): Flow<Result<Map<String, Long>>>
 
-    /** Repeating a [requestId] does not book again; see [RequestIds]. */
-    suspend fun book(
-        coachId: String,
-        startsAtEpochMs: Long,
-        deliveryMode: DeliveryMode,
-        note: String,
-        requestId: String
-    ): Booking
+    /** The weeks after [startsAtEpochMs] in which the coach is free at the same time, to book along with it. */
+    suspend fun getLaterWeeks(coachId: String, startsAtEpochMs: Long): List<Long>
+
+    /** Gives the first session. Repeating a request id does not book again; see [RequestIds]. */
+    suspend fun book(request: CreateBookingRequestBody): Booking
 
     /** Sessions that are still to come, soonest first. */
     fun upcoming(asCoach: Boolean): Flow<Result<List<Booking>>>

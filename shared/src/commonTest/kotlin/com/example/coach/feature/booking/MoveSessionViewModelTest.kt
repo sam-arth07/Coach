@@ -57,6 +57,15 @@ class MoveSessionViewModelTest {
     }
 
     @Test
+    fun sessionWeeksAheadStartsOnTheDayNearestToIt() = runTest {
+        val day = 24 * HOUR_MS
+        bookings.freeTimes = listOf(FUTURE_MS - 20 * day, FUTURE_MS + day, FUTURE_MS + 5 * day)
+        open()
+
+        assertEquals(listOf(FUTURE_MS + day), viewModel.state.value.times.timesOnSelectedDay)
+    }
+
+    @Test
     fun takenTimeLeadsToTheOthers() = runTest {
         open()
         bookings.failure = ApiException("taken", code = "SLOT_TAKEN", httpStatus = 409)
