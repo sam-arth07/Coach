@@ -3,10 +3,12 @@ package com.example.coach.core.data
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.network.PagedResponse
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
 
 /**
  * Sessions between coaches and learners. A learner books a free time and has it
@@ -59,6 +61,17 @@ interface BookingRepository {
 
     /** The other side gets the [reason], which may be empty, in the chat. */
     suspend fun cancel(id: String, reason: String): Booking
+
+    /** The coach notes whether they got the money for a session. */
+    suspend fun setPaid(id: String, paid: Boolean): Booking
+
+    /** Each session as it is after [setPaid], for lists that show it too. */
+    val paidChanges: SharedFlow<Booking>
+
+    /** The signed-in coach's sessions that took place without being noted as paid, latest first. */
+    suspend fun getUnpaid(offset: Int): PagedResponse<Booking>
+
+    suspend fun getEarnings(): Earnings
 
     /** Makes the flows fetch now instead of at their next turn. */
     fun refresh()

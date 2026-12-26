@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,7 +51,7 @@ fun SessionsScreen(
     ) { padding ->
         val upcoming = state.upcoming ?: return@CoachBaseScreen
         val past = state.past ?: return@CoachBaseScreen
-        if (upcoming.isEmpty() && past.isEmpty()) {
+        if (upcoming.isEmpty() && past.isEmpty() && !state.isUnpaidOnly) {
             NoSessions(state.isCoachView, onIntent)
             return@CoachBaseScreen
         }
@@ -81,9 +82,7 @@ fun SessionsScreen(
                     onClick = { onIntent(SessionsContract.Intent.OnSessionClicked(booking.id)) }
                 )
             }
-            if (past.isNotEmpty()) {
-                item { BookingSectionTitle("Past") }
-            }
+            pastHeader(state, onIntent)
             items(past, key = { "past-${it.id}" }) { booking ->
                 BookingCard(
                     booking = booking,
@@ -104,6 +103,13 @@ fun SessionsScreen(
             }
         }
     }
+}
+
+private fun LazyListScope.pastHeader(state: SessionsContract.State, onIntent: (SessionsContract.Intent) -> Unit) {
+    if (state.past.orEmpty().isNotEmpty() || state.isUnpaidOnly) item { BookingSectionTitle("Past") }
+    state.shownEarnings?.let { earnings -> item { EarningsSummary(earnings) } }
+    if (state.canFilterPast) item { PastFilter(state, onIntent) }
+    if (state.isUnpaidOnly && state.past.orEmpty().isEmpty()) item { SecondaryText("Everyone has paid") }
 }
 
 @Composable

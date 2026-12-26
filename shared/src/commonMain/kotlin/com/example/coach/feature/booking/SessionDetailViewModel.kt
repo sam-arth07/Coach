@@ -7,15 +7,20 @@ import com.example.coach.core.data.LearnerRepository
 import com.example.coach.core.model.Booking
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
+import com.example.coach.core.time.startLabel
+import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
 
 internal const val MAX_REASON_LENGTH = 300
 
@@ -56,6 +61,7 @@ class SessionDetailViewModel(
             SessionDetailContract.Intent.OnAddLinkClicked -> emit(SessionDetailContract.Effect.NavigateToSessionHours)
             SessionDetailContract.Intent.OnLinkNotOpened ->
                 emit(SessionDetailContract.Effect.ShowSnackbar("Couldn't open the meeting link", CoachSnackbarType.Error))
+            is SessionDetailContract.Intent.OnPaidChanged -> setPaid(intent.paid)
             is SessionDetailContract.Intent.CancelIntent -> handleCancelIntent(intent)
             SessionDetailContract.Intent.OnBackClicked -> emit(SessionDetailContract.Effect.NavigateBack)
         }
@@ -121,6 +127,26 @@ class SessionDetailViewModel(
                 throw e
             } catch (@Suppress("SwallowedException") e: Exception) {
                 // The button to the notes shows the error if it is still there.
+            }
+        }
+    }
+
+    /** Shows at once, and is taken back if saving it fails. */
+    private fun setPaid(paid: Boolean) {
+        val booking = _state.value.booking ?: return
+        if (_state.value.savingPaid != null) return
+        _state.update { it.copy(savingPaid = paid) }
+        viewModelScope.launch {
+            // The switch has moved already, so leaving the screen must not drop it.
+            withContext(NonCancellable) {
+                runCatching { bookingRepository.setPaid(booking.id, paid) }
+                    .onSuccess { saved -> _state.update { it.copy(booking = saved) } }
+                    .onFailure {
+                        // Not an effect, because the coach may be on another screen by now.
+                        val start = booking.startsAtEpochMs.startLabel(TimeZone.currentSystemDefault())
+                        CoachSnackbarManager.show("Couldn't save the payment for $start. Try again.", CoachSnackbarType.Error)
+                    }
+                _state.update { it.copy(savingPaid = null) }
             }
         }
     }
