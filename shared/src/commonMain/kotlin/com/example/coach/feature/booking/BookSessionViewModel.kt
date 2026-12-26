@@ -38,10 +38,14 @@ class BookSessionViewModel(
     private val requestIds = RequestIds()
     private var loadedCoachId: String? = null
 
+    /** The time the learner came with. */
+    private var pickedTime: Long? = null
+
     fun handleIntent(intent: BookSessionContract.Intent) {
         when (intent) {
             is BookSessionContract.Intent.Load -> if (loadedCoachId != intent.coachId) {
                 loadedCoachId = intent.coachId
+                pickedTime = intent.startsAtEpochMs
                 load(intent.coachId)
             }
             BookSessionContract.Intent.OnRetryClicked -> loadedCoachId?.let(::load)
@@ -91,7 +95,7 @@ class BookSessionViewModel(
                         isLoading = false,
                         coach = coach,
                         deliveryMode = coach.deliveryMode.takeIf { mode -> mode != DeliveryMode.BOTH }
-                    ).withFreeTimes(free)
+                    ).withFreeTimes(free).withPickedTime()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -99,6 +103,18 @@ class BookSessionViewModel(
                 _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load the free times") }
             }
         }
+    }
+
+    /** Goes on to the last step, unless someone else was faster. */
+    private fun BookSessionContract.State.withPickedTime(): BookSessionContract.State {
+        val time = pickedTime ?: return this
+        val isFree = time in freeTimes
+        return copy(
+            selectedDay = time.dateIn(timeZone).takeIf { it in days } ?: selectedDay,
+            selectedTime = time.takeIf { isFree },
+            takenTime = time.takeUnless { isFree },
+            isReviewing = isFree
+        )
     }
 
     /** Stays on the selected day while it has a free time, and forgets a selected time that is gone. */

@@ -131,7 +131,7 @@ private fun ColumnScope.TimeStep(
                     style = CoachTheme.typography.titleMedium,
                     color = CoachTheme.colors.textPrimary
                 )
-                SecondaryText("Pick another time. Your note is kept.")
+                SecondaryText(if (state.note.isBlank()) "Pick another time." else "Pick another time. Your note is kept.")
             }
         }
     }

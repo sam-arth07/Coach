@@ -22,7 +22,12 @@ class NavViewModel : ViewModel() {
     var hasUnsavedChanges by mutableStateOf(false)
 
     /** The open tab, or null while there are none to show. A chat takes up the whole screen. */
-    val selectedTab: HomeTab? get() = backStack.selectedTab().takeIf { !hasUnsavedChanges && openThreadId == null }
+    val selectedTab: HomeTab?
+        get() {
+            // The id stays set until a closed chat has moved out of sight.
+            val isInChat = openThreadId != null && backStack.last() is Routes.Queries
+            return backStack.selectedTab().takeIf { !hasUnsavedChanges && !isInChat }
+        }
 
     /** Opens [tab] and closes everything above the home screen, for a tap on it or a finished form that leads there. */
     fun openTab(tab: HomeTab) {

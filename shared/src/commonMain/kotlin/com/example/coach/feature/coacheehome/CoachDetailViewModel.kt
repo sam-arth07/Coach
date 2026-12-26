@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.data.CoachRepository
+import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.ReviewRepository
+import com.example.coach.core.model.Inbox
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
 import com.example.coach.designsystem.components.CoachSnackbarType
@@ -14,6 +16,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+private const val SHOWN_FREE_TIMES = 4
 
 /**
  * ViewModel for the Coach Detail Screen (Playo-style revamp) implementing MVI.
@@ -28,6 +32,7 @@ class CoachDetailViewModel(
     private val coachRepository: CoachRepository,
     private val reviewRepository: ReviewRepository,
     private val bookingRepository: BookingRepository,
+    private val queriesRepository: QueriesRepository,
     private val session: SessionManager
 ) : ViewModel() {
 
@@ -39,6 +44,12 @@ class CoachDetailViewModel(
 
     private var coachId: String? = null
 
+    init {
+        viewModelScope.launch {
+            queriesRepository.inbox(asCoach = false).collect { showThread() }
+        }
+    }
+
     fun handleIntent(intent: CoachDetailContract.Intent) {
         when (intent) {
             is CoachDetailContract.Intent.Load -> {
@@ -46,15 +57,16 @@ class CoachDetailViewModel(
                     coachId = intent.coachId
                     load(intent.coachId)
                 } else {
-                    refreshNextFreeTime(intent.coachId)
+                    refreshFreeTimes(intent.coachId)
                 }
             }
-            CoachDetailContract.Intent.OnBookClicked ->
-                leaveFor("Sign in to book a session", CoachDetailContract.Effect::NavigateToBookSession)
-            // Both "Instant Connect" and "Add Note" navigate to the send-interest flow.
-            CoachDetailContract.Intent.OnSendInterestClicked,
-            CoachDetailContract.Intent.OnAddNoteClicked ->
-                leaveFor("Sign in to message a coach", CoachDetailContract.Effect::NavigateToSendInterest)
+            is CoachDetailContract.Intent.OnBookClicked -> leaveFor("Sign in to book a session") {
+                CoachDetailContract.Effect.NavigateToBookSession(it, intent.startsAtEpochMs)
+            }
+            CoachDetailContract.Intent.OnMessageClicked -> leaveFor("Sign in to message a coach") {
+                _state.value.threadId?.let(CoachDetailContract.Effect::NavigateToChat)
+                    ?: CoachDetailContract.Effect.NavigateToSendInterest(it)
+            }
             is CoachDetailContract.Intent.OnHeroPageChanged -> {
                 _state.update { it.copy(heroPage = intent.page) }
             }
@@ -104,15 +116,22 @@ class CoachDetailViewModel(
         }
     }
 
-    /** For coming back to this page, where the time it showed may just have been booked. */
-    private fun refreshNextFreeTime(coachId: String) {
+    /** Finds the learner's conversation with this coach among the ones in their inbox. */
+    private fun showThread() {
+        val threads = (queriesRepository.inbox(asCoach = false).value as? Inbox.Loaded)?.threads.orEmpty()
+        _state.update { it.copy(threadId = threads.firstOrNull { thread -> thread.coachId == coachId }?.id) }
+    }
+
+    /** For coming back to this page, where a time it showed may just have been booked. */
+    private fun refreshFreeTimes(coachId: String) {
         viewModelScope.launch {
             runCatching { bookingRepository.getFreeTimes(coachId).startsAtEpochMs }
-                .onSuccess { times -> _state.update { it.copy(nextFreeTime = times.firstOrNull()) } }
+                .onSuccess { times -> _state.update { it.copy(freeTimes = times.take(SHOWN_FREE_TIMES)) } }
         }
     }
 
     private fun load(coachId: String) {
+        showThread()
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             try {
@@ -132,7 +151,7 @@ class CoachDetailViewModel(
                     it.copy(
                         isLoading = false,
                         coach = coach,
-                        nextFreeTime = freeTimes.firstOrNull(),
+                        freeTimes = freeTimes.take(SHOWN_FREE_TIMES),
                         categoryNames = categoryNames,
                         reviews = reviews,
                         error = if (coach == null) "Coach not found" else null

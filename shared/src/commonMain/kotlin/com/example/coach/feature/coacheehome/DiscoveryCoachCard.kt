@@ -24,8 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageCircle
-import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.Coach
+import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.ResponsiveTier
 import com.example.coach.core.model.VerificationStatus
 import com.example.coach.designsystem.components.CoachCard
@@ -34,6 +34,7 @@ import com.example.coach.designsystem.components.CoachPhoto
 import com.example.coach.designsystem.components.CoachRatingStars
 import com.example.coach.designsystem.components.InitialsAvatar
 import com.example.coach.designsystem.theme.CoachTheme
+import com.example.coach.feature.booking.placeLabel
 
 /**
  * Playo-inspired 2-column grid card for coach discovery.
@@ -41,11 +42,11 @@ import com.example.coach.designsystem.theme.CoachTheme
  * Layout:
  *   ┌─────────────────────┐
  *   │  [photo area 4:3]   │  ← coach photo, or initials on a colored surface
- *   │ [cat icon] [COACH]  │  ← overlays bottom-left and top-right
+ *   │ [cat icon]    ₹500  │  ← overlays bottom-left and top-right
  *   ├─────────────────────┤
  *   │ Name    [✓][NEW]    │  ← verified check icon, then NEW badge
- *   │ Location            │
- *   │ Audience            │
+ *   │ Subject             │  ← or the location, until there is one
+ *   │ Online              │  ← where the sessions are
  *   │ ★ ★ ★ ★ ☆  (N)     │
  *   │ [RESPONSIVE]        │  ← only if responsiveTier == RESPONSIVE
  *   └─────────────────────┘
@@ -80,7 +81,7 @@ fun DiscoveryCoachCard(
                     InitialsAvatar(name = coach.name, size = 52.dp)
                 }
 
-                // Top-right: "COACH" label badge
+                // Top-right: the price
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -92,7 +93,7 @@ fun DiscoveryCoachCard(
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = "COACH",
+                        text = "₹${coach.pricePerSession}",
                         style = CoachTheme.typography.labelSmall,
                         color = CoachTheme.colors.textOnPrimary
                     )
@@ -175,9 +176,8 @@ fun DiscoveryCoachCard(
 
                 Spacer(Modifier.height(2.dp))
 
-                // Location
                 Text(
-                    text = coach.location,
+                    text = coach.subcategory?.takeIf { it.isNotBlank() } ?: coach.location,
                     style = CoachTheme.typography.bodyMedium,
                     color = CoachTheme.colors.textSecondary,
                     maxLines = 1,
@@ -186,14 +186,8 @@ fun DiscoveryCoachCard(
 
                 Spacer(Modifier.height(2.dp))
 
-                // Audience
                 Text(
-                    text = coach.audienceTypes.joinToString(", ") { audience ->
-                        when (audience) {
-                            AudienceType.ADULTS -> "Adults"
-                            AudienceType.KIDS -> "Kids"
-                        }
-                    },
+                    text = if (coach.deliveryMode == DeliveryMode.IN_PERSON) coach.location else coach.deliveryMode.placeLabel(),
                     style = CoachTheme.typography.bodyMedium,
                     color = CoachTheme.colors.textSecondary,
                     maxLines = 1,
@@ -208,7 +202,7 @@ fun DiscoveryCoachCard(
                     ratingCount = coach.ratingCount
                 )
 
-                // Responsive tier badge — same pill language as COACH/NEW above
+                // Responsive tier badge — same pill language as NEW above
                 if (coach.responsiveTier == ResponsiveTier.RESPONSIVE) {
                     Spacer(Modifier.height(4.dp))
                     Row(

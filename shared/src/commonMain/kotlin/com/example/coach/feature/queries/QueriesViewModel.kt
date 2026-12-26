@@ -14,6 +14,7 @@ import com.example.coach.core.session.UserRole
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val CHAT_RETRY_MS = 5_000L
 
@@ -222,12 +224,15 @@ class QueriesViewModel(
         val requestId = requestIds.idFor(thread.id to draft)
         viewModelScope.launch {
             try {
-                val message = queriesRepository.sendMessage(
-                    threadId = thread.id,
-                    text = draft,
-                    senderIsCoach = current.isCoachView,
-                    requestId = requestId
-                )
+                // Leaving the chat ends this ViewModel, which must not take back what was sent.
+                val message = withContext(NonCancellable) {
+                    queriesRepository.sendMessage(
+                        threadId = thread.id,
+                        text = draft,
+                        senderIsCoach = current.isCoachView,
+                        requestId = requestId
+                    )
+                }
                 requestIds.confirm(requestId)
                 _state.update { it.copy(isSending = false) }
                 // Another chat may be open by now.

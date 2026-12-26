@@ -42,7 +42,8 @@ interface BookSessionContract {
     }
 
     sealed interface Intent {
-        data class Load(val coachId: String) : Intent
+        /** @param startsAtEpochMs The time that was already picked, which leaves only the last step. */
+        data class Load(val coachId: String, val startsAtEpochMs: Long? = null) : Intent
         data object OnRetryClicked : Intent
         data class OnDaySelected(val day: LocalDate) : Intent
         data class OnTimeSelected(val startsAtEpochMs: Long) : Intent
