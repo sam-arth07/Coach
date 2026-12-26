@@ -7,7 +7,7 @@ import com.example.coach.designsystem.components.CoachSnackbarType
 /**
  * MVI contract for the Queries inbox screen, which serves both coach and coachee roles.
  * The same screen adapts based on [State.isCoachView]: coaches see inbound threads,
- * coachees see threads they initiated plus a "Rate Now" option in the chat sheet.
+ * coachees see threads they initiated, and can rate and book from the chat.
  */
 interface QueriesContract {
 
@@ -21,6 +21,8 @@ interface QueriesContract {
         val isChatLoading: Boolean = false,
         val draftMessage: String = "",
         val isSending: Boolean = false,
+        /** The screen was opened for this chat, so leaving the chat leaves the screen. */
+        val isOnlyChat: Boolean = false,
         val isRatingDialogOpen: Boolean = false,
         /** Whether there is an earlier review is not known yet. */
         val isRatingLoading: Boolean = false,
@@ -40,6 +42,9 @@ interface QueriesContract {
         data object OnRetryClicked : Intent
         data class OnThreadClicked(val thread: QueryThread) : Intent
         data object OnChatDismissed : Intent
+
+        /** Another screen covers this one. Following a chat marks it as read, so that has to wait. */
+        data object OnHidden : Intent
         data class OnDraftChanged(val text: String) : Intent
         data object OnSendClicked : Intent
 
@@ -51,6 +56,7 @@ interface QueriesContract {
         data object OnRatingDialogDismissed : RatingIntent
 
         data object OnFindCoachClicked : Intent
+        data object OnBookClicked : Intent
         data object OnBackClicked : Intent
     }
 
@@ -61,6 +67,7 @@ interface QueriesContract {
         ) : Effect
 
         data object NavigateToHome : Effect
+        data class NavigateToBookSession(val coachId: String) : Effect
         data object NavigateBack : Effect
     }
 }

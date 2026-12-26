@@ -660,6 +660,10 @@ fun App() {
                                 onDispose { navViewModel.openThreadId = null }
                             }
 
+                            DisposableEffect(queriesViewModel) {
+                                onDispose { queriesViewModel.handleIntent(QueriesContract.Intent.OnHidden) }
+                            }
+
                             LaunchedEffect(queriesViewModel) {
                                 navViewModel.chatRequests.collect {
                                     queriesViewModel.handleIntent(QueriesContract.Intent.OnChatRequested(it))
@@ -674,6 +678,9 @@ fun App() {
                                         }
                                         QueriesContract.Effect.NavigateToHome -> {
                                             navViewModel.openTab(HomeTab.Home)
+                                        }
+                                        is QueriesContract.Effect.NavigateToBookSession -> {
+                                            navViewModel.navigateTo(Routes.BookSession(effect.coachId))
                                         }
                                         QueriesContract.Effect.NavigateBack -> {
                                             navViewModel.pop()

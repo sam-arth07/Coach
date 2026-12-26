@@ -47,7 +47,7 @@ class QueriesViewModel(
     /** Cancelled and restarted on each [QueriesContract.Intent.Load] to avoid duplicate collectors. */
     private var loadJob: Job? = null
 
-    /** Follows the open chat, and ends when it is closed. */
+    /** Follows the open chat while this screen is showing. */
     private var chatJob: Job? = null
 
     /** Looks up the earlier review for the open rating dialog. */
@@ -65,8 +65,11 @@ class QueriesViewModel(
     private var sent: List<QueryMessage> = emptyList()
 
     /** The chat the screen was opened for, until it is open. */
-    private var requested: QueriesContract.Intent.Load? = null
+    private var requested: Request? = null
     private var hasLoaded = false
+
+    /** @param isFromRoute The screen was opened for it, instead of being open already. */
+    private class Request(val threadId: String, val rate: Boolean = false, val isFromRoute: Boolean = false)
 
     fun handleIntent(intent: QueriesContract.Intent) {
         when (intent) {
@@ -74,16 +77,16 @@ class QueriesViewModel(
             is QueriesContract.Intent.OnChatRequested -> requestChat(intent.threadId)
             QueriesContract.Intent.OnRetryClicked -> queriesRepository.refreshInbox()
             is QueriesContract.Intent.OnThreadClicked -> openThread(intent.thread)
-            QueriesContract.Intent.OnChatDismissed -> closeChat()
+            QueriesContract.Intent.OnChatDismissed -> leaveChat()
+            QueriesContract.Intent.OnHidden -> chatJob?.cancel()
             is QueriesContract.Intent.OnDraftChanged -> changeDraft(intent.text)
             QueriesContract.Intent.OnSendClicked -> sendMessage()
             is QueriesContract.Intent.RatingIntent -> handleRatingIntent(intent)
-            QueriesContract.Intent.OnFindCoachClicked -> viewModelScope.launch {
-                _effect.emit(QueriesContract.Effect.NavigateToHome)
+            QueriesContract.Intent.OnFindCoachClicked -> emit(QueriesContract.Effect.NavigateToHome)
+            QueriesContract.Intent.OnBookClicked -> _state.value.selectedThread?.let {
+                emit(QueriesContract.Effect.NavigateToBookSession(it.coachId))
             }
-            QueriesContract.Intent.OnBackClicked -> viewModelScope.launch {
-                _effect.emit(QueriesContract.Effect.NavigateBack)
-            }
+            QueriesContract.Intent.OnBackClicked -> emit(QueriesContract.Effect.NavigateBack)
         }
     }
 
@@ -107,13 +110,15 @@ class QueriesViewModel(
         loadJob?.cancel()
         // The screen loads again when it is recreated. By then the chat may have been closed.
         if (!hasLoaded && intent.threadId != null) {
-            requested = intent
+            requested = Request(intent.threadId, intent.rate, isFromRoute = true)
             // It can be newer than the inbox that is already here.
             queriesRepository.refreshInbox()
         }
         hasLoaded = true
         val isCoachView = session.activeRole == UserRole.COACH
         _state.update { it.copy(isCoachView = isCoachView) }
+        // It stopped when another screen covered this one.
+        _state.value.selectedThread?.let { followChat(it.id) }
         loadJob = viewModelScope.launch {
             queriesRepository.inbox(isCoachView).collect { inbox ->
                 _state.update {
@@ -132,6 +137,15 @@ class QueriesViewModel(
         }
     }
 
+    private fun emit(effect: QueriesContract.Effect) {
+        viewModelScope.launch { _effect.emit(effect) }
+    }
+
+    /** Back to where the chat was opened: this inbox, or the screen before it. */
+    private fun leaveChat() {
+        if (_state.value.isOnlyChat) emit(QueriesContract.Effect.NavigateBack) else closeChat()
+    }
+
     private fun changeDraft(text: String) {
         if (text.isBlank()) requestIds.forget()
         _state.update { it.copy(draftMessage = text) }
@@ -139,7 +153,7 @@ class QueriesViewModel(
 
     private fun requestChat(threadId: String) {
         if (_state.value.selectedThread?.id == threadId) return
-        requested = QueriesContract.Intent.Load(threadId)
+        requested = Request(threadId)
         queriesRepository.refreshInbox()
         openRequested()
     }
@@ -147,7 +161,9 @@ class QueriesViewModel(
     private fun openRequested() {
         val request = requested ?: return
         val thread = _state.value.threads.firstOrNull { it.id == request.threadId } ?: return
+        val isFirstChat = _state.value.selectedThread == null
         openThread(thread)
+        _state.update { it.copy(isOnlyChat = isFirstChat && request.isFromRoute) }
         if (request.rate) openRating()
     }
 
@@ -155,8 +171,13 @@ class QueriesViewModel(
         requested = null
         closeChat()
         _state.update { it.copy(selectedThread = thread, isChatLoading = true) }
+        followChat(thread.id)
+    }
+
+    private fun followChat(threadId: String) {
+        chatJob?.cancel()
         chatJob = viewModelScope.launch {
-            queriesRepository.messages(thread.id)
+            queriesRepository.messages(threadId)
                 .retryWhen { cause, attempt ->
                     if (attempt == 0L) showError(cause, "Couldn't load messages")
                     delay(CHAT_RETRY_MS)
@@ -177,7 +198,7 @@ class QueriesViewModel(
         received = emptyList()
         sent = emptyList()
         _state.update {
-            it.copy(selectedThread = null, messages = emptyList(), isChatLoading = false, draftMessage = "")
+            it.copy(selectedThread = null, messages = emptyList(), isChatLoading = false, draftMessage = "", isOnlyChat = false)
         }
     }
 

@@ -21,8 +21,8 @@ class NavViewModel : ViewModel() {
     /** The open screen holds changes that aren't saved. Its own back button asks about them, a tab wouldn't. */
     var hasUnsavedChanges by mutableStateOf(false)
 
-    /** The open tab, or null while there are none to show. */
-    val selectedTab: HomeTab? get() = backStack.selectedTab().takeIf { !hasUnsavedChanges }
+    /** The open tab, or null while there are none to show. A chat takes up the whole screen. */
+    val selectedTab: HomeTab? get() = backStack.selectedTab().takeIf { !hasUnsavedChanges && openThreadId == null }
 
     /** Opens [tab] and closes everything above the home screen, for a tap on it or a finished form that leads there. */
     fun openTab(tab: HomeTab) {
@@ -57,15 +57,6 @@ class NavViewModel : ViewModel() {
     /** Same, with more than one screen, for when back should have somewhere to go. */
     fun resetTo(stack: List<Routes>) {
         backStack = stack
-    }
-
-    /**
-     * Replaces the current top with [route]. Use when leaving a one-shot screen
-     * (submitted form, confirmation step) that must not be reachable via back —
-     * e.g. SendInterest -> Queries, so back can't re-submit the form.
-     */
-    fun replaceTop(route: Routes) {
-        backStack = backStack.dropLast(1) + route
     }
 
     fun pop() {

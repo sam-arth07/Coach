@@ -168,6 +168,49 @@ class QueriesViewModelTest {
     }
 
     @Test
+    fun chatOpenedOnItsOwnLeavesTheScreen() = runTest {
+        val viewModel = viewModel()
+        queries.inbox.value = Inbox.Loaded(listOf(thread("t1")))
+        viewModel.handleIntent(QueriesContract.Intent.Load("t1"))
+        runCurrent()
+        assertEquals("t1", viewModel.state.value.selectedThread?.id)
+
+        val effects = mutableListOf<QueriesContract.Effect>()
+        backgroundScope.launch { viewModel.effect.collect { effects += it } }
+        runCurrent()
+        viewModel.handleIntent(QueriesContract.Intent.OnBookClicked)
+        viewModel.handleIntent(QueriesContract.Intent.OnChatDismissed)
+        runCurrent()
+        assertEquals(
+            listOf(QueriesContract.Effect.NavigateToBookSession("c1"), QueriesContract.Effect.NavigateBack),
+            effects
+        )
+    }
+
+    @Test
+    fun chatIsNotFollowedWhileAnotherScreenCoversIt() = runTest {
+        val viewModel = viewModel()
+        viewModel.handleIntent(QueriesContract.Intent.Load())
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        runCurrent()
+        viewModel.handleIntent(QueriesContract.Intent.OnHidden)
+        runCurrent()
+        assertEquals(0, queries.chat("t1").subscriptionCount.value)
+
+        viewModel.handleIntent(QueriesContract.Intent.Load())
+        runCurrent()
+        assertEquals(1, queries.chat("t1").subscriptionCount.value)
+    }
+
+    @Test
+    fun chatOpenedFromTheListLeadsBackToIt() = runTest {
+        val viewModel = viewModel()
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        viewModel.handleIntent(QueriesContract.Intent.OnChatDismissed)
+        assertEquals(null, viewModel.state.value.selectedThread)
+    }
+
+    @Test
     fun closedChatStopsFollowingItsThread() = runTest {
         val viewModel = viewModel()
         viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
@@ -284,11 +327,11 @@ class QueriesViewModelTest {
         assertEquals("t1", viewModel.state.value.selectedThread?.id)
         assertTrue(viewModel.state.value.isRatingDialogOpen)
 
-        viewModel.handleIntent(QueriesContract.Intent.OnChatDismissed)
+        viewModel.handleIntent(QueriesContract.Intent.OnRatingDialogDismissed)
         // The screen was recreated, for example because the phone was turned.
         viewModel.handleIntent(load)
         runCurrent()
-        assertNull(viewModel.state.value.selectedThread)
+        assertFalse(viewModel.state.value.isRatingDialogOpen)
     }
 
     @Test
