@@ -42,6 +42,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -65,12 +67,16 @@ import com.example.coach.core.model.Coach
 import com.example.coach.core.model.ResponsiveTier
 import com.example.coach.core.model.VerificationStatus
 import com.example.coach.core.push.rememberNotificationsBlocked
+import com.example.coach.core.time.dateIn
+import com.example.coach.core.time.dateLabel
 import com.example.coach.core.time.startLabel
+import com.example.coach.core.time.timeLabel
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachDivider
 import com.example.coach.designsystem.components.CoachErrorScreen
 import com.example.coach.designsystem.components.CoachFilterChip
+import com.example.coach.designsystem.components.CoachInlineButton
 import com.example.coach.designsystem.components.CoachModalBottomSheet
 import com.example.coach.designsystem.components.CoachPagerDots
 import com.example.coach.designsystem.components.CoachPhoto
@@ -120,45 +126,43 @@ fun CoachDetailScreen(
     state: CoachDetailContract.State,
     onIntent: (CoachDetailContract.Intent) -> Unit
 ) {
-    CoachTheme {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(CoachTheme.colors.backgroundMain)
-        ) {
-            when {
-                state.isLoading && state.coach == null -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(color = CoachTheme.colors.brandPrimary)
-                    }
-                }
-                state.error != null && state.coach == null -> {
-                    CoachErrorScreen(
-                        message = state.error,
-                        onRetry = { onIntent(CoachDetailContract.Intent.Refresh) }
-                    )
-                }
-                state.coach != null -> {
-                    CoachDetailContent(
-                        state = state,
-                        coach = state.coach!!, // null-checked by the when branch above
-                        onIntent = onIntent
-                    )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CoachTheme.colors.backgroundMain)
+    ) {
+        when {
+            state.isLoading && state.coach == null -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = CoachTheme.colors.brandPrimary)
                 }
             }
-
-            // Global snackbar — always on top, matches CoachBaseScreen placement.
-            CoachSnackbar(
-                hostState = CoachSnackbarManager.hostState,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(top = CoachTheme.spacing.medium)
-            )
+            state.error != null && state.coach == null -> {
+                CoachErrorScreen(
+                    message = state.error,
+                    onRetry = { onIntent(CoachDetailContract.Intent.Refresh) }
+                )
+            }
+            state.coach != null -> {
+                CoachDetailContent(
+                    state = state,
+                    coach = state.coach!!, // null-checked by the when branch above
+                    onIntent = onIntent
+                )
+            }
         }
+
+        // Global snackbar — always on top, matches CoachBaseScreen placement.
+        CoachSnackbar(
+            hostState = CoachSnackbarManager.hostState,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = CoachTheme.spacing.medium)
+        )
     }
 }
 
@@ -209,11 +213,12 @@ private fun CoachDetailContent(
                 .padding(bottom = 96.dp) // reserve height for sticky bar
         ) {
             // ① Hero: HorizontalPager — the coach's portfolio photos when they
-            //    have posted any; gradient + avatar as the no-photos fallback.
+            //    have posted any; otherwise a low gradient, as the coach's
+            //    own photo is on the card right below.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(300.dp)
+                    .height(if (coach.photoGallery.isEmpty()) 180.dp else 300.dp)
             ) {
                 HorizontalPager(
                     state = pagerState,
@@ -231,11 +236,8 @@ private fun CoachDetailContent(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(Brush.verticalGradient(listOf(startColor, endColor))),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CoachProfileAvatar(photoRef = coach.photoUrl, name = coach.name, size = 96.dp)
-                        }
+                                .background(Brush.verticalGradient(listOf(startColor, endColor)))
+                        )
                     }
                 }
 
@@ -299,7 +301,7 @@ private fun CoachDetailContent(
 
             // ② Profile card — visually overlaps the hero's bottom by 32dp.
             //   The Box with offset(y = -32.dp) shifts the card up visually while
-            //   leaving its layout footprint at y=300dp. The 32dp visual gap between
+            //   leaving its layout footprint below the hero. The 32dp visual gap between
             //   card bottom and the first section card is intentional Playo-style spacing.
             Box(
                 modifier = Modifier
@@ -640,22 +642,32 @@ private fun KeyFact(value: String, label: String, modifier: Modifier = Modifier)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FreeTimes(times: List<Long>, onIntent: (CoachDetailContract.Intent) -> Unit) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
-        verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
-    ) {
-        times.forEach { time ->
-            CoachFilterChip(
-                label = time.startLabel(TimeZone.currentSystemDefault()),
-                selected = false,
-                onClick = { onIntent(CoachDetailContract.Intent.OnBookClicked(time)) }
-            )
+    val timeZone = TimeZone.currentSystemDefault()
+    times.groupBy { it.dateIn(timeZone) }.forEach { (date, timesOfDay) ->
+        Text(
+            text = date.dateLabel(),
+            style = CoachTheme.typography.labelMedium,
+            color = CoachTheme.colors.textSecondary
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
+            verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small),
+            modifier = Modifier.padding(bottom = CoachTheme.spacing.small)
+        ) {
+            timesOfDay.forEach { time ->
+                CoachFilterChip(
+                    label = time.timeLabel(timeZone),
+                    selected = false,
+                    onClick = { onIntent(CoachDetailContract.Intent.OnBookClicked(time)) },
+                    // The day is only in the line above, which a screen reader may have passed long ago.
+                    modifier = Modifier.semantics { contentDescription = time.startLabel(timeZone) }
+                )
+            }
         }
     }
-    CoachButton(
+    CoachInlineButton(
         text = "See all times",
-        onClick = { onIntent(CoachDetailContract.Intent.OnBookClicked()) },
-        variant = CoachButtonVariant.Text
+        onClick = { onIntent(CoachDetailContract.Intent.OnBookClicked()) }
     )
 }
 
@@ -761,7 +773,7 @@ private fun CircularOverlayIconButton(
     }
 }
 
-/** Pill showing social proof ("N People Interested"). Solid, because it sits on the coach's photo. */
+/** Pill showing social proof ("N people interested"). Solid, because it sits on the coach's photo. */
 @Composable
 private fun InterestPill(count: Int, modifier: Modifier = Modifier) {
     Surface(
@@ -770,7 +782,7 @@ private fun InterestPill(count: Int, modifier: Modifier = Modifier) {
         color = CoachTheme.colors.feedbackSuccess
     ) {
         Text(
-            text = "$count People Interested",
+            text = if (count == 1) "1 person interested" else "$count people interested",
             style = CoachTheme.typography.labelSmall,
             color = CoachTheme.colors.textOnPrimary,
             modifier = Modifier.padding(

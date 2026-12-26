@@ -73,9 +73,18 @@ fun Booking.untilStartLabel(nowEpochMs: Long, timeZone: TimeZone): String {
     }
 }
 
-/** "Free tomorrow, 5:00 PM". Null for a time that has passed since it was loaded. */
-fun nextFreeLabel(startsAtEpochMs: Long?, nowEpochMs: Long, timeZone: TimeZone): String? =
-    startsAtEpochMs?.takeIf { it > nowEpochMs }?.let { startsAt ->
-        // "Free today" reads better than "Free Today"; names of days keep their capital.
-        "Free " + startsAt.nearStartLabel(nowEpochMs, timeZone).replace("Today", "today").replace("Tomorrow", "tomorrow")
+/**
+ * "Free today, 5 PM", "Free tomorrow, 5:30 PM" or "Free Wed 30, 5 PM", short enough for a card in a grid.
+ * Null for a time that has passed since it was loaded.
+ */
+fun nextFreeLabel(startsAtEpochMs: Long?, nowEpochMs: Long, timeZone: TimeZone): String? {
+    if (startsAtEpochMs == null || startsAtEpochMs <= nowEpochMs) return null
+    val today = nowEpochMs.dateIn(timeZone)
+    val date = startsAtEpochMs.dateIn(timeZone)
+    val day = when (date) {
+        today -> "today"
+        today.plus(1, DateTimeUnit.DAY) -> "tomorrow"
+        else -> date.dayLabel()
     }
+    return "Free $day, ${startsAtEpochMs.timeLabel(timeZone).replace(":00", "")}"
+}

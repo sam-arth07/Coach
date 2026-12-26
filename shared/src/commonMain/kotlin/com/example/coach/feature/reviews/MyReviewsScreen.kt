@@ -24,6 +24,7 @@ import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachCounterTextField
 import com.example.coach.designsystem.components.CoachEmptyState
+import com.example.coach.designsystem.components.CoachInlineButton
 import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
 
@@ -72,10 +73,9 @@ private fun ReviewCard(review: Review, onAnswer: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
         ) {
             ReviewItem(review, replyTitle = "Your answer")
-            CoachButton(
+            CoachInlineButton(
                 text = if (review.reply == null) "Answer" else "Change answer",
-                onClick = onAnswer,
-                variant = CoachButtonVariant.Text
+                onClick = onAnswer
             )
         }
     }

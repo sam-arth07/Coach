@@ -24,62 +24,60 @@ object CoachBaseScreen {
         modifier: Modifier = Modifier,
         content: @Composable (PaddingValues) -> Unit
     ) {
-        CoachTheme {
-            Box(
-                modifier = modifier
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(CoachTheme.colors.backgroundMain)
+        ) {
+            Column(
+                modifier = Modifier
                     .fillMaxSize()
-                    .background(CoachTheme.colors.backgroundMain)
+                    .statusBarsPadding()
+                    // The app draws edge to edge, so nothing else moves
+                    // buttons at the bottom out from under the keyboard.
+                    .imePadding()
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding()
-                        // The app draws edge to edge, so nothing else moves
-                        // buttons at the bottom out from under the keyboard.
-                        .imePadding()
-                ) {
-                    topBar()
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        content(PaddingValues(CoachTheme.spacing.medium))
+                topBar()
+                Box(modifier = Modifier.fillMaxSize()) {
+                    content(PaddingValues(CoachTheme.spacing.medium))
 
-                        // Only show global loading if we are NOT showing skeleton shimmers
-                        if (isLoading && !showShimmer) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(CoachTheme.colors.backgroundMain.copy(alpha = 0.5f))
-                                    // Consume all touches so the content underneath is
-                                    // not interactable while the loader is showing.
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                        onClick = {}
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CoachCircularProgress()
-                            }
-                        }
-
-                        if (error != null) {
-                            CoachErrorScreen(
-                                message = error,
-                                onRetry = onRetry,
-                                actions = errorActions
-                            )
+                    // Only show global loading if we are NOT showing skeleton shimmers
+                    if (isLoading && !showShimmer) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(CoachTheme.colors.backgroundMain.copy(alpha = 0.5f))
+                                // Consume all touches so the content underneath is
+                                // not interactable while the loader is showing.
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = {}
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CoachCircularProgress()
                         }
                     }
-                }
 
-                // Centralized Snackbar Hosting (top of the screen)
-                CoachSnackbar(
-                    hostState = CoachSnackbarManager.hostState,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .statusBarsPadding()
-                        .padding(top = CoachTheme.spacing.medium)
-                )
+                    if (error != null) {
+                        CoachErrorScreen(
+                            message = error,
+                            onRetry = onRetry,
+                            actions = errorActions
+                        )
+                    }
+                }
             }
+
+            // Centralized Snackbar Hosting (top of the screen)
+            CoachSnackbar(
+                hostState = CoachSnackbarManager.hostState,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = CoachTheme.spacing.medium)
+            )
         }
     }
 }

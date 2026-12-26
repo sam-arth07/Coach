@@ -112,7 +112,7 @@ class LearnersViewModelTest {
 
         assertEquals("Next: Tomorrow, 9:00 AM", label(next = now + 24 * hour, last = now - hour))
         assertEquals("Session happening now", label(next = now - hour / 2))
-        assertEquals("Nothing booked. Last: Fri 25 Dec, 9:00 AM", label(last = now - 24 * hour))
+        assertEquals("Last session: Fri 25 Dec", label(last = now - 24 * hour))
         assertEquals("Nothing booked", label())
     }
 }

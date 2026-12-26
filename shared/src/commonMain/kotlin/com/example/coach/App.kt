@@ -978,8 +978,10 @@ private fun CoachApp() {
                             val learnersViewModel: LearnersViewModel = koinViewModel()
                             val state by learnersViewModel.state.collectAsState()
 
-                            LaunchedEffect(learnersViewModel) {
-                                learnersViewModel.handleIntent(LearnersContract.Intent.OnShown)
+                            val isAppVisible by visibility.isVisible.collectAsState()
+
+                            LaunchedEffect(learnersViewModel, isAppVisible) {
+                                if (isAppVisible) learnersViewModel.handleIntent(LearnersContract.Intent.OnShown)
                             }
 
                             LaunchedEffect(learnersViewModel) {
