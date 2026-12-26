@@ -77,7 +77,7 @@ class LearnerViewModel(private val learnerRepository: LearnerRepository) : ViewM
         }
     }
 
-    /** Back from the practice of the learner. The note stays as it is here, since only this screen changes it. */
+    /** Back from the practice of the learner or from another app. The note stays as it is here, since only this screen changes it. */
     private fun refresh(id: String) {
         viewModelScope.launch {
             try {

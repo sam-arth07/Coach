@@ -50,6 +50,15 @@ class SessionSummaryViewModelTest {
     }
 
     @Test
+    fun practiceCanBeAddedRightAfterSaving() = runTest {
+        open()
+        send(SessionSummaryContract.Intent.OnSummaryChanged("Backhand"), SessionSummaryContract.Intent.OnSaveAndPractiseClicked)
+        assertEquals("Backhand", saved())
+        val threadId = bookings.all.value.single().threadId
+        assertEquals(SessionSummaryContract.Effect.NavigateToPractice(threadId), effects.last())
+    }
+
+    @Test
     fun summaryCanBeRemoved() = runTest {
         open()
         send(SessionSummaryContract.Intent.OnSummaryChanged(""), SessionSummaryContract.Intent.OnSaveClicked)

@@ -111,7 +111,7 @@ class SessionDetailViewModel(
 
     private fun load(id: String) {
         if (bookingId == id) {
-            // Back from another screen, which may be the one where the coach edits the note.
+            // Back from another screen or app. It may be the one where the coach edits the note.
             _state.value.booking?.let(::loadLearner)
             loadEarlier(id)
             // Or the one where the coach adds the link.
@@ -159,7 +159,11 @@ class SessionDetailViewModel(
         _state.update { it.copy(isLoadingEarlier = false) }
         earlierJob = viewModelScope.launch {
             runCatching { bookingRepository.getEarlierSummaries(id, offset = 0) }.onSuccess { page ->
-                _state.update { it.copy(earlierSummaries = page.items, earlierTotal = page.total) }
+                _state.update {
+                    // Those that "Show more" added stay, unless there are new ones in between.
+                    val shown = if (page.total == it.earlierTotal) it.earlierSummaries else emptyList()
+                    it.copy(earlierSummaries = (page.items + shown).distinctBy(PastSummary::bookingId), earlierTotal = page.total)
+                }
             }
         }
     }
