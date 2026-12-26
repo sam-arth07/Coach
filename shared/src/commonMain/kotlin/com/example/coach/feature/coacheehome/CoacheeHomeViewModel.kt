@@ -2,13 +2,16 @@ package com.example.coach.feature.coacheehome
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.CoacheeProfileRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.model.Coach
+import com.example.coach.core.model.Inbox
 import com.example.coach.core.session.AccountDataException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
+import com.example.coach.core.session.userIdAs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -16,6 +19,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -29,7 +33,8 @@ class CoacheeHomeViewModel(
     private val coachRepository: CoachRepository,
     session: SessionManager,
     private val profileRepository: CoacheeProfileRepository,
-    private val queriesRepository: QueriesRepository
+    private val queriesRepository: QueriesRepository,
+    private val bookingRepository: BookingRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -52,9 +57,10 @@ class CoacheeHomeViewModel(
         }
         viewModelScope.launch {
             queriesRepository.inbox(asCoach = false).collect { inbox ->
-                _state.update { it.copy(unreadQueries = inbox.hasUnread) }
+                _state.update { it.copy(threads = (inbox as? Inbox.Loaded)?.threads.orEmpty()) }
             }
         }
+        followNextSession(session)
         // Live identity for the header: real name + onboarding selfie.
         viewModelScope.launch {
             profileRepository.profile.collect { profile ->
@@ -121,25 +127,30 @@ class CoacheeHomeViewModel(
             CoacheeHomeContract.Intent.OnLocationSheetDismissed ->
                 _state.update { it.copy(isLocationSheetOpen = false) }
 
-            // Promo banner
-            CoacheeHomeContract.Intent.OnPromoBannerDismissed ->
-                _state.update { it.copy(promoBannerDismissed = true) }
-
-            // Quick actions
-            CoacheeHomeContract.Intent.OnQueriesClicked -> viewModelScope.launch {
-                _effect.emit(CoacheeHomeContract.Effect.NavigateToQueries)
+            is CoacheeHomeContract.Intent.OnSessionClicked -> viewModelScope.launch {
+                _effect.emit(CoacheeHomeContract.Effect.NavigateToSession(intent.bookingId))
             }
 
-            CoacheeHomeContract.Intent.OnSessionsClicked -> viewModelScope.launch {
-                _effect.emit(CoacheeHomeContract.Effect.NavigateToSessions)
-            }
-
-            CoacheeHomeContract.Intent.OnBecomeCoachClicked -> viewModelScope.launch {
+            CoacheeHomeContract.Intent.OnSignUpClicked -> viewModelScope.launch {
                 _effect.emit(CoacheeHomeContract.Effect.NavigateToWelcome)
             }
 
             CoacheeHomeContract.Intent.OnProfileClicked -> viewModelScope.launch {
                 _effect.emit(CoacheeHomeContract.Effect.NavigateToCoacheeProfile)
+            }
+        }
+    }
+
+    // Guests have no sessions to ask for. The learner who just signed in does.
+    private fun followNextSession(session: SessionManager) {
+        viewModelScope.launch {
+            session.userIdAs(UserRole.COACHEE).collectLatest { userId ->
+                _state.update { it.copy(nextSession = null) }
+                if (userId == null) return@collectLatest
+                bookingRepository.upcoming(asCoach = false).collect { result ->
+                    // One that failed to load is on the sessions tab, with a way to try again.
+                    result.onSuccess { sessions -> _state.update { it.copy(nextSession = sessions.firstOrNull()) } }
+                }
             }
         }
     }

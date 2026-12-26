@@ -91,7 +91,8 @@ class CoacheeProfileViewModelTest {
 
         send(Intent.OnSaveClicked)
         assertEquals(CoacheeProfile("Asha", "new", "Delhi"), profiles.profile.value)
-        assertEquals(1, timesLeft)
+        assertFalse(viewModel.state.value.hasUnsavedChanges)
+        assertEquals(0, timesLeft, "it is a tab, so it stays open")
     }
 
     @Test

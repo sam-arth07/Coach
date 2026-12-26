@@ -1,10 +1,13 @@
 package com.example.coach.core.time
 
+import com.example.coach.core.model.Booking
 import com.example.coach.core.model.MINUTES_PER_DAY
 import kotlin.time.Instant
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 
 private fun String.shortName(): String = take(3).lowercase().replaceFirstChar { it.uppercase() }
@@ -44,4 +47,22 @@ fun rangeLabel(startEpochMs: Long, endEpochMs: Long, timeZone: TimeZone): String
     val end = endEpochMs.inZone(timeZone).minuteOfDay
     val from = if (amPm(start.minuteOfDay) == amPm(end)) clock(start.minuteOfDay) else minuteLabel(start.minuteOfDay)
     return "${start.date.dateLabel()}, $from to ${minuteLabel(end)}"
+}
+
+private const val MINUTE_MS = 60_000L
+
+/** "Happening now", "In 25 minutes", "Today, 5:00 PM", "Tomorrow, 5:00 PM" or "Mon 28 Dec, 5:00 PM" */
+fun Booking.untilStartLabel(nowEpochMs: Long, timeZone: TimeZone): String {
+    val today = nowEpochMs.dateIn(timeZone)
+    val day = startsAtEpochMs.dateIn(timeZone)
+    // Rounded up, so that it never says 0.
+    val minutesLeft = (startsAtEpochMs - nowEpochMs + MINUTE_MS - 1) / MINUTE_MS
+    return when {
+        minutesLeft <= 0 -> "Happening now"
+        minutesLeft == 1L -> "In 1 minute"
+        minutesLeft < 60 -> "In $minutesLeft minutes"
+        day == today -> "Today, ${startsAtEpochMs.timeLabel(timeZone)}"
+        day == today.plus(1, DateTimeUnit.DAY) -> "Tomorrow, ${startsAtEpochMs.timeLabel(timeZone)}"
+        else -> startsAtEpochMs.startLabel(timeZone)
+    }
 }

@@ -51,9 +51,12 @@ Navigation uses Navigation3 (`NavDisplay` + `entryProvider`). `navigation/NavVie
 
 **Back-stack hygiene (mandatory when wiring navigation):** when leaving a one-shot screen — a submitted form, an OTP/verification step, a confirmation screen — it must NOT remain on the back stack (back would re-enter it and allow duplicate submission). Pick the right primitive in `NavViewModel`:
 - `navigateTo(route)` — plain push; only for screens the user should return to (lists, detail pages).
-- `replaceTop(route)` — leaving a completed one-shot screen (e.g. SendInterest → Queries).
+- `replaceTop(route)` — leaving a completed one-shot screen for another one.
+- `openTab(tab)` — a finished form that leads to a tab (e.g. SendInterest → Chats); closes everything above the home screen.
 - `navigateTo(route, popUpTo = X)` — completing a multi-step chain; trims intermediate steps back to X (e.g. the last page of a form that leads to a confirmation).
 - `resetTo(route)` — flow boundary; new root (e.g. onboarding → home).
+
+**Tabs:** someone who is signed in has the same four tabs in either role, `navigation/HomeTab.kt`. They show on the home screen and on a tab directly above it, and nowhere else. `feature/home/HomeTabs.kt` draws them around `NavDisplay`. A screen that is a tab takes `isTab` and shows no back arrow then. While a tab holds unsaved changes, set `NavViewModel.hasUnsavedChanges`: that hides the tabs, which would leave without asking.
 
 A form that can lose edits asks before leaving, also for the system's back button and gesture: see `hasUnsavedChanges` and `NavigationBackHandler` in `EditCoachProfile*` and `CoacheeProfile*`.
 

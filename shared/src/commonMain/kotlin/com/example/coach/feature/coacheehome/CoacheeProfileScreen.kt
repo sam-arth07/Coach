@@ -6,13 +6,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Phone
 import com.example.coach.designsystem.components.CoachBaseScreen
@@ -31,12 +30,14 @@ import com.example.coach.designsystem.components.CoachConfirmDialog
 import com.example.coach.designsystem.components.CoachProfilePhotoPicker
 import com.example.coach.designsystem.components.CoachSignOutAction
 import com.example.coach.designsystem.components.CoachTextField
+import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
 
 @Composable
 fun CoacheeProfileScreen(
     state: CoacheeProfileContract.State,
-    onIntent: (CoacheeProfileContract.Intent) -> Unit
+    onIntent: (CoacheeProfileContract.Intent) -> Unit,
+    isTab: Boolean
 ) {
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -67,25 +68,12 @@ fun CoacheeProfileScreen(
         onRetry = { onIntent(CoacheeProfileContract.Intent.Retry) },
         errorActions = { accountActions() },
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = CoachTheme.spacing.small, vertical = CoachTheme.spacing.small),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = { onIntent(CoacheeProfileContract.Intent.OnBackClicked) }) {
-                    Icon(
-                        imageVector = Lucide.ArrowLeft,
-                        contentDescription = "Back",
-                        tint = CoachTheme.colors.textPrimary
-                    )
-                }
-                Text(
-                    text = "My profile",
-                    style = CoachTheme.typography.titleLarge,
-                    color = CoachTheme.colors.textPrimary
-                )
-            }
+            // Changes hide the tabs, so there has to be another way out.
+            CoachTopBar(
+                title = "My profile",
+                onBack = { onIntent(CoacheeProfileContract.Intent.OnBackClicked) }
+                    .takeUnless { isTab && !state.hasUnsavedChanges }
+            )
         }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
@@ -152,19 +140,31 @@ fun CoacheeProfileScreen(
                 )
 
                 Spacer(Modifier.height(CoachTheme.spacing.large))
+                CoachButton(
+                    text = "Become a coach",
+                    onClick = { onIntent(CoacheeProfileContract.Intent.OnBecomeCoachClicked) },
+                    // Leaving now would lose them.
+                    enabled = !state.hasUnsavedChanges,
+                    variant = CoachButtonVariant.Outlined,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 // The error screen has its own, and two would open two dialogs.
                 if (state.error == null) accountActions()
             }
 
-            CoachButton(
-                text = "Save",
-                onClick = { onIntent(CoacheeProfileContract.Intent.OnSaveClicked) },
-                enabled = state.canSave,
-                loading = state.isSaving,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = CoachTheme.spacing.small)
-            )
+            // Takes the place of the tabs once there is something to save.
+            if (state.hasUnsavedChanges) {
+                CoachButton(
+                    text = "Save",
+                    onClick = { onIntent(CoacheeProfileContract.Intent.OnSaveClicked) },
+                    enabled = state.canSave,
+                    loading = state.isSaving,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(vertical = CoachTheme.spacing.small)
+                )
+            }
         }
 
         if (state.isConfirmingDiscard) {

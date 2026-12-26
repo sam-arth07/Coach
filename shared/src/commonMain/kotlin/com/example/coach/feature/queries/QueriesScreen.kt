@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,7 +38,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageSquare
 import com.composables.icons.lucide.Send
@@ -58,6 +56,7 @@ import com.example.coach.designsystem.components.CoachErrorScreen
 import com.example.coach.designsystem.components.CoachModalBottomSheet
 import com.example.coach.designsystem.components.CoachShimmerBox
 import com.example.coach.designsystem.components.CoachTextField
+import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.components.InitialsAvatar
 import com.example.coach.designsystem.theme.CoachTheme
 import kotlin.time.Clock
@@ -73,21 +72,24 @@ import kotlinx.datetime.toLocalDateTime
 @Composable
 fun QueriesScreen(
     state: QueriesContract.State,
-    onIntent: (QueriesContract.Intent) -> Unit
+    onIntent: (QueriesContract.Intent) -> Unit,
+    isTab: Boolean
 ) {
     val nowMs = remember { Clock.System.now().toEpochMilliseconds() }
 
-    CoachBaseScreen { padding ->
+    CoachBaseScreen(
+        topBar = {
+            CoachTopBar(
+                title = "Chats",
+                onBack = { onIntent(QueriesContract.Intent.OnBackClicked) }.takeUnless { isTab }
+            )
+        }
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Back arrow + large title
-            ScreenHeader(onBack = { onIntent(QueriesContract.Intent.OnBackClicked) })
-
-            Spacer(Modifier.height(CoachTheme.spacing.medium))
-
             // Thread list / loading / empty state
             Box(modifier = Modifier.weight(1f)) {
                 when {
@@ -99,12 +101,14 @@ fun QueriesScreen(
                     state.threads.isEmpty() -> CoachEmptyState(
                         modifier = Modifier.fillMaxSize(),
                         icon = Lucide.MessageSquare,
-                        title = "No queries yet",
+                        title = "No chats yet",
                         message = if (state.isCoachView) {
-                            "Queries from coachees will appear here."
+                            "Coachees who write to you will appear here."
                         } else {
-                            "Find a coach and send your first interest!"
-                        }
+                            "Write to a coach, and your conversation will appear here."
+                        },
+                        actionLabel = "Find a coach".takeUnless { state.isCoachView },
+                        onAction = { onIntent(QueriesContract.Intent.OnFindCoachClicked) }
                     )
                     else -> {
                         LazyColumn(
@@ -268,33 +272,17 @@ internal fun formatTimestamp(
 
 // ── Private composables ───────────────────────────────────────────────────────
 
+/** One conversation in a list. */
 @Composable
-private fun ScreenHeader(onBack: () -> Unit) {
-    Column {
-        IconButton(onClick = onBack) {
-            Icon(
-                imageVector = Lucide.ArrowLeft,
-                contentDescription = "Back",
-                tint = CoachTheme.colors.textPrimary
-            )
-        }
-        Text(
-            text = "Queries",
-            style = CoachTheme.typography.displayLarge,
-            color = CoachTheme.colors.textPrimary
-        )
-    }
-}
-
-@Composable
-private fun ThreadCard(
+internal fun ThreadCard(
     thread: QueryThread,
     counterpartName: String,
     nowMs: Long,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     CoachCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         variant = CoachCardVariant.Outlined
     ) {
         Row(
