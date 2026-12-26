@@ -57,6 +57,9 @@ data class CreateThreadRequestBody(
 data class SendMessageRequestBody(val text: String, val requestId: String)
 
 @Serializable
+data class SendPhotoRequestBody(val photoRef: String, val requestId: String)
+
+@Serializable
 data class PresignRequestBody(val contentType: String)
 
 @Serializable

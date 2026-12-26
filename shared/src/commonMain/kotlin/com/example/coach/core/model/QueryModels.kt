@@ -26,5 +26,7 @@ data class QueryMessage(
     val threadId: String,
     val senderIsCoach: Boolean,
     val text: String,
-    val sentAtEpochMs: Long
+    val sentAtEpochMs: Long,
+    /** Set on a photo. Then [text] only says that it is one. */
+    val photoRef: String? = null
 )

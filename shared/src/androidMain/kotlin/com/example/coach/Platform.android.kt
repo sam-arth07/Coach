@@ -71,3 +71,6 @@ actual fun rememberShareText(): (String) -> Unit {
         }
     }
 }
+
+/** Pixels. The picker halves the photo until it fits. */
+actual val readablePhotoSize: Int = 2048

@@ -11,6 +11,9 @@ import com.example.coach.designsystem.components.CoachSnackbarType
  */
 interface QueriesContract {
 
+    /** A photo that was picked but not sent yet. Two are only equal if they are the same one. */
+    class PhotoDraft(val jpeg: ByteArray)
+
     data class State(
         val isCoachView: Boolean = false,
         val threads: List<QueryThread> = emptyList(),
@@ -20,6 +23,7 @@ interface QueriesContract {
         val messages: List<QueryMessage> = emptyList(),
         val isChatLoading: Boolean = false,
         val draftMessage: String = "",
+        val photoDraft: PhotoDraft? = null,
         val isSending: Boolean = false,
         /** The screen was opened for this chat, so leaving the chat leaves the screen. */
         val isOnlyChat: Boolean = false,
@@ -31,7 +35,9 @@ interface QueriesContract {
         val ratingValue: Int = 0,
         val ratingComment: String = "",
         val isSubmittingRating: Boolean = false
-    )
+    ) {
+        val canSend: Boolean get() = !isSending && (photoDraft != null || draftMessage.isNotBlank())
+    }
 
     sealed interface Intent {
         /** With a [threadId] its chat opens as soon as it is there, and with [rate] the rating too. */
@@ -46,6 +52,9 @@ interface QueriesContract {
         /** Another screen covers this one. Following a chat marks it as read, so that has to wait. */
         data object OnHidden : Intent
         data class OnDraftChanged(val text: String) : Intent
+
+        /** Null takes back the one picked before. */
+        data class OnPhotoPicked(val jpeg: ByteArray?) : Intent
         data object OnSendClicked : Intent
 
         sealed interface RatingIntent : Intent
