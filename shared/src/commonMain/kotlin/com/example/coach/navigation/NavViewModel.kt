@@ -1,6 +1,7 @@
 package com.example.coach.navigation
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -20,6 +21,14 @@ class NavViewModel : ViewModel() {
 
     /** The open screen holds changes that aren't saved. Its own back button asks about them, a tab wouldn't. */
     var hasUnsavedChanges by mutableStateOf(false)
+
+    /** Goes up when the open screen is asked for again, which is when it should load what is new. */
+    var refreshes by mutableIntStateOf(0)
+        private set
+
+    fun refreshCurrent() {
+        refreshes++
+    }
 
     /** The open tab, or null while there are none to show. A chat takes up the whole screen. */
     val selectedTab: HomeTab?

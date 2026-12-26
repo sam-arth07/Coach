@@ -42,7 +42,7 @@ suspend fun NavViewModel.openNotification(data: Map<String, String>, session: Se
             // An open inbox stays, because that chat may be open in it with a reply half written.
             screen is Routes.Queries && current is Routes.Queries -> screen.threadId?.let(::requestChat)
             screen != current -> navigateTo(screen)
-            else -> Unit
+            else -> refreshCurrent()
         }
     }
 }
@@ -63,12 +63,12 @@ private fun screenFor(data: Map<String, String>): Routes? = when (data["type"]) 
  * chat or a session isn't one: people leave those open, and a tap should still work.
  */
 private fun NavViewModel.holdsEdits(): Boolean = hasUnsavedChanges || backStack.any { it.canHoldEdits() } ||
-    // Its changes are in hasUnsavedChanges only while nothing covers it.
-    Routes.CoacheeProfile in backStack.dropLast(1)
+    // The changes of these are in hasUnsavedChanges only while nothing covers them.
+    backStack.dropLast(1).any { it == Routes.CoacheeProfile || it == Routes.MyReviews }
 
 private fun Routes.canHoldEdits() = this is Routes.EditCoachProfile || this is Routes.SendInterest ||
     this is Routes.BookSession || this is Routes.MoveSession || this is Routes.SuggestTime ||
-    this == Routes.SessionHours || this is Routes.Learner || this == Routes.MyReviews
+    this == Routes.SessionHours || this is Routes.Learner
 
 /**
  * The signed-in account in [role], switching to it if needed: one person can be a

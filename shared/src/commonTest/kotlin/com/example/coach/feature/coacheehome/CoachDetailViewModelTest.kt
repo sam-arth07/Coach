@@ -131,4 +131,26 @@ class CoachDetailViewModelTest {
         advanceUntilIdle()
         assertEquals(CoachDetailContract.Viewer.OWNER, viewModel.state.value.viewer)
     }
+
+    @Test
+    fun openingThePageAgainShowsANewAnswer() = runTest {
+        val reviews = MockReviewRepository()
+        val review = reviews.submitReview("c1", "Ravi", rating = 5, comment = "Patient")
+        val viewModel = CoachDetailViewModel(
+            MockCoachRepository(MockCoachProfileRepository()),
+            reviews,
+            FakeBookings(),
+            MockQueriesRepository(),
+            MockUserRepository(),
+            MockSavedCoachRepository(),
+            signedInAs(UserRole.COACHEE)
+        )
+        viewModel.handleIntent(CoachDetailContract.Intent.Load("c1"))
+        advanceUntilIdle()
+
+        reviews.reply(review, "Thank you!")
+        viewModel.handleIntent(CoachDetailContract.Intent.Load("c1"))
+        advanceUntilIdle()
+        assertEquals("Thank you!", viewModel.state.value.reviews.first { it.id == review.id }.reply)
+    }
 }

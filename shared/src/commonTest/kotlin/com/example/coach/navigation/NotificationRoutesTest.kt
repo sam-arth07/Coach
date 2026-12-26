@@ -85,6 +85,19 @@ class NotificationRoutesTest {
     }
 
     @Test
+    fun anAnsweredReviewOpensTheCoachOrRefreshesTheirOpenPage() = runTest {
+        val session = session()
+        val answer = mapOf("type" to "reviewAnswer", "coachId" to "c1", "role" to "COACHEE")
+        show(Routes.CoacheeHome)
+        navigation.openNotification(answer, session)
+        assertEquals(0, navigation.refreshes)
+
+        navigation.openNotification(answer, session)
+        assertEquals(listOf(Routes.CoacheeHome, Routes.CoachDetail("c1")), navigation.backStack)
+        assertEquals(1, navigation.refreshes)
+    }
+
+    @Test
     fun messageForTheOtherRoleSwitchesToItFirst() = runTest {
         users.roles = listOf(UserRole.COACHEE, UserRole.COACH)
         val session = session()
