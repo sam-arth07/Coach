@@ -114,7 +114,7 @@ private fun TimeStep(
     onIntent: (BookSessionContract.Intent) -> Unit
 ) {
     SecondaryText("${state.times.sessionMinutes} minutes with ${coach.name}")
-    TimePicker(
+    FreeTimePicker(
         choice = state.times,
         onDayClick = { onIntent(BookSessionContract.Intent.OnDaySelected(it)) },
         onTimeClick = { onIntent(BookSessionContract.Intent.OnTimeSelected(it)) },

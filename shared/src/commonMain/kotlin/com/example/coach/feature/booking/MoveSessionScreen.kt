@@ -75,7 +75,7 @@ fun MoveSessionScreen(
                         SecondaryText("${times.sessionMinutes} minutes with ${booking.coachName}")
                     }
                 }
-                TimePicker(
+                FreeTimePicker(
                     choice = times,
                     onDayClick = { onIntent(MoveSessionContract.Intent.OnDaySelected(it)) },
                     onTimeClick = { onIntent(MoveSessionContract.Intent.OnTimeSelected(it)) },

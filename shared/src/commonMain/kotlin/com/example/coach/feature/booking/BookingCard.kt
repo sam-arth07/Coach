@@ -95,3 +95,13 @@ internal fun BookingSectionTitle(text: String, modifier: Modifier = Modifier) {
         modifier = modifier.padding(top = CoachTheme.spacing.small)
     )
 }
+
+@Composable
+internal fun SecondaryText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = CoachTheme.typography.bodyMedium,
+        color = CoachTheme.colors.textSecondary,
+        modifier = modifier
+    )
+}

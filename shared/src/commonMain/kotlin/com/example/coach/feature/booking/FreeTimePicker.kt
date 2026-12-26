@@ -19,7 +19,7 @@ import kotlinx.datetime.LocalDate
 /** @param keptHint What the learner doesn't lose when their time was taken, empty if nothing. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TimePicker(
+internal fun FreeTimePicker(
     choice: TimeChoice,
     onDayClick: (LocalDate) -> Unit,
     onTimeClick: (Long) -> Unit,
@@ -67,14 +67,4 @@ internal fun TimePicker(
         }
         SecondaryText("Times are in your time zone (${choice.timeZone.id}).")
     }
-}
-
-@Composable
-internal fun SecondaryText(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = CoachTheme.typography.bodyMedium,
-        color = CoachTheme.colors.textSecondary,
-        modifier = modifier
-    )
 }
