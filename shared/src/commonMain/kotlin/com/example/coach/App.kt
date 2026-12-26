@@ -48,6 +48,9 @@ import com.example.coach.feature.booking.SessionDetailViewModel
 import com.example.coach.feature.booking.SessionHoursContract
 import com.example.coach.feature.booking.SessionHoursScreen
 import com.example.coach.feature.booking.SessionHoursViewModel
+import com.example.coach.feature.booking.SessionSummaryContract
+import com.example.coach.feature.booking.SessionSummaryScreen
+import com.example.coach.feature.booking.SessionSummaryViewModel
 import com.example.coach.feature.booking.SessionTimesContract
 import com.example.coach.feature.booking.SessionTimesScreen
 import com.example.coach.feature.booking.SessionTimesViewModel
@@ -819,6 +822,34 @@ private fun CoachApp() {
                                 }
                             )
                         }
+                        entry<Routes.SessionSummary> { key ->
+                            val sessionSummaryViewModel: SessionSummaryViewModel = koinViewModel()
+                            val state by sessionSummaryViewModel.state.collectAsState()
+
+                            LaunchedEffect(key) {
+                                sessionSummaryViewModel.handleIntent(SessionSummaryContract.Intent.Load(key.bookingId))
+                            }
+
+                            LaunchedEffect(sessionSummaryViewModel) {
+                                sessionSummaryViewModel.effect.collect { effect ->
+                                    when (effect) {
+                                        SessionSummaryContract.Effect.NavigateBack -> {
+                                            navViewModel.pop()
+                                        }
+                                        is SessionSummaryContract.Effect.ShowSnackbar -> {
+                                            CoachSnackbarManager.show(effect.message, effect.type)
+                                        }
+                                    }
+                                }
+                            }
+
+                            SessionSummaryScreen(
+                                state = state,
+                                onIntent = { intent ->
+                                    sessionSummaryViewModel.handleIntent(intent)
+                                }
+                            )
+                        }
                         entry<Routes.SuggestTime> { key ->
                             val suggestTimeViewModel: SuggestTimeViewModel = koinViewModel()
                             val state by suggestTimeViewModel.state.collectAsState()
@@ -910,6 +941,9 @@ private fun CoachApp() {
                                         }
                                         is SessionDetailContract.Effect.NavigateToMoveSession -> {
                                             navViewModel.navigateTo(Routes.MoveSession(effect.bookingId))
+                                        }
+                                        is SessionDetailContract.Effect.NavigateToSummary -> {
+                                            navViewModel.navigateTo(Routes.SessionSummary(effect.bookingId))
                                         }
                                         is SessionDetailContract.Effect.NavigateToLearner -> {
                                             navViewModel.navigateTo(Routes.Learner(effect.threadId, effect.name))

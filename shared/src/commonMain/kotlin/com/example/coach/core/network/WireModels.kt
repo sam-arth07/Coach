@@ -73,6 +73,9 @@ data class TimeClosedRequestBody(val closed: Boolean)
 data class PaidRequestBody(val paid: Boolean)
 
 @Serializable
+data class SummaryRequestBody(val summary: String)
+
+@Serializable
 data class PresignRequestBody(val contentType: String)
 
 @Serializable

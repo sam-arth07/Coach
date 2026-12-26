@@ -11,6 +11,7 @@ import com.example.coach.core.network.MoveBookingRequestBody
 import com.example.coach.core.network.NextFreeResponse
 import com.example.coach.core.network.PagedResponse
 import com.example.coach.core.network.PaidRequestBody
+import com.example.coach.core.network.SummaryRequestBody
 import com.example.coach.core.network.TimeClosedRequestBody
 import com.example.coach.core.network.bodyOrThrow
 import com.example.coach.core.session.AppVisibility
@@ -100,12 +101,16 @@ class RemoteBookingRepository(
         client.post("/bookings/$id/cancel") { setBody(CancelBookingRequestBody(reason)) }
             .bodyOrThrow<Booking>().also { refresh() }
 
-    private val _paidChanges = MutableSharedFlow<Booking>()
-    override val paidChanges = _paidChanges.asSharedFlow()
+    private val _edits = MutableSharedFlow<Booking>()
+    override val edits = _edits.asSharedFlow()
 
     override suspend fun setPaid(id: String, paid: Boolean): Booking =
         client.put("/bookings/$id/paid") { setBody(PaidRequestBody(paid)) }
-            .bodyOrThrow<Booking>().also { _paidChanges.emit(it) }
+            .bodyOrThrow<Booking>().also { _edits.emit(it) }
+
+    override suspend fun setSummary(id: String, summary: String): Booking =
+        client.put("/bookings/$id/summary") { setBody(SummaryRequestBody(summary)) }
+            .bodyOrThrow<Booking>().also { _edits.emit(it) }
 
     override suspend fun getUnpaid(offset: Int): PagedResponse<Booking> =
         fetchPage(asCoach = true, "unpaid", offset, limit = 20)

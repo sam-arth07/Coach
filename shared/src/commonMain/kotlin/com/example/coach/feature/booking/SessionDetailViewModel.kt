@@ -56,14 +56,22 @@ class SessionDetailViewModel(
             )
             SessionDetailContract.Intent.OnChangeTimeClicked ->
                 leaveFor { SessionDetailContract.Effect.NavigateToMoveSession(it.id) }
-            SessionDetailContract.Intent.OnNotesClicked ->
-                leaveFor { SessionDetailContract.Effect.NavigateToLearner(it.threadId, it.coacheeName) }
-            SessionDetailContract.Intent.OnAddLinkClicked -> emit(SessionDetailContract.Effect.NavigateToSessionHours)
             SessionDetailContract.Intent.OnLinkNotOpened ->
                 emit(SessionDetailContract.Effect.ShowSnackbar("Couldn't open the meeting link", CoachSnackbarType.Error))
-            is SessionDetailContract.Intent.OnPaidChanged -> setPaid(intent.paid)
+            is SessionDetailContract.Intent.CoachIntent -> handleCoachIntent(intent)
             is SessionDetailContract.Intent.CancelIntent -> handleCancelIntent(intent)
             SessionDetailContract.Intent.OnBackClicked -> emit(SessionDetailContract.Effect.NavigateBack)
+        }
+    }
+
+    private fun handleCoachIntent(intent: SessionDetailContract.Intent.CoachIntent) {
+        when (intent) {
+            SessionDetailContract.Intent.OnNotesClicked ->
+                leaveFor { SessionDetailContract.Effect.NavigateToLearner(it.threadId, it.coacheeName) }
+            SessionDetailContract.Intent.OnSummaryClicked ->
+                leaveFor { SessionDetailContract.Effect.NavigateToSummary(it.id) }
+            SessionDetailContract.Intent.OnAddLinkClicked -> emit(SessionDetailContract.Effect.NavigateToSessionHours)
+            is SessionDetailContract.Intent.OnPaidChanged -> setPaid(intent.paid)
         }
     }
 

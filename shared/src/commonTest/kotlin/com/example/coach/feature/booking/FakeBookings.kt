@@ -126,18 +126,21 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
         all.value.first { it.id == id }
     }
 
-    override val paidChanges = MutableSharedFlow<Booking>()
+    override val edits = MutableSharedFlow<Booking>()
 
     /** Noting a payment takes until this completes. */
     var paidPending: Job? = null
 
     override suspend fun setPaid(id: String, paid: Boolean): Booking {
         paidPending?.join()
-        return respond { savePaid(id, paid) }.also { paidChanges.emit(it) }
+        return respond { edit(id) { it.copy(paid = paid) } }.also { edits.emit(it) }
     }
 
-    private fun savePaid(id: String, paid: Boolean): Booking {
-        all.value = all.value.map { if (it.id == id) it.copy(paid = paid) else it }
+    override suspend fun setSummary(id: String, summary: String): Booking =
+        respond { edit(id) { it.copy(summary = summary) } }.also { edits.emit(it) }
+
+    private fun edit(id: String, change: (Booking) -> Booking): Booking {
+        all.value = all.value.map { if (it.id == id) change(it) else it }
         return all.value.first { it.id == id }
     }
 

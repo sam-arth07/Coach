@@ -62,8 +62,11 @@ interface BookingRepository {
     /** The coach notes whether they got the money for a session. */
     suspend fun setPaid(id: String, paid: Boolean): Booking
 
-    /** Each session as it is after [setPaid], for lists that show it too. */
-    val paidChanges: SharedFlow<Booking>
+    /** The coach writes for the learner what a session was about. An empty text removes it. */
+    suspend fun setSummary(id: String, summary: String): Booking
+
+    /** Each session as it is after [setPaid] or [setSummary], for lists that show it too. */
+    val edits: SharedFlow<Booking>
 
     /** The signed-in coach's sessions that took place without being noted as paid, latest first. */
     suspend fun getUnpaid(offset: Int): PagedResponse<Booking>

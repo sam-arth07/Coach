@@ -86,6 +86,8 @@ Adding a screen requires touching four places:
 
 `feature/booking/` is the learner's and the coach's side of booking; `BookingRepository` is the only way to the data. A learner has a session as soon as they book it, the coach doesn't accept it, and either side can cancel. Only the learner can move one (`MoveSession*`), and both forms pick a time with `TimeChoice.kt`. The coach's days come from their session hours, so nothing else edits `sessionDays`; `daysOff` are single dates without sessions, and `SessionTimes*` closes single times. Show times with `core/time/SessionTime.kt`. `nextFreeTimes()` has when each coach is free next, for the lists, which must work without it. Booking offers the same time in later weeks (`getLaterWeeks`), booked in one request, all or none; they are separate sessions afterwards. A coach has one `meetingLink` for all their online sessions, set with the hours; `JoinSession.kt` opens it. Whether a session was paid (`paid`, `Payments.kt`) is only the coach's note; no money goes through the app. The coach's hours are kept in the zone they were saved in, everything else is shown in the phone's zone.
 
+After a session the coach can write a summary for the learner (`SessionSummary*`, `Booking.summary`), which both see on the session. It is not the private note below.
+
 ### Notes about learners
 
 `feature/learner/` is for coaches: the sessions with one learner so far and the coach's private note, both found by the conversation's id. Never show the note in the learner's view.

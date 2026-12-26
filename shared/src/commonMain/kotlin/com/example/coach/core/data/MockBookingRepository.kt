@@ -169,13 +169,17 @@ class MockBookingRepository(
         return bookings.value.first { it.id == id }
     }
 
-    private val _paidChanges = MutableSharedFlow<Booking>()
-    override val paidChanges = _paidChanges.asSharedFlow()
+    private val _edits = MutableSharedFlow<Booking>()
+    override val edits = _edits.asSharedFlow()
 
-    override suspend fun setPaid(id: String, paid: Boolean): Booking {
+    override suspend fun setPaid(id: String, paid: Boolean): Booking = edit(id) { it.copy(paid = paid) }
+
+    override suspend fun setSummary(id: String, summary: String): Booking = edit(id) { it.copy(summary = summary) }
+
+    private suspend fun edit(id: String, change: (Booking) -> Booking): Booking {
         delay(300)
-        bookings.update { all -> all.map { if (it.id == id) it.copy(paid = paid) else it } }
-        return bookings.value.first { it.id == id }.also { _paidChanges.emit(it) }
+        bookings.update { all -> all.map { if (it.id == id) change(it) else it } }
+        return bookings.value.first { it.id == id }.also { _edits.emit(it) }
     }
 
     private fun unpaid() = bookings.value.filter { it.isOf(asCoach = true) && it.isUnpaid }

@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.model.DeliveryMode
@@ -86,6 +87,16 @@ internal fun BookingCard(
                 style = CoachTheme.typography.bodyMedium,
                 color = CoachTheme.colors.textSecondary
             )
+            if (booking.summary.isNotBlank()) {
+                Text(
+                    text = booking.summary,
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = CoachTheme.spacing.small)
+                )
+            }
         }
     }
 }
