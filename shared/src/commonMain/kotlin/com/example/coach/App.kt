@@ -74,6 +74,9 @@ import com.example.coach.feature.coachhome.EditCoachProfileScreen
 import com.example.coach.feature.coachhome.EditCoachProfileViewModel
 import com.example.coach.feature.gallery.ComponentGalleryScreen
 import com.example.coach.feature.home.HomeTabs
+import com.example.coach.feature.learner.LearnerContract
+import com.example.coach.feature.learner.LearnerScreen
+import com.example.coach.feature.learner.LearnerViewModel
 import com.example.coach.feature.onboarding.LandingContract
 import com.example.coach.feature.onboarding.LandingScreen
 import com.example.coach.feature.onboarding.LandingViewModel
@@ -715,6 +718,9 @@ private fun CoachApp() {
                                         is QueriesContract.Effect.NavigateToBookSession -> {
                                             navViewModel.navigateTo(Routes.BookSession(effect.coachId))
                                         }
+                                        is QueriesContract.Effect.NavigateToLearner -> {
+                                            navViewModel.navigateTo(Routes.Learner(effect.threadId, effect.name))
+                                        }
                                         QueriesContract.Effect.NavigateBack -> {
                                             navViewModel.pop()
                                         }
@@ -844,6 +850,9 @@ private fun CoachApp() {
                                         is SessionDetailContract.Effect.NavigateToMoveSession -> {
                                             navViewModel.navigateTo(Routes.MoveSession(effect.bookingId))
                                         }
+                                        is SessionDetailContract.Effect.NavigateToLearner -> {
+                                            navViewModel.navigateTo(Routes.Learner(effect.threadId, effect.name))
+                                        }
                                         SessionDetailContract.Effect.NavigateBack -> {
                                             navViewModel.pop()
                                         }
@@ -858,6 +867,35 @@ private fun CoachApp() {
                                 state = state,
                                 onIntent = { intent ->
                                     sessionDetailViewModel.handleIntent(intent)
+                                }
+                            )
+                        }
+                        entry<Routes.Learner> { key ->
+                            val learnerViewModel: LearnerViewModel = koinViewModel()
+                            val state by learnerViewModel.state.collectAsState()
+
+                            LaunchedEffect(key) {
+                                learnerViewModel.handleIntent(LearnerContract.Intent.Load(key.threadId))
+                            }
+
+                            LaunchedEffect(learnerViewModel) {
+                                learnerViewModel.effect.collect { effect ->
+                                    when (effect) {
+                                        LearnerContract.Effect.NavigateBack -> {
+                                            navViewModel.pop()
+                                        }
+                                        is LearnerContract.Effect.ShowSnackbar -> {
+                                            CoachSnackbarManager.show(effect.message, effect.type)
+                                        }
+                                    }
+                                }
+                            }
+
+                            LearnerScreen(
+                                name = key.name,
+                                state = state,
+                                onIntent = { intent ->
+                                    learnerViewModel.handleIntent(intent)
                                 }
                             )
                         }

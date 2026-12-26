@@ -84,12 +84,21 @@ class QueriesViewModel(
             is QueriesContract.Intent.OnDraftChanged -> changeDraft(intent.text)
             QueriesContract.Intent.OnSendClicked -> sendMessage()
             is QueriesContract.Intent.RatingIntent -> handleRatingIntent(intent)
-            QueriesContract.Intent.OnFindCoachClicked -> emit(QueriesContract.Effect.NavigateToHome)
-            QueriesContract.Intent.OnBookClicked -> _state.value.selectedThread?.let {
-                emit(QueriesContract.Effect.NavigateToBookSession(it.coachId))
-            }
-            QueriesContract.Intent.OnBackClicked -> emit(QueriesContract.Effect.NavigateBack)
+            is QueriesContract.Intent.LeaveIntent -> leaveFor(intent)
         }
+    }
+
+    private fun leaveFor(intent: QueriesContract.Intent.LeaveIntent) {
+        val thread = _state.value.selectedThread
+        val effect = when (intent) {
+            QueriesContract.Intent.OnFindCoachClicked -> QueriesContract.Effect.NavigateToHome
+            QueriesContract.Intent.OnBookClicked ->
+                thread?.let { QueriesContract.Effect.NavigateToBookSession(it.coachId) }
+            QueriesContract.Intent.OnNotesClicked ->
+                thread?.let { QueriesContract.Effect.NavigateToLearner(it.id, it.coacheeName) }
+            QueriesContract.Intent.OnBackClicked -> QueriesContract.Effect.NavigateBack
+        }
+        effect?.let(::emit)
     }
 
     private fun handleRatingIntent(intent: QueriesContract.Intent.RatingIntent) {

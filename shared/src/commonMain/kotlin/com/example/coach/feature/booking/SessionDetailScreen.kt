@@ -78,6 +78,14 @@ fun SessionDetailScreen(
                 variant = if (state.canBookAgain) CoachButtonVariant.Outlined else CoachButtonVariant.Filled,
                 modifier = Modifier.fillMaxWidth()
             )
+            if (state.isCoachView && !booking.accountDeleted) {
+                CoachButton(
+                    text = "Your notes on $otherFirstName",
+                    onClick = { onIntent(SessionDetailContract.Intent.OnNotesClicked) },
+                    variant = CoachButtonVariant.Outlined,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             if (state.canCancel) AddToCalendarButton(booking, state.isCoachView, onIntent)
             if (state.canMove) {
                 CoachButton(

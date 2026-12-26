@@ -1,0 +1,38 @@
+package com.example.coach.feature.learner
+
+import com.example.coach.core.model.Learner
+import com.example.coach.designsystem.components.CoachSnackbarType
+
+/** What a coach knows about one learner: the sessions so far and their own note. */
+interface LearnerContract {
+    data class State(
+        val learner: Learner? = null,
+        val note: String = "",
+        val isSaving: Boolean = false,
+        val isLoading: Boolean = true,
+        val error: String? = null,
+        val isConfirmingDiscard: Boolean = false
+    ) {
+        val hasUnsavedChanges: Boolean get() = learner != null && note.trim() != learner.note
+
+        val canSave: Boolean get() = hasUnsavedChanges && !isSaving
+    }
+
+    sealed interface Intent {
+        data class Load(val threadId: String) : Intent
+        data object OnRetryClicked : Intent
+        data class OnNoteChanged(val text: String) : Intent
+        data object OnSaveClicked : Intent
+        data object OnBackClicked : Intent
+        data object OnDiscardConfirmed : Intent
+        data object OnDiscardDismissed : Intent
+    }
+
+    sealed interface Effect {
+        data object NavigateBack : Effect
+        data class ShowSnackbar(
+            val message: String,
+            val type: CoachSnackbarType = CoachSnackbarType.Info
+        ) : Effect
+    }
+}

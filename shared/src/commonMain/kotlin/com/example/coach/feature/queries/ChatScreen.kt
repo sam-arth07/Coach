@@ -137,6 +137,13 @@ private fun ChatTopBar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(horizontal = CoachTheme.spacing.small)
             )
+            if (isCoachView && !thread.accountDeleted) {
+                CoachButton(
+                    text = "Notes",
+                    onClick = { onIntent(QueriesContract.Intent.OnNotesClicked) },
+                    variant = CoachButtonVariant.Outlined
+                )
+            }
             if (!isCoachView && !thread.accountDeleted) {
                 IconButton(onClick = { onIntent(QueriesContract.Intent.OnRateNowClicked) }) {
                     Icon(
