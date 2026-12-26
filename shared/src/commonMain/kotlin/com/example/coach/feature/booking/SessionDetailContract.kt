@@ -19,8 +19,16 @@ interface SessionDetailContract {
         val learner: Learner? = null,
         val isConfirmingCancel: Boolean = false,
         val cancelReason: String = "",
-        val isCancelling: Boolean = false
+        val isCancelling: Boolean = false,
+        /** What the coach just switched to, until it is saved. */
+        val savingPaid: Boolean? = null
     ) {
+        /** Only the coach knows whether the money arrived. It can be in advance, and paid back after a cancellation. */
+        val canSetPaid: Boolean
+            get() = isCoachView && booking != null && (booking.paid || booking.status == BookingStatus.CONFIRMED)
+
+        val isPaid: Boolean get() = savingPaid ?: (booking?.paid == true)
+
         val canCancel: Boolean get() = booking?.canCancel(Clock.System.now().toEpochMilliseconds()) == true
 
         /** Only the learner moves a session, because the coach doesn't know when they are free. */
@@ -59,6 +67,7 @@ interface SessionDetailContract {
         data object OnNotesClicked : Intent
         data object OnAddLinkClicked : Intent
         data object OnLinkNotOpened : Intent
+        data class OnPaidChanged(val paid: Boolean) : Intent
 
         sealed interface CancelIntent : Intent
         data object OnCancelClicked : CancelIntent

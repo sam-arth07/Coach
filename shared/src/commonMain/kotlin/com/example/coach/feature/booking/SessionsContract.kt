@@ -1,6 +1,7 @@
 package com.example.coach.feature.booking
 
 import com.example.coach.core.model.Booking
+import com.example.coach.core.model.Earnings
 import com.example.coach.designsystem.components.CoachSnackbarType
 
 /** Everyone's own sessions. The same screen serves the coach and the learner. */
@@ -12,10 +13,18 @@ interface SessionsContract {
         /** Null until they have loaded. */
         val past: List<Booking>? = null,
         val pastTotal: Int = 0,
+        /** Whether [past] has only the ones the coach wasn't paid for yet. */
+        val isUnpaidOnly: Boolean = false,
+        /** Null for a learner, and until it has loaded. */
+        val earnings: Earnings? = null,
         val isLoadingMore: Boolean = false,
         val error: String? = null
     ) {
         val isLoading: Boolean get() = error == null && (upcoming == null || past == null)
+
+        /** Until something took place there is nothing to add up. */
+        val shownEarnings: Earnings? get() = earnings?.takeIf { it.monthSessions > 0 || it.unpaidSessions > 0 }
+        val canFilterPast: Boolean get() = isUnpaidOnly || (earnings?.unpaidSessions ?: 0) > 0
         val hasMorePast: Boolean get() = past.orEmpty().size < pastTotal
     }
 
@@ -23,6 +32,7 @@ interface SessionsContract {
         data object OnRetryClicked : Intent
         data class OnSessionClicked(val bookingId: String) : Intent
         data object OnShowMoreClicked : Intent
+        data class OnUnpaidOnlyChanged(val isUnpaidOnly: Boolean) : Intent
 
         /** What helps to get a first session: a coach for a learner, hours for a coach. */
         data object OnGetStartedClicked : Intent

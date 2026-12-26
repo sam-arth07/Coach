@@ -39,6 +39,7 @@ class SessionsViewModel(
             }
         }
         loadPast()
+        viewModelScope.launch { bookingRepository.paidChanges.collect(::showPaid) }
     }
 
     fun handleIntent(intent: SessionsContract.Intent) {
@@ -51,6 +52,7 @@ class SessionsViewModel(
             is SessionsContract.Intent.OnSessionClicked ->
                 emit(SessionsContract.Effect.NavigateToSession(intent.bookingId))
             SessionsContract.Intent.OnShowMoreClicked -> if (pastJob?.isActive != true) loadMorePast()
+            is SessionsContract.Intent.OnUnpaidOnlyChanged -> loadPast(intent.isUnpaidOnly)
             SessionsContract.Intent.OnGetStartedClicked -> emit(
                 if (isCoachView) SessionsContract.Effect.NavigateToSessionHours else SessionsContract.Effect.NavigateToHome
             )
@@ -76,17 +78,51 @@ class SessionsViewModel(
         _state.update { it.copy(error = cause.message ?: "Couldn't load your sessions") }
     }
 
-    private fun loadPast() {
+    private fun showPaid(changed: Booking) {
+        // One that isn't paid after all belongs into the list of those again.
+        if (_state.value.isUnpaidOnly && !changed.paid) return loadPast()
+        _state.update { s ->
+            val past = s.past.orEmpty()
+            when {
+                past.none { it.id == changed.id } -> s
+                s.isUnpaidOnly -> s.copy(past = past.filter { it.id != changed.id }, pastTotal = s.pastTotal - 1)
+                else -> s.copy(past = past.map { if (it.id == changed.id) changed else it })
+            }
+        }
+        loadEarnings()
+    }
+
+    /** The list works without it, so a failure isn't shown. */
+    private fun loadEarnings() {
+        if (!isCoachView) return
+        viewModelScope.launch {
+            runCatching { bookingRepository.getEarnings() }
+                .onSuccess { earnings -> _state.update { it.copy(earnings = earnings) } }
+        }
+    }
+
+    private suspend fun getPast(isUnpaidOnly: Boolean, offset: Int) =
+        if (isUnpaidOnly) bookingRepository.getUnpaid(offset) else bookingRepository.getPast(isCoachView, offset)
+
+    private fun loadPast(isUnpaidOnly: Boolean = _state.value.isUnpaidOnly) {
+        loadEarnings()
         pastJob?.cancel()
+        _state.update { it.copy(isLoadingMore = false) }
         pastJob = viewModelScope.launch {
             try {
-                val page = bookingRepository.getPast(isCoachView, offset = 0)
-                _state.update { it.copy(past = page.items, pastTotal = page.total, isLoadingMore = false) }
+                val page = getPast(isUnpaidOnly, offset = 0)
+                _state.update {
+                    it.copy(past = page.items, pastTotal = page.total, isUnpaidOnly = isUnpaidOnly)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // Ones that did load stay on screen.
-                if (_state.value.past == null) showFailure(e)
+                if (_state.value.past == null) {
+                    showFailure(e)
+                } else if (isUnpaidOnly != _state.value.isUnpaidOnly) {
+                    showCouldNotLoad(e)
+                }
             }
         }
     }
@@ -95,18 +131,19 @@ class SessionsViewModel(
         _state.update { it.copy(isLoadingMore = true) }
         pastJob = viewModelScope.launch {
             try {
-                val page = bookingRepository.getPast(isCoachView, offset = _state.value.past.orEmpty().size)
+                val page = getPast(_state.value.isUnpaidOnly, offset = _state.value.past.orEmpty().size)
                 _state.update {
                     it.copy(past = (it.past.orEmpty() + page.items).distinctBy(Booking::id), pastTotal = page.total)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _effect.emit(
-                    SessionsContract.Effect.ShowSnackbar(e.message ?: "Couldn't load more", CoachSnackbarType.Error)
-                )
+                showCouldNotLoad(e)
             }
             _state.update { it.copy(isLoadingMore = false) }
         }
     }
+
+    private fun showCouldNotLoad(cause: Throwable) =
+        emit(SessionsContract.Effect.ShowSnackbar(cause.message ?: "Couldn't load your sessions", CoachSnackbarType.Error))
 }
