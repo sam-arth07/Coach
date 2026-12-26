@@ -14,28 +14,27 @@ import platform.darwin.NSObject
 
 /** The system runs this screen outside the app, so the app never sees the calendar. */
 @Composable
-actual fun rememberAddToCalendar(): (CalendarEvent) -> Boolean {
-    // The screen holds its delegate weakly, so it is kept here.
-    val closeWhenDone = remember { CloseWhenDone() }
-    return remember(closeWhenDone) {
-        { event ->
-            val store = EKEventStore()
-            val screen = EKEventEditViewController()
-            screen.eventStore = store
-            screen.event = EKEvent.eventWithEventStore(store).apply {
-                title = event.title
-                startDate = event.startsAtEpochMs.toNSDate()
-                endDate = event.endsAtEpochMs.toNSDate()
-                location = event.location
-                notes = event.notes
-            }
-            screen.editViewDelegate = closeWhenDone
-            UIApplication.sharedApplication.keyWindow?.rootViewController
-                ?.presentViewController(screen, animated = true, completion = null)
-            true
+actual fun rememberAddToCalendar(): (CalendarEvent) -> Boolean = remember {
+    { event ->
+        val store = EKEventStore()
+        val screen = EKEventEditViewController()
+        screen.eventStore = store
+        screen.event = EKEvent.eventWithEventStore(store).apply {
+            title = event.title
+            startDate = event.startsAtEpochMs.toNSDate()
+            endDate = event.endsAtEpochMs.toNSDate()
+            location = event.location
+            notes = event.notes
         }
+        screen.editViewDelegate = closeWhenDone
+        UIApplication.sharedApplication.keyWindow?.rootViewController
+            ?.presentViewController(screen, animated = true, completion = null)
+        true
     }
 }
+
+/** Kept for good, because the event screen holds it weakly and can outlive the button. */
+private val closeWhenDone = CloseWhenDone()
 
 private fun Long.toNSDate() = NSDate.dateWithTimeIntervalSince1970(this / 1000.0)
 

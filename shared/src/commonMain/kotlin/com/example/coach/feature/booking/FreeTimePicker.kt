@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.example.coach.core.time.dayLabel
+import com.example.coach.core.time.startLabel
 import com.example.coach.core.time.timeLabel
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachFilterChip
@@ -31,7 +32,7 @@ internal fun FreeTimePicker(
             CoachCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(CoachTheme.spacing.medium)) {
                     Text(
-                        text = "${choice.takenTime.timeLabel(choice.timeZone)} isn't free any more",
+                        text = "${choice.takenTime.startLabel(choice.timeZone)} isn't free any more",
                         style = CoachTheme.typography.titleMedium,
                         color = CoachTheme.colors.textPrimary
                     )

@@ -152,7 +152,7 @@ private fun AddToCalendarButton(
         text = "Add to calendar",
         onClick = {
             val event = CalendarEvent(
-                title = "Session with ${booking.otherName(isCoachView).ifBlank { "a coachee" }}",
+                title = "Session with ${booking.otherName(isCoachView).ifBlank { if (isCoachView) "a coachee" else "your coach" }}",
                 startsAtEpochMs = booking.startsAtEpochMs,
                 endsAtEpochMs = booking.endsAtEpochMs,
                 location = booking.placeLabel(),
