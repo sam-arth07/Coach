@@ -7,7 +7,6 @@ import com.example.coach.core.model.OwnPracticeTask
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
 import com.example.coach.core.session.userIdAs
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -44,8 +43,10 @@ class PracticeCardViewModel(
 
     fun handleIntent(intent: PracticeCardContract.Intent) {
         when (intent) {
-            PracticeCardContract.Intent.OnShown ->
+            PracticeCardContract.Intent.OnShown -> {
                 _state.update { s -> s.copy(items = s.items.filter { !it.isDone || it.task.id in s.savingIds }) }
+                practiceRepository.refresh()
+            }
             is PracticeCardContract.Intent.OnDoneChanged -> setDone(intent.taskId, intent.isDone)
             is PracticeCardContract.Intent.OnTaskClicked -> viewModelScope.launch {
                 _effect.emit(PracticeCardContract.Effect.NavigateToPractice(intent.threadId))
@@ -57,16 +58,8 @@ class PracticeCardViewModel(
         if (taskId in _state.value.savingIds) return
         _state.update { it.copy(savingIds = it.savingIds + taskId).mark(taskId, isDone) }
         viewModelScope.launch {
-            try {
-                practiceRepository.setDone(taskId, isDone)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _state.update { it.mark(taskId, !isDone) }
-                _effect.emit(PracticeCardContract.Effect.ShowSnackbar(e.message ?: "Couldn't save that"))
-            } finally {
-                _state.update { it.copy(savingIds = it.savingIds - taskId) }
-            }
+            val isSaved = practiceRepository.trySetDone(taskId, isDone) != null
+            _state.update { it.mark(taskId, if (isSaved) isDone else !isDone).copy(savingIds = it.savingIds - taskId) }
         }
     }
 

@@ -19,6 +19,7 @@ interface LearnerContract {
     }
 
     sealed interface Intent {
+        /** Also sent when the screen is shown again. */
         data class Load(val threadId: String) : Intent
         data object OnRetryClicked : Intent
         data class OnNoteChanged(val text: String) : Intent

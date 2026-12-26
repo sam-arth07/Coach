@@ -11,7 +11,10 @@ data class Learner(
     /** What the coach wrote down, for themselves only. */
     val note: String = "",
     /** What the learner wants to achieve, from their profile. */
-    val goal: String = ""
+    val goal: String = "",
+    /** What they have left to practise, and what they did of it since the last session. */
+    val tasksToDo: Int = 0,
+    val tasksDone: Int = 0
 )
 
 /** One learner in the list of all of the signed-in coach's. */
@@ -30,5 +33,8 @@ data class ListedLearner(
     /** What the coach wrote down, for themselves only. */
     val note: String = "",
     /** What the learner wants to achieve, from their profile. */
-    val goal: String = ""
+    val goal: String = "",
+    /** What they have left to practise, and what they did of it since the last session. */
+    val tasksToDo: Int = 0,
+    val tasksDone: Int = 0
 )

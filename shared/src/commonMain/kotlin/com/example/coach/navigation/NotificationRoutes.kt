@@ -68,12 +68,11 @@ private fun screenFor(data: Map<String, String>): Routes? = when (data["type"]) 
  */
 private fun NavViewModel.holdsEdits(): Boolean = hasUnsavedChanges || backStack.any { it.canHoldEdits() } ||
     // The changes of these are in hasUnsavedChanges only while nothing covers them.
-    backStack.dropLast(1).any { it == Routes.CoacheeProfile || it == Routes.MyReviews }
+    backStack.dropLast(1).any { it == Routes.CoacheeProfile || it == Routes.MyReviews || it is Routes.Practice }
 
 private fun Routes.canHoldEdits() = this is Routes.EditCoachProfile || this is Routes.SendInterest ||
     this is Routes.BookSession || this is Routes.MoveSession || this is Routes.SuggestTime ||
-    this == Routes.SessionHours || this is Routes.Learner || this is Routes.SessionSummary ||
-    this is Routes.Practice
+    this == Routes.SessionHours || this is Routes.Learner || this is Routes.SessionSummary
 
 /**
  * The signed-in account in [role], switching to it if needed: one person can be a

@@ -67,6 +67,25 @@ class LearnerViewModelTest {
     }
 
     @Test
+    fun comingBackShowsTheNewPracticeAndKeepsWhatWasWritten() = runTest {
+        open()
+        send(LearnerContract.Intent.OnNoteChanged("Works on"))
+        learners.learner = learners.learner.copy(tasksToDo = 2)
+        send(LearnerContract.Intent.Load("t1"))
+        assertEquals(2, viewModel.state.value.learner?.tasksToDo)
+        assertEquals("Works on", viewModel.state.value.note)
+        assertTrue(viewModel.state.value.hasUnsavedChanges)
+    }
+
+    @Test
+    fun practiceIsSummedUp() {
+        assertEquals(
+            listOf(null, "Practice: 2 to do", "Practice: 1 of 3 done", "Practice: all done"),
+            listOf(practiceLabel(0, 0), practiceLabel(2, 0), practiceLabel(2, 1), practiceLabel(0, 3))
+        )
+    }
+
+    @Test
     fun failedSaveKeepsWhatWasWritten() = runTest {
         open()
         learners.failure = IllegalStateException("offline")

@@ -21,6 +21,12 @@ internal class FakePractice : PracticeRepository {
         failure?.let { throw it }
     }
 
+    var refreshes = 0
+
+    override fun refresh() {
+        refreshes++
+    }
+
     override fun open() = open.map { Result.success(it) }
 
     override suspend fun tasks(threadId: String): List<PracticeTask> {

@@ -29,6 +29,7 @@ import com.example.coach.designsystem.components.CoachCounterTextField
 import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
+import com.example.coach.feature.learner.practiceLabel
 import com.example.coach.feature.learner.sessionsLabel
 import com.example.coach.rememberAddToCalendar
 import kotlinx.datetime.TimeZone
@@ -154,6 +155,10 @@ fun SessionDetailScreen(
 @Composable
 private fun ColumnScope.LearnerSoFar(learner: Learner) {
     BookingSectionTitle(learner.sessionsLabel())
+    listOfNotNull(
+        "Their goal: ${learner.goal}".takeIf { learner.goal.isNotBlank() },
+        practiceLabel(learner.tasksToDo, learner.tasksDone)
+    ).forEach { SecondaryText(it) }
     if (learner.note.isNotBlank()) {
         Text(
             text = "Your notes, which only you can see:\n${learner.note}",

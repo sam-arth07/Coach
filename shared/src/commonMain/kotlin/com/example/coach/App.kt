@@ -437,9 +437,6 @@ private fun CoachApp() {
                                         is PracticeCardContract.Effect.NavigateToPractice -> {
                                             navViewModel.navigateTo(Routes.Practice(effect.threadId))
                                         }
-                                        is PracticeCardContract.Effect.ShowSnackbar -> {
-                                            CoachSnackbarManager.show(effect.message, effect.type)
-                                        }
                                     }
                                 }
                             }
@@ -784,7 +781,7 @@ private fun CoachApp() {
                                             navViewModel.returnToOrOpen(Routes.CoachDetail(effect.coachId), keepCurrent = state.hasDraft)
                                         }
                                         is QueriesContract.Effect.NavigateToLearner -> {
-                                            val notes = Routes.Learner(effect.threadId, effect.name)
+                                            val notes = Routes.Learner(effect.threadId, effect.name, effect.accountDeleted)
                                             navViewModel.returnToOrOpen(notes, keepCurrent = state.hasDraft)
                                         }
                                         QueriesContract.Effect.NavigateBack -> {
@@ -1028,7 +1025,7 @@ private fun CoachApp() {
                                             navViewModel.pop()
                                         }
                                         is LearnersContract.Effect.NavigateToLearner -> {
-                                            navViewModel.navigateTo(Routes.Learner(effect.threadId, effect.name))
+                                            navViewModel.navigateTo(Routes.Learner(effect.threadId, effect.name, effect.accountDeleted))
                                         }
                                         is LearnersContract.Effect.NavigateToChat -> {
                                             navViewModel.navigateTo(Routes.Queries(effect.threadId))
@@ -1074,6 +1071,7 @@ private fun CoachApp() {
                             LearnerScreen(
                                 name = key.name,
                                 state = state,
+                                canPractise = !key.accountDeleted,
                                 onIntent = { intent ->
                                     learnerViewModel.handleIntent(intent)
                                 }
@@ -1086,6 +1084,11 @@ private fun CoachApp() {
 
                             LaunchedEffect(key, isAppVisible, navViewModel.refreshes) {
                                 if (isAppVisible) practiceViewModel.handleIntent(PracticeContract.Intent.Load(key.threadId))
+                            }
+
+                            DisposableEffect(state.hasUnsavedChanges) {
+                                navViewModel.hasUnsavedChanges = state.hasUnsavedChanges
+                                onDispose { navViewModel.hasUnsavedChanges = false }
                             }
 
                             LaunchedEffect(practiceViewModel) {

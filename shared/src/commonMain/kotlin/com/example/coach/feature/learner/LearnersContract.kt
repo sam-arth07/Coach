@@ -32,7 +32,7 @@ interface LearnersContract {
 
     sealed interface Effect {
         data object NavigateBack : Effect
-        data class NavigateToLearner(val threadId: String, val name: String) : Effect
+        data class NavigateToLearner(val threadId: String, val name: String, val accountDeleted: Boolean) : Effect
         data class NavigateToChat(val threadId: String) : Effect
         data class ShowSnackbar(
             val message: String,

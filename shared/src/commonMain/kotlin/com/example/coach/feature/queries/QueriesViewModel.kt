@@ -124,7 +124,8 @@ class QueriesViewModel(
         effect?.let(::emit)
     }
 
-    private fun notesOn(thread: QueryThread) = QueriesContract.Effect.NavigateToLearner(thread.id, thread.coacheeName)
+    private fun notesOn(thread: QueryThread) =
+        QueriesContract.Effect.NavigateToLearner(thread.id, thread.coacheeName, thread.accountDeleted)
 
     private fun handleRatingIntent(intent: QueriesContract.Intent.RatingIntent) {
         when (intent) {

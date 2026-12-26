@@ -36,7 +36,8 @@ fun LearnerScreen(
     name: String,
     state: LearnerContract.State,
     onIntent: (LearnerContract.Intent) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    canPractise: Boolean = true
 ) {
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -67,7 +68,9 @@ fun LearnerScreen(
             ) {
                 if (learner.goal.isNotEmpty()) Goal(learner.goal)
                 SessionsSoFar(learner)
-                Practice(onClick = { onIntent(LearnerContract.Intent.OnPracticeClicked) }, enabled = !state.isSaving)
+                if (canPractise) {
+                    Practice(learner, onClick = { onIntent(LearnerContract.Intent.OnPracticeClicked) }, enabled = !state.isSaving)
+                }
                 CoachCounterTextField(
                     value = state.note,
                     onValueChange = { onIntent(LearnerContract.Intent.OnNoteChanged(it)) },
@@ -125,7 +128,7 @@ private fun Goal(goal: String) {
 
 /** Leads to what they have to do between sessions. */
 @Composable
-private fun Practice(onClick: () -> Unit, enabled: Boolean) {
+private fun Practice(learner: Learner, onClick: () -> Unit, enabled: Boolean) {
     CoachCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.clickable(enabled = enabled, onClick = onClick).padding(CoachTheme.spacing.medium),
@@ -133,7 +136,7 @@ private fun Practice(onClick: () -> Unit, enabled: Boolean) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Practice",
+                    text = practiceLabel(learner.tasksToDo, learner.tasksDone) ?: "Practice",
                     style = CoachTheme.typography.titleMedium,
                     color = CoachTheme.colors.textPrimary
                 )

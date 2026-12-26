@@ -88,11 +88,11 @@ class PracticeViewModelTest {
     fun tickingOffTheLastOneIsCelebrated() = runTest {
         openAs(UserRole.COACHEE)
         send(PracticeContract.Intent.OnDoneChanged("1", true))
-        assertFalse(state.hasJustFinished)
+        assertFalse(state.isCelebrating)
         send(PracticeContract.Intent.OnDoneChanged("2", true))
-        assertTrue(state.hasJustFinished)
+        assertTrue(state.isCelebrating)
         send(PracticeContract.Intent.OnDoneChanged("2", false))
-        assertFalse(state.hasJustFinished)
+        assertFalse(state.isCelebrating)
         assertEquals(listOf("Chords"), state.toDo.map { it.text })
     }
 
@@ -108,7 +108,22 @@ class PracticeViewModelTest {
         runCurrent()
         assertTrue(state.done.isEmpty())
         assertTrue(state.savingIds.isEmpty())
-        assertEquals(PracticeContract.Effect.ShowSnackbar("offline"), effects.single())
+    }
+
+    @Test
+    fun nothingIsCelebratedWhileAnotherTickCanStillFail() = runTest {
+        openAs(UserRole.COACHEE)
+        val gate = CompletableDeferred<Unit>()
+        practice.gate = gate
+        send(PracticeContract.Intent.OnDoneChanged("1", true))
+        practice.gate = null
+        send(PracticeContract.Intent.OnDoneChanged("2", true))
+        assertFalse(state.isCelebrating)
+        practice.failure = IllegalStateException("offline")
+        gate.complete(Unit)
+        runCurrent()
+        assertFalse(state.isCelebrating)
+        assertEquals(listOf("Scales"), state.toDo.map { it.text })
     }
 
     @Test
