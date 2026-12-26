@@ -31,12 +31,13 @@ class MyReviewsViewModelTest {
     private class FakeReviews : ReviewRepository {
         var review = Review("r1", "1", "Ravi", rating = 4, comment = "Patient", createdAtEpochMs = 0)
         var failure: Exception? = null
+        var loadFailure: Exception? = null
 
         override suspend fun submitReview(coachId: String, coacheeName: String, rating: Int, comment: String) = review
 
         override suspend fun getMyReview(coachId: String): Review? = null
 
-        override suspend fun getReviewsForCoach(coachId: String) = listOf(review)
+        override suspend fun getReviewsForCoach(coachId: String) = loadFailure?.let { throw it } ?: listOf(review)
 
         override suspend fun reply(review: Review, text: String) {
             failure?.let { throw it }
@@ -54,10 +55,9 @@ class MyReviewsViewModelTest {
     }
 
     private fun TestScope.write(text: String) {
-        viewModel
-        runCurrent()
         send(
-            MyReviewsContract.Intent.OnAnswerClicked(state.reviews.single()),
+            MyReviewsContract.Intent.Load,
+            MyReviewsContract.Intent.OnAnswerClicked(reviews.review),
             MyReviewsContract.Intent.OnReplyChanged(text)
         )
     }
@@ -67,12 +67,12 @@ class MyReviewsViewModelTest {
         write(" Thank you! ")
         send(MyReviewsContract.Intent.OnReplySaved)
         assertNull(state.answering)
-        assertEquals("Thank you!", state.reviews.single().reply)
+        assertEquals("Thank you!", state.reviews?.single()?.reply)
         assertEquals("Thank you!", reviews.review.reply)
 
         write("")
         send(MyReviewsContract.Intent.OnReplySaved)
-        assertNull(state.reviews.single().reply)
+        assertNull(state.reviews?.single()?.reply)
         assertNull(reviews.review.reply)
     }
 
@@ -95,9 +95,25 @@ class MyReviewsViewModelTest {
         send(MyReviewsContract.Intent.OnReplySaved)
 
         assertEquals("Never on time", state.answering?.comment)
-        assertEquals("Never on time", state.reviews.single().comment)
+        assertEquals("Never on time", state.reviews?.single()?.comment)
         assertEquals("Thank you!", state.reply)
         assertNotNull(state.replyError)
+    }
+
+    @Test
+    fun aRefreshThatFailsKeepsTheList() = runTest {
+        reviews.loadFailure = ApiException("offline")
+        send(MyReviewsContract.Intent.Load)
+        assertEquals("offline", state.error)
+
+        reviews.loadFailure = null
+        send(MyReviewsContract.Intent.Load)
+        assertNull(state.error)
+
+        reviews.loadFailure = ApiException("offline")
+        send(MyReviewsContract.Intent.Load)
+        assertNull(state.error)
+        assertEquals(1, state.reviews?.size)
     }
 
     @Test

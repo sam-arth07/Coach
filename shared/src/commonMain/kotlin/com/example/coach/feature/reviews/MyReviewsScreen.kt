@@ -40,7 +40,8 @@ fun MyReviewsScreen(
         onRetry = { onIntent(MyReviewsContract.Intent.Load) },
         topBar = { CoachTopBar("My reviews", onBack = { onIntent(MyReviewsContract.Intent.OnBackClicked) }) }
     ) { padding ->
-        if (state.reviews.isEmpty()) {
+        val reviews = state.reviews ?: return@CoachBaseScreen
+        if (reviews.isEmpty()) {
             CoachEmptyState(
                 modifier = Modifier.fillMaxSize(),
                 icon = Lucide.Star,
@@ -54,7 +55,7 @@ fun MyReviewsScreen(
             contentPadding = padding,
             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
         ) {
-            items(state.reviews, key = { it.id }) { review ->
+            items(reviews, key = { it.id }) { review ->
                 ReviewCard(review, onAnswer = { onIntent(MyReviewsContract.Intent.OnAnswerClicked(review)) })
             }
         }

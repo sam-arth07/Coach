@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** What the backend accepts. */
 internal const val MAX_REVIEW_REPLY_LENGTH = 1000
@@ -29,9 +31,8 @@ class MyReviewsViewModel(
     private val _effect = MutableSharedFlow<MyReviewsContract.Effect>()
     val effect = _effect.asSharedFlow()
 
-    init {
-        load()
-    }
+    /** One request at a time, so that a list from before an answer doesn't replace the one with it. */
+    private val requests = Mutex()
 
     fun handleIntent(intent: MyReviewsContract.Intent) {
         when (intent) {
@@ -58,15 +59,20 @@ class MyReviewsViewModel(
     private suspend fun fetch(): List<Review> = reviewRepository.getReviewsForCoach(userRepository.getId())
 
     private fun load() {
-        _state.update { it.copy(isLoading = true, error = null) }
+        // Something is on screen already, so trying again needs no indicator and no error.
+        if (_state.value.reviews == null) _state.update { it.copy(error = null) }
         viewModelScope.launch {
             try {
-                val reviews = fetch()
-                _state.update { it.copy(isLoading = false, reviews = reviews) }
+                requests.withLock {
+                    val reviews = fetch()
+                    _state.update { it.copy(reviews = reviews, error = null) }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load your reviews") }
+                _state.update {
+                    if (it.reviews == null) it.copy(error = e.message ?: "Couldn't load your reviews") else it
+                }
             }
         }
     }
@@ -79,9 +85,13 @@ class MyReviewsViewModel(
         _state.update { it.copy(isSaving = true, replyError = null) }
         viewModelScope.launch {
             try {
-                reviewRepository.reply(review, text)
-                val answered = review.copy(reply = text.ifEmpty { null })
-                _state.update { it.copy(reviews = it.reviews.map { r -> if (r.id == review.id) answered else r }) }
+                requests.withLock {
+                    reviewRepository.reply(review, text)
+                    val answered = review.copy(reply = text.ifEmpty { null })
+                    _state.update {
+                        it.copy(reviews = it.reviews?.map { r -> if (r.id == review.id) answered else r })
+                    }
+                }
                 closeReply()
             } catch (e: CancellationException) {
                 throw e

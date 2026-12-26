@@ -120,6 +120,8 @@ import com.example.coach.navigation.openSharedCoach
 import com.example.coach.navigation.startStack
 import io.ktor.client.HttpClient
 import kmp.push.Push
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import org.koin.compose.KoinApplication
@@ -1013,6 +1015,14 @@ private fun CoachApp() {
                         entry<Routes.MyReviews> {
                             val myReviewsViewModel: MyReviewsViewModel = koinViewModel()
                             val state by myReviewsViewModel.state.collectAsState()
+
+                            val isAppVisible by visibility.isVisible.collectAsState()
+                            LaunchedEffect(myReviewsViewModel, isAppVisible) {
+                                while (isAppVisible) {
+                                    myReviewsViewModel.handleIntent(MyReviewsContract.Intent.Load)
+                                    delay(30.seconds)
+                                }
+                            }
 
                             LaunchedEffect(myReviewsViewModel) {
                                 myReviewsViewModel.effect.collect { effect ->
