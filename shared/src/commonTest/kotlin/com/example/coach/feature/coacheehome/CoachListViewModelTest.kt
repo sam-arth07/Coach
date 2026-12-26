@@ -8,6 +8,7 @@ import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.InMemorySessionStore
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
+import com.example.coach.feature.booking.FakeBookings
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -26,6 +27,7 @@ import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CoachListViewModelTest {
+    private val bookings = FakeBookings()
     private val saved = MockSavedCoachRepository()
     private val auth = FakeAuthClient()
 
@@ -39,7 +41,7 @@ class CoachListViewModelTest {
         val users = FakeUserRepository(listOf(UserRole.COACHEE), setOf(UserRole.COACHEE))
         val session = SessionManager(auth, users, InMemorySessionStore(), backgroundScope)
         session.selectRole(role)
-        return CoachListViewModel(MockCoachRepository(MockCoachProfileRepository()), saved, session)
+        return CoachListViewModel(MockCoachRepository(MockCoachProfileRepository()), bookings, saved, session)
             .also { it.handleIntent(CoachListContract.Intent.Load(null)) }
     }
 
@@ -57,6 +59,20 @@ class CoachListViewModelTest {
         list.handleIntent(CoachListContract.Intent.OnSaveClicked(coach))
         runCurrent()
         assertTrue(list.state.value.savedIds.isEmpty())
+    }
+
+    @Test
+    fun theListFollowsWhoIsFreeSoonest() = runTest {
+        val list = viewModel(UserRole.GUEST)
+        advanceUntilIdle()
+        val ids = list.state.value.filteredCoaches.map { it.id }
+        list.handleIntent(CoachListContract.Intent.OnFiltersApplied(CoachFilters(sort = SortOption.SOONEST_FREE)))
+        assertEquals(ids, list.state.value.filteredCoaches.map { it.id })
+
+        bookings.nextFree.value = mapOf(ids[1] to 2L, ids[2] to 1L)
+        runCurrent()
+
+        assertEquals(listOf(ids[2], ids[1], ids[0]), list.state.value.filteredCoaches.map { it.id }.take(3))
     }
 
     @Test

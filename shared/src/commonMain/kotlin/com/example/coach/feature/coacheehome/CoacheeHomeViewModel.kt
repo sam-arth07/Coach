@@ -66,6 +66,12 @@ class CoacheeHomeViewModel(
         viewModelScope.launch {
             savedCoachRepository.saved.collect { saved -> _state.update { it.copy(savedCoaches = saved).filtered() } }
         }
+        // The lists work without them, so a failure isn't shown.
+        viewModelScope.launch {
+            bookingRepository.nextFreeTimes().collect { result ->
+                result.onSuccess { times -> _state.update { it.copy(nextFree = times).filtered() } }
+            }
+        }
         // Live identity for the header: real name + onboarding selfie.
         viewModelScope.launch {
             profileRepository.profile.collect { profile ->
@@ -223,6 +229,6 @@ class CoacheeHomeViewModel(
     private fun CoacheeHomeContract.State.filtered() = copy(
         filteredCoaches = (if (isShowingSaved) savedCoaches else allCoaches)
             .reachableFrom(selectedLocation)
-            .applyFilters(filters)
+            .applyFilters(filters, nextFree)
     )
 }

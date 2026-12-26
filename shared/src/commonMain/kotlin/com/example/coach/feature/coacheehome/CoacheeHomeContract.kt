@@ -36,6 +36,8 @@ interface CoacheeHomeContract {
         val allCoaches: List<Coach> = emptyList(),
         val filteredCoaches: List<Coach> = emptyList(),
         val savedCoaches: List<Coach> = emptyList(),
+        /** When each coach can be booked next, by their id. Empty until it has loaded. */
+        val nextFree: Map<String, Long> = emptyMap(),
         /** Whether the grid has only the saved coaches, filtered like the others. */
         val isShowingSaved: Boolean = false,
         val filters: CoachFilters = CoachFilters(),

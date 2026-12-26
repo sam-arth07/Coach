@@ -70,6 +70,7 @@ fun deliveryModeIcon(mode: DeliveryMode): ImageVector = when (mode) {
 fun CoachListItem(
     coach: Coach,
     isSaved: Boolean,
+    nextFreeEpochMs: Long?,
     onClick: () -> Unit,
     onSaveClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -113,6 +114,7 @@ fun CoachListItem(
                         color = CoachTheme.colors.textSecondary
                     )
                 }
+                NextFreeText(nextFreeEpochMs)
                 Spacer(Modifier.height(CoachTheme.spacing.extraSmall))
                 CoachRatingStars(
                     rating = coach.rating,

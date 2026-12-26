@@ -80,6 +80,11 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
 
     override suspend fun getFreeTimes(coachId: String) = FreeTimes(60, freeTimes)
 
+    val nextFree = MutableStateFlow(emptyMap<String, Long>())
+
+    override fun nextFreeTimes(): Flow<Result<Map<String, Long>>> =
+        nextFree.map { times -> failure?.let { Result.failure(it) } ?: Result.success(times) }
+
     override suspend fun book(
         coachId: String,
         startsAtEpochMs: Long,
