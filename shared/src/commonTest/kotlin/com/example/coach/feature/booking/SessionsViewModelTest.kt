@@ -127,11 +127,11 @@ class SessionsViewModelTest {
         bookings.cancel("b1", "")
         runCurrent()
         assertTrue(learner.state.value.canBookAgain)
-        learner.handleIntent(SessionDetailContract.Intent.OnBookAgainClicked)
+        learner.handleIntent(SessionDetailContract.Intent.OnBookAgainClicked(FUTURE_MS))
         runCurrent()
         val coachId = assertNotNull(learner.state.value.booking).coachId
         assertEquals<List<SessionDetailContract.Effect>>(
-            listOf(SessionDetailContract.Effect.NavigateToBookSession(coachId)),
+            listOf(SessionDetailContract.Effect.NavigateToBookSession(coachId, FUTURE_MS)),
             effects
         )
 

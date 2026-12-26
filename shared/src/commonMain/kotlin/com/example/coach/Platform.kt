@@ -28,3 +28,20 @@ expect fun SystemAppearance(isDark: Boolean)
  */
 @Composable
 expect fun rememberShareText(): (String) -> Unit
+
+/** Something to put in the phone's calendar. */
+data class CalendarEvent(
+    val title: String,
+    val startsAtEpochMs: Long,
+    val endsAtEpochMs: Long,
+    val location: String,
+    val notes: String
+)
+
+/**
+ * Returns a lambda that opens the phone's own screen for a new event, filled in,
+ * where the person saves it. That needs no permission. It returns false when the
+ * phone has no calendar app.
+ */
+@Composable
+expect fun rememberAddToCalendar(): (CalendarEvent) -> Boolean

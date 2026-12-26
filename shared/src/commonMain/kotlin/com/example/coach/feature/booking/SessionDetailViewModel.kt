@@ -37,15 +37,15 @@ class SessionDetailViewModel(
 
     fun handleIntent(intent: SessionDetailContract.Intent) {
         when (intent) {
-            is SessionDetailContract.Intent.Load -> if (bookingId != intent.bookingId) {
-                bookingId = intent.bookingId
-                follow(intent.bookingId)
-            }
+            is SessionDetailContract.Intent.Load -> load(intent.bookingId)
             SessionDetailContract.Intent.OnRetryClicked -> bookingId?.let(::follow)
             SessionDetailContract.Intent.OnMessageClicked -> leaveFor { chat(it, rate = false) }
             SessionDetailContract.Intent.OnRateClicked -> leaveFor { chat(it, rate = true) }
-            SessionDetailContract.Intent.OnBookAgainClicked ->
-                leaveFor { SessionDetailContract.Effect.NavigateToBookSession(it.coachId) }
+            is SessionDetailContract.Intent.OnBookAgainClicked ->
+                leaveFor { SessionDetailContract.Effect.NavigateToBookSession(it.coachId, intent.startsAtEpochMs) }
+            SessionDetailContract.Intent.OnCalendarAppMissing -> emit(
+                SessionDetailContract.Effect.ShowSnackbar("There is no calendar app on this phone", CoachSnackbarType.Error)
+            )
             SessionDetailContract.Intent.OnChangeTimeClicked ->
                 leaveFor { SessionDetailContract.Effect.NavigateToMoveSession(it.id) }
             SessionDetailContract.Intent.OnCancelClicked -> _state.update { it.copy(isConfirmingCancel = true) }
@@ -68,6 +68,12 @@ class SessionDetailViewModel(
 
     private fun chat(booking: Booking, rate: Boolean) =
         SessionDetailContract.Effect.NavigateToChat(booking.threadId, rate)
+
+    private fun load(id: String) {
+        if (bookingId == id) return
+        bookingId = id
+        follow(id)
+    }
 
     private fun follow(id: String) {
         followJob?.cancel()

@@ -2,6 +2,7 @@ package com.example.coach.feature.booking
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.example.coach.CalendarEvent
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.time.rangeLabel
@@ -26,6 +28,7 @@ import com.example.coach.designsystem.components.CoachCounterTextField
 import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
+import com.example.coach.rememberAddToCalendar
 import kotlinx.datetime.TimeZone
 
 @Composable
@@ -68,20 +71,14 @@ fun SessionDetailScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            if (state.canBookAgain) {
-                CoachButton(
-                    text = "Book again",
-                    onClick = { onIntent(SessionDetailContract.Intent.OnBookAgainClicked) },
-                    variant = if (state.canRate) CoachButtonVariant.Outlined else CoachButtonVariant.Filled,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            if (state.canBookAgain) BookAgainButtons(state, onIntent)
             CoachButton(
                 text = if (booking.accountDeleted) "Open chat" else "Message $otherFirstName",
                 onClick = { onIntent(SessionDetailContract.Intent.OnMessageClicked) },
                 variant = if (state.canBookAgain) CoachButtonVariant.Outlined else CoachButtonVariant.Filled,
                 modifier = Modifier.fillMaxWidth()
             )
+            if (state.canCancel) AddToCalendarButton(booking, state.isCoachView, onIntent)
             if (state.canMove) {
                 CoachButton(
                     text = "Change time",
@@ -120,6 +117,52 @@ fun SessionDetailScreen(
             }
         }
     }
+}
+
+@Composable
+private fun ColumnScope.BookAgainButtons(
+    state: SessionDetailContract.State,
+    onIntent: (SessionDetailContract.Intent) -> Unit
+) {
+    val nextWeek = state.sameTimeNextWeek
+    if (nextWeek != null) {
+        CoachButton(
+            text = "Book ${nextWeek.startLabel(TimeZone.currentSystemDefault())}",
+            onClick = { onIntent(SessionDetailContract.Intent.OnBookAgainClicked(nextWeek)) },
+            variant = if (state.canRate) CoachButtonVariant.Outlined else CoachButtonVariant.Filled,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+    CoachButton(
+        text = if (nextWeek != null) "Book another time" else "Book again",
+        onClick = { onIntent(SessionDetailContract.Intent.OnBookAgainClicked()) },
+        variant = if (state.canRate || nextWeek != null) CoachButtonVariant.Outlined else CoachButtonVariant.Filled,
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+private fun AddToCalendarButton(
+    booking: Booking,
+    isCoachView: Boolean,
+    onIntent: (SessionDetailContract.Intent) -> Unit
+) {
+    val addToCalendar = rememberAddToCalendar()
+    CoachButton(
+        text = "Add to calendar",
+        onClick = {
+            val event = CalendarEvent(
+                title = "Session with ${booking.otherName(isCoachView).ifBlank { "a coachee" }}",
+                startsAtEpochMs = booking.startsAtEpochMs,
+                endsAtEpochMs = booking.endsAtEpochMs,
+                location = booking.placeLabel(),
+                notes = "Booked in the Coach app. If the session is moved or cancelled there, change it here too."
+            )
+            if (!addToCalendar(event)) onIntent(SessionDetailContract.Intent.OnCalendarAppMissing)
+        },
+        variant = CoachButtonVariant.Outlined,
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 @Composable
