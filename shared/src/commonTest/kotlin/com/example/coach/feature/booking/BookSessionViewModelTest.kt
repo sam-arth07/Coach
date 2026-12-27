@@ -3,8 +3,12 @@ package com.example.coach.feature.booking
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockCoachRepository
+import com.example.coach.core.data.MockQueriesRepository
+import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.Inbox
+import com.example.coach.core.model.QueryThread
 import com.example.coach.core.network.ApiException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -17,6 +21,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -47,8 +52,12 @@ class BookSessionViewModelTest {
         )
     }
 
+    private val inbox = MutableStateFlow<Inbox>(Inbox.Loaded(emptyList<QueryThread>()))
+    private val chats = object : QueriesRepository by MockQueriesRepository() {
+        override fun inbox(asCoach: Boolean) = inbox
+    }
     private val bookings = FakeBookings()
-    private val viewModel by lazy { BookSessionViewModel(Coaches, bookings) }
+    private val viewModel by lazy { BookSessionViewModel(Coaches, bookings, chats) }
     private val effects = mutableListOf<BookSessionContract.Effect>()
 
     private fun TestScope.send(vararg intents: BookSessionContract.Intent) = intents.forEach {
@@ -64,6 +73,37 @@ class BookSessionViewModelTest {
             BookSessionContract.Intent.OnContinueClicked,
             BookSessionContract.Intent.OnNoteChanged("Beginner")
         )
+    }
+
+    @Test
+    fun whomNoTimeSuitsAsksForAnotherOne() = runTest {
+        backgroundScope.launch { viewModel.effect.collect { effects += it } }
+        send(BookSessionContract.Intent.Load("c1"), BookSessionContract.Intent.OnAskForTimeClicked)
+        val draft = "Hi Asha! I'd like to book a session, but none of your free times work for me. Could we find another time?"
+        assertEquals(BookSessionContract.Effect.NavigateToMessage("c1", threadId = null, draft), effects.last())
+
+        // In the chat, once there is one.
+        inbox.value = Inbox.Loaded(listOf(QueryThread("t1", "c1", "Asha", "Ravi", "", 0)))
+        runCurrent()
+        send(BookSessionContract.Intent.OnAskForTimeClicked)
+        assertEquals(BookSessionContract.Effect.NavigateToMessage("c1", "t1", draft), effects.last())
+    }
+
+    @Test
+    fun aTimeSuggestedOnlyToThemCanBeBooked() = runTest {
+        val outsideHours = FUTURE_MS + HOUR_MS / 2
+        bookings.suggestedTimes = listOf(outsideHours, FUTURE_MS)
+        send(BookSessionContract.Intent.Load("c1", outsideHours))
+        assertTrue(viewModel.state.value.isReviewing)
+        assertEquals(outsideHours, viewModel.state.value.times.selectedTime)
+        assertEquals((bookings.freeTimes + outsideHours).sorted(), viewModel.state.value.times.freeTimes)
+    }
+
+    @Test
+    fun aCoachOnABreakIsOnlyAskedByPeopleTheyKnow() = runTest {
+        val paused = Coaches.getCoachById("c1").copy(acceptingRequests = false)
+        assertFalse(BookSessionContract.State(paused).canAskForTime)
+        assertTrue(BookSessionContract.State(paused, threadId = "t1").canAskForTime)
     }
 
     @Test

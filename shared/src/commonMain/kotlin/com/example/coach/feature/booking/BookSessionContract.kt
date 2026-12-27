@@ -27,7 +27,9 @@ interface BookSessionContract {
         val isConfirmingDiscard: Boolean = false,
         /** With nothing free, the learner can ask to be told once there is. */
         val isAlertOn: Boolean = false,
-        val isSavingAlert: Boolean = false
+        val isSavingAlert: Boolean = false,
+        /** The learner's conversation with this coach, null if they have none. */
+        val threadId: String? = null
     ) {
         val sessionCount: Int get() = 1 + pickedWeeks.size
 
@@ -35,6 +37,9 @@ interface BookSessionContract {
 
         /** Without session hours no time can become free. */
         val canAskForAlert: Boolean get() = coach != null && times.freeTimes.isEmpty() && times.sessionMinutes > 0
+
+        /** A coach who takes a break can only be written to by people they already talk to. */
+        val canAskForTime: Boolean get() = coach != null && (coach.acceptingRequests || threadId != null)
 
         val canBook: Boolean
             get() = coach != null && times.selectedTime != null && deliveryMode != null && !isBooking && booked == null
@@ -59,6 +64,9 @@ interface BookSessionContract {
         data object OnBookClicked : Intent
         data object OnCalendarAppMissing : Intent
         data object OnAlertClicked : Intent
+
+        /** None of the free times suit the learner. */
+        data object OnAskForTimeClicked : Intent
         data object OnBackClicked : Intent
         data object OnDiscardConfirmed : Intent
         data object OnDiscardDismissed : Intent
@@ -67,6 +75,9 @@ interface BookSessionContract {
     sealed interface Effect {
         data object NavigateBack : Effect
         data object NavigateToSessions : Effect
+
+        /** @param threadId The conversation to write [draft] in, null to start one. */
+        data class NavigateToMessage(val coachId: String, val threadId: String?, val draft: String) : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info

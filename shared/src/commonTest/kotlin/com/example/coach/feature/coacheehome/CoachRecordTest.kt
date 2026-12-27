@@ -38,4 +38,14 @@ class CoachRecordTest {
         // One brings them here to read the coach's answer to their own.
         assertEquals(listOf("3", "2", "4"), state.copy(myReview = reviews[2]).shownReviews.map { it.id })
     }
+
+    @Test
+    fun theNewestCopyOfTheirOwnReviewIsShown() {
+        val old = review("1", "Good")
+        val answered = review("1", "Very good")
+        val state = CoachDetailContract.State(reviews = listOf(old), myReview = old)
+        assertEquals(listOf(answered), state.withReviews(listOf(answered)).shownReviews)
+        // The list couldn't be loaded again, but their own review could.
+        assertEquals(listOf(answered), state.copy(myReview = answered).shownReviews)
+    }
 }

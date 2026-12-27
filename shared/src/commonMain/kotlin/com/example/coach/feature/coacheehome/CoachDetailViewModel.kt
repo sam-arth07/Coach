@@ -204,7 +204,7 @@ class CoachDetailViewModel(
         }
         viewModelScope.launch {
             runCatching { reviewRepository.getReviewsForCoach(coachId) }
-                .onSuccess { reviews -> _state.update { it.copy(reviews = reviews) } }
+                .onSuccess { reviews -> _state.update { it.withReviews(reviews) } }
             loadMyReview(coachId)
         }
         viewModelScope.launch {

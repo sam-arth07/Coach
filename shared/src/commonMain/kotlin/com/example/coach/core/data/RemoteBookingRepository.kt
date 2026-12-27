@@ -73,6 +73,9 @@ class RemoteBookingRepository(
 
     override suspend fun getFreeTimes(coachId: String): FreeTimes = client.get("/coaches/$coachId/slots").bodyOrThrow()
 
+    override suspend fun getSuggestedTimes(coachId: String): FreeTimes =
+        client.get("/coaches/$coachId/suggested-slots").bodyOrThrow()
+
     override fun nextFreeTimes(): Flow<Result<Map<String, NextFree>>> = polled(NEXT_FREE_POLL_MS) {
         client.get("/coaches/next-free") { parameter("timeZone", TimeZone.currentSystemDefault().id) }
             .bodyOrThrow<List<NextFreeResponse>>().associate { it.coachId to it.toNextFree() }

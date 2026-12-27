@@ -12,6 +12,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -110,6 +111,20 @@ class SendInterestViewModelTest {
         val (first, retry, changed) = interests.requestIds
         assertEquals(first, retry)
         assertNotEquals(first, changed)
+    }
+
+    @Test
+    fun aPreparedMessageIsNoLossUntilItIsChanged() = runTest {
+        viewModel.handleIntent(SendInterestContract.Intent.Load("c1", draft = "Another time?"))
+        advanceTimeBy(1_000)
+        assertEquals("Another time?", viewModel.state.value.message)
+        assertFalse(viewModel.state.value.shouldHandleBack)
+
+        // Showing the form again doesn't undo a change.
+        viewModel.handleIntent(SendInterestContract.Intent.OnMessageChanged("On Sunday?"))
+        viewModel.handleIntent(SendInterestContract.Intent.Load("c1", draft = "Another time?"))
+        assertEquals("On Sunday?", viewModel.state.value.message)
+        assertTrue(viewModel.state.value.shouldHandleBack)
     }
 
     @Test

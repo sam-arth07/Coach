@@ -4,6 +4,8 @@ import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.network.ApiException
+import com.example.coach.core.time.dateIn
+import com.example.coach.core.time.timeLabel
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -21,6 +23,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SuggestTimeViewModelTest {
@@ -95,6 +99,49 @@ class SuggestTimeViewModelTest {
         send(SuggestTimeContract.Intent.OnSendClicked)
         assertEquals(1, chat.requestIds.distinct().size)
         assertEquals(listOf(later), chat.suggested)
+    }
+
+    @Test
+    fun aTimeOutsideTheHoursCanBePickedToo() = runTest {
+        open()
+        send(SuggestTimeContract.Intent.OnTimeSelected(later), SuggestTimeContract.Intent.OnOtherTimesClicked)
+        val outside = viewModel.state.value
+        assertTrue(outside.isOutsideHours)
+        assertNull(outside.times.selectedTime)
+        assertTrue(outside.times.days.size in 13..14)
+
+        val time = outside.times.freeTimes.last()
+        send(SuggestTimeContract.Intent.OnTimeSelected(time), SuggestTimeContract.Intent.OnSendClicked)
+        assertEquals(listOf(time), chat.suggested)
+    }
+
+    @Test
+    fun aRefusedTimeOutsideTheHoursIsNotOfferedAgain() = runTest {
+        open()
+        send(SuggestTimeContract.Intent.OnOtherTimesClicked)
+        val time = viewModel.state.value.times.freeTimes.last()
+        chat.failure = ApiException("closed", code = "SLOT_TAKEN", httpStatus = 409)
+        send(SuggestTimeContract.Intent.OnTimeSelected(time), SuggestTimeContract.Intent.OnSendClicked)
+        assertEquals(time, viewModel.state.value.times.takenTime)
+        assertFalse(time in viewModel.state.value.times.freeTimes)
+
+        send(SuggestTimeContract.Intent.OnOtherTimesClicked)
+        assertEquals(bookings.freeTimes, viewModel.state.value.times.freeTimes)
+    }
+
+    @Test
+    fun timesOutsideTheHoursLeaveOutSessionsAndDaysOff() {
+        // Midnight on 2100-01-01.
+        val utc = TimeZone.UTC
+        val session = booking("b1", FUTURE_MS + 10 * HOUR_MS)
+        val times = timesToSuggest(FUTURE_MS + 6 * HOUR_MS, utc, utc, 60, listOf(LocalDate(2100, 1, 2)), listOf(session))
+        val days = times.map { it.dateIn(utc) }.distinct()
+        assertEquals(LocalDate(2100, 1, 1), days.first())
+        assertEquals(LocalDate(2100, 1, 14), days.last())
+        assertEquals(13, days.size)
+        val firstDay = times.filter { it.dateIn(utc) == days.first() }.map { it.timeLabel(utc) }
+        assertEquals(listOf("7:30 AM", "8:00 AM", "8:30 AM", "9:00 AM", "11:00 AM"), firstDay.take(5))
+        assertEquals("10:00 PM", firstDay.last())
     }
 
     @Test

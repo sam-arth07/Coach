@@ -95,7 +95,7 @@ Adding a screen requires touching four places:
 
 `feature/booking/` is the learner's and the coach's side of booking; `BookingRepository` is the only way to the data. A learner has a session as soon as they book it, the coach doesn't accept it, and either side can cancel. Only the learner can move one (`MoveSession*`), and both forms pick a time with `TimeChoice.kt`. The coach's days come from their session hours, so nothing else edits `sessionDays`; `daysOff` are single dates without sessions, and `SessionTimes*` closes single times and shares the free ones as a message (`freeTimesText`). For a coach who is ill, "Take day off" on My sessions (`takeDayOff`) adds one and cancels its sessions. Show times with `core/time/SessionTime.kt`. `nextFreeTimes()` has when each coach is free next and in which parts of the week (`PartOfWeek`), for the lists and their filter, which must work without it. Booking offers the same time in later weeks (`getLaterWeeks`), booked in one request, all or none; they are separate sessions afterwards. `BookSession*` ends with `SessionBookedScreen`, a state of the same screen (`booked`), from which back leads to My sessions. A coach has one `meetingLink` for all their online sessions, set with the hours (`Routes.SessionHours(atPlace = true)` opens the form there); `WayThere.kt` opens it, on the session and, shortly before it, on the home screens. `address` is the same for sessions in person, often a home, so show it only on a booking. Whether a session was paid (`paid`, `Payments.kt`) is only the coach's note; no money goes through the app. The coach's hours are kept in the zone they were saved in, everything else is shown in the phone's zone.
 
-A coach can open the chat with a reminder to pay or a welcome for someone new (`canWelcome`) typed in, and either side with "I'm running late" around the start (`PreparedMessages.kt`); `Routes.Queries(draft)` does that for any prepared message, and it is never sent on its own.
+A coach can open the chat with a reminder to pay or a welcome for someone new (`canWelcome`) typed in, and either side with "I'm running late" around the start (`PreparedMessages.kt`); `Routes.Queries(draft)` does that for any prepared message, and it is never sent on its own. A learner whom no free time suits asks for another one from the booking form (`askForTime`), in the chat if there is one and otherwise in `SendInterest*`, which takes a draft too.
 
 The learner can change the note they booked with until the session starts (`setNote`, on `SessionDetail*`).
 
@@ -133,7 +133,7 @@ A coach reads and answers their reviews on `feature/reviews/MyReviews*`; the ans
 
 ### Suggested times
 
-A coach can't book for a learner, but can suggest a free time in the chat (`SuggestTime*`). It is a message with `suggestedStartsAtEpochMs`; the learner's "Book this time" opens the normal booking form with that time picked. A cancelled session offers the coach the same, and opens the chat once it is sent.
+A coach can't book for a learner, but can suggest a time in the chat (`SuggestTime*`), a free one or one outside their hours (`timesToSuggest`). Only that learner can book the latter, so the booking form adds `getSuggestedTimes` to the free times. It is a message with `suggestedStartsAtEpochMs`; the learner's "Book this time" opens the normal booking form with that time picked. A cancelled session offers the coach the same, and opens the chat once it is sent.
 
 ### Choosing a coach
 

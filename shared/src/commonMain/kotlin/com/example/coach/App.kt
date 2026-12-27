@@ -762,7 +762,7 @@ private fun CoachApp() {
                             val state by sendInterestViewModel.state.collectAsState()
 
                             LaunchedEffect(key) {
-                                sendInterestViewModel.handleIntent(SendInterestContract.Intent.Load(key.coachId))
+                                sendInterestViewModel.handleIntent(SendInterestContract.Intent.Load(key.coachId, key.draft))
                             }
 
                             LaunchedEffect(sendInterestViewModel) {
@@ -874,6 +874,12 @@ private fun CoachApp() {
                                         }
                                         BookSessionContract.Effect.NavigateBack -> {
                                             navViewModel.pop()
+                                        }
+                                        is BookSessionContract.Effect.NavigateToMessage -> {
+                                            navViewModel.navigateTo(
+                                                effect.threadId?.let { Routes.Queries(it, draft = effect.draft) }
+                                                    ?: Routes.SendInterest(effect.coachId, effect.draft)
+                                            )
                                         }
                                         is BookSessionContract.Effect.ShowSnackbar -> {
                                             CoachSnackbarManager.show(effect.message, effect.type)

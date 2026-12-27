@@ -1,6 +1,7 @@
 package com.example.coach.feature.booking
 
 import com.example.coach.core.model.Booking
+import com.example.coach.core.model.Coach
 import com.example.coach.core.model.inRupees
 import com.example.coach.core.time.dateIn
 import com.example.coach.core.time.dateLabel
@@ -19,6 +20,12 @@ internal fun Booking.canSayLate(nowEpochMs: Long): Boolean =
 /** A message they can change before sending it, like the one below. */
 internal fun Booking.runningLate(isCoachView: Boolean): String =
     "${greeting(otherName(isCoachView))} I'm running about 10 minutes late for our session, sorry about that."
+
+/** From a learner who wants to book, but not at a time that is free. They can add when they have time. */
+internal fun Coach.askForTime(hasFreeTimes: Boolean): String {
+    val problem = if (hasFreeTimes) "none of your free times work for me" else "you have no free times right now"
+    return "${greeting(name)} I'd like to book a session, but $problem. Could we find another time?"
+}
 
 /** How a coach welcomes someone new, who may not have said yet what they are after. */
 internal fun Booking.welcome(goal: String): String {

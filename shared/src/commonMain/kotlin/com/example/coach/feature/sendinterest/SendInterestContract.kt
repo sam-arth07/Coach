@@ -13,6 +13,8 @@ interface SendInterestContract {
         val availableServices: List<String> = emptyList(),
         val selectedService: String? = null,
         val message: String = "",
+        /** What the form opened with, which is no loss. */
+        val draft: String = "",
         val consentGiven: Boolean = true,
         val isSubmitting: Boolean = false,
         val isLoading: Boolean = true,
@@ -21,14 +23,14 @@ interface SendInterestContract {
         val isConfirmingDiscard: Boolean = false
     ) {
         /** Leaving now would lose the message, or stop it halfway. */
-        val shouldHandleBack: Boolean get() = isSubmitting || message.isNotBlank()
+        val shouldHandleBack: Boolean get() = isSubmitting || (message.isNotBlank() && message != draft)
 
         val canSubmit: Boolean
             get() = selectedService != null && message.isNotBlank() && consentGiven && !isSubmitting
     }
 
     sealed interface Intent {
-        data class Load(val coachId: String) : Intent
+        data class Load(val coachId: String, val draft: String = "") : Intent
         data object OnRetryClicked : Intent
         data class OnServiceSelected(val service: String) : Intent
         data class OnMessageChanged(val text: String) : Intent

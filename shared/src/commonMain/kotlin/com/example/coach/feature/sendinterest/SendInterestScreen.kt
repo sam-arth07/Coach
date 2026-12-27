@@ -152,7 +152,7 @@ fun SendInterestScreen(
                             onValueChange = { text ->
                                 onIntent(SendInterestContract.Intent.OnMessageChanged(text))
                             },
-                            maxLength = 200,
+                            maxLength = MAX_MESSAGE_LENGTH,
                             placeholder = "Your level, your goal, or a question",
                             minLines = 5,
                             modifier = Modifier.fillMaxWidth()
