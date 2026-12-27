@@ -35,16 +35,14 @@ object PushAndroid {
      * @param channelName what the user sees in the app's notification settings.
      */
     fun install(application: Application, channelName: String) {
-        if (FirebaseApp.getApps(application).isEmpty()) {
-            Log.w("Push", "No google-services.json in this build, so push notifications are off")
-            return
-        }
+        val hasFirebase = FirebaseApp.getApps(application).isNotEmpty()
+        if (!hasFirebase) Log.w("Push", "No google-services.json in this build, so push notifications are off")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             application.getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, channelName, NotificationManager.IMPORTANCE_HIGH)
             )
         }
-        val platform = AndroidPushPlatform(application)
+        val platform = AndroidPushPlatform(application, hasFirebase)
         application.registerActivityLifecycleCallbacks(platform)
         Push.platform = platform
     }
@@ -60,11 +58,15 @@ object PushAndroid {
 
 private const val PERMISSION_REQUEST = 7867
 
-internal class AndroidPushPlatform(private val application: Application) : PushPlatform, Application.ActivityLifecycleCallbacks {
+internal class AndroidPushPlatform(
+    private val application: Application,
+    private val hasFirebase: Boolean
+) : PushPlatform, Application.ActivityLifecycleCallbacks {
+    private val schedule = PhoneSchedule(application)
     private val settings = application.getSharedPreferences("kmp.push", Context.MODE_PRIVATE)
     private var activity = WeakReference<Activity>(null)
 
-    /** Changed on the main thread, read by [PushService] on its own. */
+    /** Changed on the main thread, read by [PushService] and [ScheduleReceiver]. */
     @Volatile
     private var startedActivities = 0
 
@@ -81,14 +83,14 @@ internal class AndroidPushPlatform(private val application: Application) : PushP
 
     override suspend fun register() {
         isMuted = false
-        FirebaseMessaging.getInstance().register().await()
+        if (hasFirebase) FirebaseMessaging.getInstance().register().await()
     }
 
     override suspend fun unregister() {
         isMuted = true
         // They can hold private text, and the next person could tap them.
         application.getSystemService(NotificationManager::class.java).cancelAll()
-        FirebaseMessaging.getInstance().unregister().await()
+        if (hasFirebase) FirebaseMessaging.getInstance().unregister().await()
     }
 
     override fun requestPermission() {
@@ -126,6 +128,8 @@ internal class AndroidPushPlatform(private val application: Application) : PushP
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             manager.getNotificationChannel(PushAndroid.CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE
     }
+
+    override fun schedule(notifications: List<ScheduledNotification>) = schedule.replaceAll(notifications)
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
         this.activity = WeakReference(activity)

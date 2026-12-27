@@ -1,7 +1,7 @@
 # push
 
 Push notifications for a Kotlin Multiplatform app on Android and iOS, through Firebase Cloud
-Messaging (free, no payment card). It knows nothing about the app it is in, so it can be copied
+Messaging (free, no payment card), and notifications the phone shows by itself at a set time. It knows nothing about the app it is in, so it can be copied
 into another one as it is. The server half is the Go package `push/` in coach-backend.
 
 It is a thin layer over Google's own Firebase SDKs. It adds what every app has to get right around
@@ -23,6 +23,9 @@ if (Push.isBlocked()) { /* say so, with a button to the phone's settings */ }
 // The data the server put in the notification.
 Push.opened.collect { data -> /* open a screen */ }
 
+// Shown by the phone at a set time, also offline and without Firebase. Replaces the earlier list.
+Push.schedule(listOf(ScheduledNotification(id, atEpochMs, validUntilEpochMs, title, body, data)))
+
 // Optional: not over a screen that already shows it.
 Push.showInForeground = { data -> true }
 ```
@@ -32,7 +35,8 @@ Push.showInForeground = { data -> true }
 1. Copy this folder and add `include(":push")` to `settings.gradle.kts`, and the libraries its
    `build.gradle.kts` names to the version catalog.
 2. In the [Firebase console](https://console.firebase.google.com), create a project and add the
-   Android app and the iOS app to it. Without the two files below, the app runs with push off.
+   Android app and the iOS app to it. Without the two files below, only `Push.schedule`
+   works.
 
 **Android**
 
@@ -53,7 +57,7 @@ Push.showInForeground = { data -> true }
    `GoogleService-Info.plist`.
 9. In the `App` struct: `@UIApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate`.
 10. In `Info.plist`, set `FirebaseMessagingInstallationIdEnabled` to YES, and both
-    `FirebaseMessagingAutoInitEnabled` and `FirebaseAppDelegateProxyEnabled` to NO.
+    `FirebaseMessagingAutoInitEnabled` and `FirebaseAppDelegateProxyEnabled` to NO. Add `remote-notification` to `UIBackgroundModes`.
 11. Sign with `ios/Push.entitlements`, and upload an APNs key in the Firebase console under Project
     settings, Cloud Messaging. Apple gives both only to teams in its paid Developer Program. Without
     them the app works, but no notification reaches an iPhone.
@@ -63,5 +67,10 @@ Push.showInForeground = { data -> true }
 - A device is addressed by its Firebase installation id, which replaces the older registration token.
 - On Android the text arrives as data (`push.title`, `push.body`, `push.tag`, `push.channel`) and
   `PushService` shows it. Firebase keeps only the last few of its own notifications for an offline phone.
+- The server takes back a scheduled notification by sending its id as `push.unschedule`, with or without
+  a notification of its own, so it can take over a reminder or call it off. The phone remembers that when
+  the app schedules it again. An iPhone also needs `content-available` in it.
+- Android shows a scheduled notification up to 10 minutes late, and later while the phone lies unused.
+  Exclude `kmp.push.scheduled.xml` from the app's backups: it belongs to one phone.
 - An app that is force-stopped in Android's settings receives nothing until it is opened again.
 - The app must not have another `FirebaseMessagingService`. Android would call only one of them.

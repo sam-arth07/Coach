@@ -3,8 +3,10 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="com.example.coach_preferences.xml"/>
+        <exclude domain="sharedpref" path="kmp.push.scheduled.xml"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="com.example.coach_preferences.xml"/>
+        <exclude domain="sharedpref" path="kmp.push.scheduled.xml"/>
     </device-transfer>
 </data-extraction-rules>

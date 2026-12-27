@@ -2,4 +2,5 @@
 <!-- For Android 11 and older, see data_extraction_rules.xml. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="com.example.coach_preferences.xml"/>
+    <exclude domain="sharedpref" path="kmp.push.scheduled.xml"/>
 </full-backup-content>
