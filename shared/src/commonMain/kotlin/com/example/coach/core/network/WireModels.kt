@@ -76,6 +76,12 @@ data class FreeTimeAlertBody(val on: Boolean)
 data class PaidRequestBody(val paid: Boolean)
 
 @Serializable
+data class DayOffRequestBody(val reason: String)
+
+@Serializable
+data class DayOffResponse(val cancelledSessions: Int)
+
+@Serializable
 data class NoteRequestBody(val note: String)
 
 @Serializable

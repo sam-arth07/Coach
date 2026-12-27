@@ -3,6 +3,7 @@ package com.example.coach.feature.booking
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.MockLearnerRepository
 import com.example.coach.core.model.Booking
+import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.PastSummary
@@ -27,6 +28,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 
 /** The list of sessions and the page of one session. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -183,6 +185,37 @@ class SessionsViewModelTest {
         assertEquals("it has started", (effects.single() as SessionDetailContract.Effect.ShowSnackbar).message)
         assertNotNull(viewModel.state.value.booking)
         assertFalse(viewModel.state.value.isCancelling)
+    }
+
+    @Test
+    fun aCoachWhoIsIllTakesTheDayOff() = runTest {
+        // 23:00 and 01:00 in Kolkata, which are the same day in UTC.
+        val lateStart = FUTURE_MS + 17 * HOUR_MS + HOUR_MS / 2
+        val bookings = FakeBookings(booking("late", lateStart), booking("next", lateStart + 2 * HOUR_MS))
+        bookings.hours = BookingHours("Asia/Kolkata", 60)
+        val viewModel = SessionsViewModel(bookings, signedInAs(UserRole.COACH))
+        runCurrent()
+
+        viewModel.handleIntent(SessionsContract.Intent.OnTakeDayOffClicked(lateStart))
+        assertEquals(SessionsContract.DayOff(LocalDate(2100, 1, 1), sessions = 1), viewModel.state.value.dayOff)
+
+        // A failure keeps the reason for another try.
+        viewModel.handleIntent(SessionsContract.Intent.OnDayOffReasonChanged(" I'm unwell "))
+        bookings.failure = ApiException("no connection")
+        viewModel.handleIntent(SessionsContract.Intent.OnDayOffConfirmed)
+        runCurrent()
+        assertNull(viewModel.state.value.dayOff)
+        assertEquals(" I'm unwell ", viewModel.state.value.dayOffReason)
+
+        bookings.failure = null
+        viewModel.handleIntent(SessionsContract.Intent.OnTakeDayOffClicked(lateStart))
+        viewModel.handleIntent(SessionsContract.Intent.OnDayOffConfirmed)
+        runCurrent()
+        assertEquals("I'm unwell", bookings.cancelReason)
+        assertEquals(listOf(LocalDate(2100, 1, 1)), bookings.daysOff)
+        assertEquals(listOf("next"), viewModel.state.value.upcoming?.map { it.id })
+        assertEquals("", viewModel.state.value.dayOffReason)
+        assertNull(viewModel.state.value.dayOff)
     }
 
     @Test

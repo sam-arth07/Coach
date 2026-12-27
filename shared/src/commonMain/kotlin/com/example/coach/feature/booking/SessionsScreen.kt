@@ -57,6 +57,7 @@ fun SessionsScreen(
             }
         }
     ) { padding ->
+        state.dayOff?.let { DayOffDialog(it, state.dayOffReason, onIntent) }
         val upcoming = state.upcoming ?: return@CoachBaseScreen
         val past = state.past.orEmpty()
         if (state.past == null && upcoming.isEmpty()) return@CoachBaseScreen
@@ -81,7 +82,7 @@ fun SessionsScreen(
                 item { BookingSectionTitle("Upcoming") }
                 item { SecondaryText("Nothing booked right now") }
             }
-            upcomingDays(days, today, state.isCoachView, onIntent)
+            upcomingDays(days, today, state, now, onIntent)
             if (state.past == null && !state.isOutOfDate) item { SecondaryText("Loading your past sessions") }
             pastHeader(state, onIntent)
             items(past, key = { "past-${it.id}" }) { booking ->
@@ -109,15 +110,23 @@ fun SessionsScreen(
 private fun LazyListScope.upcomingDays(
     days: Map<LocalDate, List<Booking>>,
     today: LocalDate,
-    isCoachView: Boolean,
+    state: SessionsContract.State,
+    now: Long,
     onIntent: (SessionsContract.Intent) -> Unit
 ) {
     days.forEach { (day, sessions) ->
-        item { DayTitle(day.nearDateLabel(today), sessions.size) }
+        val toCancel = sessions.firstOrNull { state.hoursTimeZone != null && it.isStillAhead(now) }
+        item {
+            DayTitle(
+                day = day.nearDateLabel(today),
+                sessions = sessions.size,
+                onDayOff = toCancel?.let { { onIntent(SessionsContract.Intent.OnTakeDayOffClicked(it.startsAtEpochMs)) } }
+            )
+        }
         items(sessions, key = { "upcoming-${it.id}" }) { booking ->
             BookingCard(
                 booking = booking,
-                isCoachView = isCoachView,
+                isCoachView = state.isCoachView,
                 onClick = { onIntent(SessionsContract.Intent.OnSessionClicked(booking.id)) },
                 isUnderDay = true
             )
@@ -127,10 +136,15 @@ private fun LazyListScope.upcomingDays(
 
 /** How full the day is matters once there is more than one. */
 @Composable
-private fun DayTitle(day: String, sessions: Int, modifier: Modifier = Modifier) {
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-        BookingSectionTitle(day, Modifier.weight(1f))
-        if (sessions > 1) SecondaryText("$sessions sessions")
+private fun DayTitle(day: String, sessions: Int, onDayOff: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            BookingSectionTitle(day)
+            if (sessions > 1) SecondaryText(sessionCount(sessions))
+        }
+        if (onDayOff != null) {
+            CoachButton(text = "Take day off", onClick = onDayOff, variant = CoachButtonVariant.Text)
+        }
     }
 }
 

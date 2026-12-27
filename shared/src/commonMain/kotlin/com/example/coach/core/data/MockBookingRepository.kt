@@ -13,6 +13,7 @@ import com.example.coach.core.model.Progress
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.PagedResponse
+import com.example.coach.core.time.dateIn
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +22,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 private const val HOUR_MS = 3_600_000L
 private const val SESSION_MINUTES = 60
@@ -170,6 +173,14 @@ class MockBookingRepository(
             }
         }
         return bookings.value.first { it.id == id }
+    }
+
+    override suspend fun takeDayOff(day: LocalDate, reason: String): Int {
+        delay(300)
+        val timeZone = TimeZone.currentSystemDefault()
+        val off = bookings.value.filter { it.upcoming && it.startsAtEpochMs.dateIn(timeZone) == day }
+        off.forEach { cancel(it.id, reason) }
+        return off.size
     }
 
     override suspend fun cancel(id: String, reason: String): Booking {

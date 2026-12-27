@@ -41,6 +41,7 @@ interface CoacheeHomeContract {
         val savedCoaches: List<Coach> = emptyList(),
         /** When each coach can be booked next, by their id. Empty until it has loaded. */
         val nextFree: Map<String, Long> = emptyMap(),
+        val isNextFreeLoaded: Boolean = false,
         /** Whether the grid has only the saved coaches, filtered like the others. */
         val isShowingSaved: Boolean = false,
         val filters: CoachFilters = CoachFilters(),
@@ -65,7 +66,7 @@ interface CoacheeHomeContract {
 
         /** What to offer another session like, once nothing is booked and unless the coach has no free time. */
         val sessionToRepeat: Booking?
-            get() = lastSession?.takeIf { nextSession == null && (nextFree.isEmpty() || it.coachId in nextFree) }
+            get() = lastSession?.takeIf { nextSession == null && (!isNextFreeLoaded || it.coachId in nextFree) }
 
         /** For booking again with one tap. A chat has no photo, so it comes from the list. */
         val myCoaches: List<MyCoach>
