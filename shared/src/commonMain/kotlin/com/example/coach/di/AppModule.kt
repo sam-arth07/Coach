@@ -6,6 +6,7 @@ import com.example.coach.core.auth.MockAuthClient
 import com.example.coach.core.auth.NoOpAuthTokenProvider
 import com.example.coach.core.auth.createAuthClient
 import com.example.coach.core.auth.createAuthTokenProvider
+import com.example.coach.core.data.AccountCache
 import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
@@ -141,13 +142,14 @@ val appModule = module {
             MockProfileImageRepository()
         }
     }
+    single { AccountCache(get(), get()) }
     single<QueriesRepository> {
-        if (NetworkConfig.useRemoteBackend) RemoteQueriesRepository(get(), get(), get(), get()) else MockQueriesRepository()
+        if (NetworkConfig.useRemoteBackend) RemoteQueriesRepository(get(), get(), get(), get(), get()) else MockQueriesRepository()
     }
     single<InterestRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteInterestRepository(get()) else MockInterestRepository(get())
     }
-    single { SavedSessions(get(), get()) }
+    single { SavedSessions(get()) }
     single<BookingRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteBookingRepository(get(), get(), get()) else MockBookingRepository(get(), get())
     }
@@ -155,7 +157,7 @@ val appModule = module {
         if (NetworkConfig.useRemoteBackend) RemoteLearnerRepository(get()) else MockLearnerRepository()
     }
     single<PracticeRepository> {
-        if (NetworkConfig.useRemoteBackend) RemotePracticeRepository(get(), get()) else MockPracticeRepository()
+        if (NetworkConfig.useRemoteBackend) RemotePracticeRepository(get(), get(), get()) else MockPracticeRepository()
     }
     single<ReviewRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteReviewRepository(get()) else MockReviewRepository()

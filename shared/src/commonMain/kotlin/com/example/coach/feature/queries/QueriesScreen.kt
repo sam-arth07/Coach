@@ -42,6 +42,7 @@ import com.example.coach.designsystem.components.CoachSearchField
 import com.example.coach.designsystem.components.CoachShimmerBox
 import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
+import com.example.coach.feature.booking.OutOfDateText
 import com.example.coach.feature.booking.currentMinute
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant
@@ -124,6 +125,7 @@ private fun ThreadList(
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
                         ) {
+                            if (state.isOutOfDate) item { OutOfDateText() }
                             items(state.shownThreads, key = { it.id }) { thread ->
                                 ThreadCard(
                                     thread = thread,

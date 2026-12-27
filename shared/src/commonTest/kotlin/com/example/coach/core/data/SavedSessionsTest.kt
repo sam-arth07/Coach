@@ -22,8 +22,10 @@ class SavedSessionsTest {
 
     /** What a launch of the app starts with. */
     private fun TestScope.launchApp() = SavedSessions(
-        store,
-        SessionManager(auth, FakeUserRepository(listOf(UserRole.COACH), setOf(UserRole.COACH)), store, backgroundScope)
+        AccountCache(
+            store,
+            SessionManager(auth, FakeUserRepository(listOf(UserRole.COACH), setOf(UserRole.COACH)), store, backgroundScope)
+        )
     ).also { runCurrent() }
 
     @Test
@@ -55,7 +57,7 @@ class SavedSessionsTest {
 
     @Test
     fun ignoresWhatItCannotRead() = runTest {
-        store.writeCache("sessions.coach", "{}")
+        store.writeCache("sessions.coach", "{\"userId\":\"user-1\",\"json\":\"{}\"}")
         assertEquals(emptyList(), launchApp().load(asCoach = true))
     }
 }

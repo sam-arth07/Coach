@@ -167,6 +167,7 @@ class QueriesViewModel(
                         selectedThread = threads.firstOrNull { t -> t.id == it.selectedThread?.id }
                             ?: it.selectedThread,
                         isLoading = inbox == Inbox.Loading,
+                        isOutOfDate = (inbox as? Inbox.Loaded)?.isOutOfDate == true,
                         error = (inbox as? Inbox.Failed)?.message
                     )
                 }
