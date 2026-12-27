@@ -99,6 +99,8 @@ private fun ThreadList(
                     modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
                 )
             }
+            // Not in the list, which keeps its first chat on top when something is added above it.
+            if (state.isOutOfDate) OutOfDateText(Modifier.padding(bottom = CoachTheme.spacing.small))
             // Thread list / loading / empty state
             Box(modifier = Modifier.weight(1f)) {
                 when {
@@ -125,7 +127,6 @@ private fun ThreadList(
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
                         ) {
-                            if (state.isOutOfDate) item { OutOfDateText() }
                             items(state.shownThreads, key = { it.id }) { thread ->
                                 ThreadCard(
                                     thread = thread,
