@@ -349,11 +349,14 @@ private fun BrowseTop(
                 color = CoachTheme.colors.textPrimary,
                 modifier = Modifier.weight(1f)
             )
-            Text(
-                text = "${state.filteredCoaches.size}",
-                style = CoachTheme.typography.bodyMedium,
-                color = CoachTheme.colors.textSecondary
-            )
+            // Without any, how many there are isn't known yet.
+            if (state.allCoaches.isNotEmpty()) {
+                Text(
+                    text = "${state.filteredCoaches.size}",
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary
+                )
+            }
         }
 
         Spacer(Modifier.height(CoachTheme.spacing.small))

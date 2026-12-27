@@ -550,6 +550,27 @@ class QueriesViewModelTest {
         viewModel.searchFor("coach 8")
         advanceTimeBy(1_000)
         assertFalse(viewModel.state.value.isSearching)
+        assertTrue(viewModel.state.value.isSearchFailed)
         assertEquals(11, viewModel.shownNames().size)
+    }
+
+    @Test
+    fun chatsFromEarlierAreNotTakenForAllOfThem() = runTest {
+        val viewModel = viewModel()
+        val asha = thread("a").copy(coachName = "Asha")
+        queries.inbox.value = Inbox.Loaded(listOf(asha), isSaved = true)
+        queries.isOffline = true
+        viewModel.handleIntent(QueriesContract.Intent.Load())
+        runCurrent()
+
+        viewModel.searchFor("ravi")
+        advanceTimeBy(1_000)
+        assertEquals(listOf("ravi"), queries.searches)
+        assertTrue(viewModel.state.value.isSearchFailed)
+
+        queries.inbox.value = Inbox.Loaded(listOf(asha, thread("r").copy(coachName = "Ravi")))
+        runCurrent()
+        assertFalse(viewModel.state.value.isSearchFailed)
+        assertEquals(listOf("Ravi"), viewModel.shownNames())
     }
 }

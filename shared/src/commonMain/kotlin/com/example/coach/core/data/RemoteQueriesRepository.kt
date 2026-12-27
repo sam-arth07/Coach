@@ -78,7 +78,7 @@ class RemoteQueriesRepository(
         val key = if (asCoach) "chats.coach" else "chats.coachee"
         val saved = cache.load<List<QueryThread>>(key).orEmpty()
         combine(visibility.isVisible, inboxChanges) { isVisible, _ -> isVisible }.collectLatest { isVisible ->
-            if (!hasLoaded) send(if (saved.isEmpty()) Inbox.Loading else Inbox.Loaded(saved))
+            if (!hasLoaded) send(if (saved.isEmpty()) Inbox.Loading else Inbox.Loaded(saved, isSaved = true))
             while (isVisible) {
                 try {
                     send(Inbox.Loaded(cache.saving(key) { fetchInbox(asCoach) }))
@@ -92,7 +92,7 @@ class RemoteQueriesRepository(
                             if (saved.isEmpty()) {
                                 Inbox.Failed(e.message ?: "Couldn't load your conversations")
                             } else {
-                                Inbox.Loaded(saved, isOutOfDate = true)
+                                Inbox.Loaded(saved, isSaved = true, isOutOfDate = true)
                             }
                         )
                     }

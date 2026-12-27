@@ -9,8 +9,15 @@ sealed interface Inbox {
     /** Never loaded so far. Once it has, a lost connection only delays updates. */
     data class Failed(val message: String) : Inbox
 
-    /** @param isOutOfDate These are from earlier, and the newest couldn't be loaded. */
-    data class Loaded(val threads: List<QueryThread>, val isOutOfDate: Boolean = false) : Inbox
+    /**
+     * @param isSaved These are the few this phone kept from earlier, so any other may be missing.
+     * @param isOutOfDate And the newest couldn't be loaded.
+     */
+    data class Loaded(
+        val threads: List<QueryThread>,
+        val isSaved: Boolean = false,
+        val isOutOfDate: Boolean = false
+    ) : Inbox
 
     val hasUnread: Boolean
         get() = this is Loaded && threads.any { it.unread }
