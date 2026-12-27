@@ -59,7 +59,6 @@ fun SessionDetailScreen(
             if (state.isOutOfDate) OutOfDateText()
             BookingSummary(booking, state.isCoachView, otherName)
             JoinSession(state, otherFirstName, onIntent)
-            FindSession(state, otherFirstName, onIntent)
             if (state.canSetPaid) PaidSwitch(state, onIntent)
             SummaryOfSession(state, booking, otherFirstName, onIntent)
             if (booking.note.isNotBlank()) {
