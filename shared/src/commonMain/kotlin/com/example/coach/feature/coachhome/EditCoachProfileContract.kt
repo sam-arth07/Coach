@@ -121,6 +121,9 @@ interface EditCoachProfileContract {
 
         /** The last step has a screen of its own, which takes the place of this one. */
         data object ContinueWithSessionHours : Effect
+
+        /** The coach has set up enough for coachees to book them, which they couldn't before. */
+        data object NavigateToReady : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info

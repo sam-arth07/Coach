@@ -90,6 +90,10 @@ data class CoachProfile(
             else -> ListingStatus.LISTED
         }
 
+    /** Whether a coachee who finds the coach can also book them. */
+    val isBookable: Boolean
+        get() = listingStatus == ListingStatus.LISTED && sessionDays.isNotEmpty()
+
     /**
      * What is still open, in the order to go through it: first what keeps the coach out of the lists. Taking
      * coachees and the hours for them come last, once there is something to show them.

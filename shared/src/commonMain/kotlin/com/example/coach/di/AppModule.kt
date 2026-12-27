@@ -71,6 +71,7 @@ import com.example.coach.feature.coacheehome.CoacheeHomeViewModel
 import com.example.coach.feature.coacheehome.CoacheeProfileViewModel
 import com.example.coach.feature.coachhome.CoachHomeViewModel
 import com.example.coach.feature.coachhome.CoachProfileViewModel
+import com.example.coach.feature.coachhome.CoachReadyViewModel
 import com.example.coach.feature.coachhome.EditCoachProfileViewModel
 import com.example.coach.feature.learner.LearnerViewModel
 import com.example.coach.feature.learner.LearnersViewModel
@@ -197,6 +198,7 @@ val appModule = module {
     viewModelOf(::DeleteAccountViewModel)
     viewModelOf(::SessionDetailViewModel)
     viewModelOf(::SessionHoursViewModel)
+    viewModelOf(::CoachReadyViewModel)
     viewModelOf(::SessionTimesViewModel)
     viewModelOf(::LearnerViewModel)
     viewModelOf(::LearnersViewModel)

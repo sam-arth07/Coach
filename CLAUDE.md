@@ -89,7 +89,7 @@ Adding a screen requires touching four places:
 
 ### The coach's profile
 
-`EditCoachProfile*` is one long form for changes (`ProfileSectionForm` draws each part), and with a `section` the same form one step at a time, through `CoachProfile.setupSteps`. That is how a new coach starts after onboarding and what "Do it now" on their home screen opens. Each step is saved on its own. A new step needs a `ProfileSection` with a line in `checklist()` and in `ProfileSectionForm`.
+`EditCoachProfile*` is one long form for changes (`ProfileSectionForm` draws each part), and with a `section` the same form one step at a time, through `CoachProfile.setupSteps`. That is how a new coach starts after onboarding and what "Do it now" on their home screen opens. Each step is saved on its own. Once coachees can book the coach for the first time (`isBookable`), `CoachReady*` celebrates it and offers to share their page. A new step needs a `ProfileSection` with a line in `checklist()` and in `ProfileSectionForm`.
 
 ### Sessions (booking)
 

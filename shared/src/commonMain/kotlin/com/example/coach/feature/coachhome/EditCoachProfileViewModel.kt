@@ -35,6 +35,8 @@ class EditCoachProfileViewModel(
 
     private var loaded = false
 
+    private var wasBookable = true
+
     /** Steps the coach saved or skipped, which don't come again this time. */
     private val visited = mutableSetOf<ProfileSection>()
 
@@ -269,6 +271,10 @@ class EditCoachProfileViewModel(
             return
         }
         viewModelScope.launch {
+            if (next == null && !wasBookable && profile.isBookable) {
+                _effect.emit(EditCoachProfileContract.Effect.NavigateToReady)
+                return@launch
+            }
             if (profile.isComplete) {
                 _effect.emit(
                     EditCoachProfileContract.Effect.ShowSnackbar("Your profile is complete", CoachSnackbarType.Success)
@@ -339,6 +345,7 @@ class EditCoachProfileViewModel(
                 return@launch
             }
             val profile = profileRepository.profile.value
+            wasBookable = profile.isBookable
             val categories = runCatching { coachRepository.getCategories() }.getOrDefault(emptyList())
             _state.update {
                 it.copy(

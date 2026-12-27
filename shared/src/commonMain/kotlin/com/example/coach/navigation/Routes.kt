@@ -28,6 +28,9 @@ sealed interface Routes : NavKey {
     data object SelfieCapture : Routes
 
     @Serializable
+    data object CoachReady : Routes
+
+    @Serializable
     data object CoacheeHome : Routes
 
     @Serializable

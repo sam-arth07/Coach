@@ -84,6 +84,9 @@ interface SessionHoursContract {
     sealed interface Effect {
         data object NavigateBack : Effect
         data object NavigateToSessionTimes : Effect
+
+        /** These hours were the last thing missing before coachees can book. */
+        data object NavigateToReady : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info

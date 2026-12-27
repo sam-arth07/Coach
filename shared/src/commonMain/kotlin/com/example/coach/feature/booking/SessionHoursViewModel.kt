@@ -142,11 +142,20 @@ class SessionHoursViewModel(
         _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             try {
+                // Without an answer there is nothing to compare with, so nothing to celebrate.
+                val wasBookable = runCatching {
+                    profileRepository.ensureLoaded()
+                    profileRepository.profile.value.isBookable
+                }.getOrDefault(true)
                 bookingRepository.saveHours(s.hours.copy(meetingLink = s.hours.meetingLink?.let(::meetingLinkIn)))
                 // The days on the profile follow from the hours. If this fails they
                 // are only out of date on this phone, until the next launch.
                 runCatching { profileRepository.reload() }
                 _state.update { it.copy(saved = s.hours) }
+                if (!wasBookable && profileRepository.profile.value.isBookable) {
+                    _effect.emit(SessionHoursContract.Effect.NavigateToReady)
+                    return@launch
+                }
                 val message = if (s.hours.windows.isEmpty()) "Saved. Nobody can book you now" else "Hours saved"
                 _effect.emit(SessionHoursContract.Effect.ShowSnackbar(message, CoachSnackbarType.Success))
                 _effect.emit(SessionHoursContract.Effect.NavigateBack)
