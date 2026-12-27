@@ -88,6 +88,10 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
 
     override suspend fun getFreeTimes(coachId: String) = FreeTimes(60, freeTimes)
 
+    var suggestedTimes = emptyList<Long>()
+
+    override suspend fun getSuggestedTimes(coachId: String) = FreeTimes(60, suggestedTimes)
+
     val nextFree = MutableStateFlow(emptyMap<String, NextFree>())
 
     override fun nextFreeTimes(): Flow<Result<Map<String, NextFree>>> =

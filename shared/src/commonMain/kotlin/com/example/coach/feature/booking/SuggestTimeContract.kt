@@ -3,14 +3,19 @@ package com.example.coach.feature.booking
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.datetime.LocalDate
 
-/** The coach picks one of their free times and proposes it to a learner in their chat. */
+/** The coach picks a time, free or outside their hours, and proposes it to a learner in their chat. */
 interface SuggestTimeContract {
     data class State(
         val times: TimeChoice = TimeChoice(),
+        /** Whether [times] are those outside the coach's hours, which only this learner can book. */
+        val isOutsideHours: Boolean = false,
         val isSending: Boolean = false,
         val isLoading: Boolean = true,
         val error: String? = null
     ) {
+        /** Without hours there is no length for a session, and nothing can be booked. */
+        val hasHours: Boolean get() = times.sessionMinutes > 0
+
         val canSend: Boolean get() = times.selectedTime != null && !isSending
     }
 
@@ -20,6 +25,9 @@ interface SuggestTimeContract {
         data object OnRetryClicked : Intent
         data class OnDaySelected(val day: LocalDate) : Intent
         data class OnTimeSelected(val startsAtEpochMs: Long) : Intent
+
+        /** Changes between the free times and those outside the hours. */
+        data object OnOtherTimesClicked : Intent
         data object OnSendClicked : Intent
         data object OnHoursClicked : Intent
         data object OnBackClicked : Intent

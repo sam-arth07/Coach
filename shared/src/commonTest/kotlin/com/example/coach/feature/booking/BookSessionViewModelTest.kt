@@ -90,6 +90,16 @@ class BookSessionViewModelTest {
     }
 
     @Test
+    fun aTimeSuggestedOnlyToThemCanBeBooked() = runTest {
+        val outsideHours = FUTURE_MS + HOUR_MS / 2
+        bookings.suggestedTimes = listOf(outsideHours, FUTURE_MS)
+        send(BookSessionContract.Intent.Load("c1", outsideHours))
+        assertTrue(viewModel.state.value.isReviewing)
+        assertEquals(outsideHours, viewModel.state.value.times.selectedTime)
+        assertEquals((bookings.freeTimes + outsideHours).sorted(), viewModel.state.value.times.freeTimes)
+    }
+
+    @Test
     fun aCoachOnABreakIsOnlyAskedByPeopleTheyKnow() = runTest {
         val paused = Coaches.getCoachById("c1").copy(acceptingRequests = false)
         assertFalse(BookSessionContract.State(paused).canAskForTime)

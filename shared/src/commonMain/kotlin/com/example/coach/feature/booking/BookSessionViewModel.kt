@@ -7,6 +7,7 @@ import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.RequestIds
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.network.CreateBookingRequestBody
@@ -124,7 +125,7 @@ class BookSessionViewModel(
             try {
                 val coach = coachRepository.getCoachById(coachId)
                     ?: throw ApiException("This coach is no longer listed", httpStatus = 404)
-                val free = bookingRepository.getFreeTimes(coachId)
+                val free = getTimes(coachId)
                 _state.update {
                     it.copy(
                         isLoading = false,
@@ -143,12 +144,19 @@ class BookSessionViewModel(
         }
     }
 
+    /** With the times that the coach suggested only to this learner. */
+    private suspend fun getTimes(coachId: String): FreeTimes {
+        val free = bookingRepository.getFreeTimes(coachId)
+        val suggested = bookingRepository.getSuggestedTimes(coachId).startsAtEpochMs
+        return free.copy(startsAtEpochMs = (free.startsAtEpochMs + suggested).distinct().sorted())
+    }
+
     /** Whoever comes back to "No free times" may have just been told that there are some. */
     private fun refreshIfNothingFree(coachId: String) {
         val s = _state.value
         if (s.isLoading || s.coach == null || s.times.freeTimes.isNotEmpty()) return
         viewModelScope.launch {
-            runCatching { bookingRepository.getFreeTimes(coachId) }.onSuccess { free ->
+            runCatching { getTimes(coachId) }.onSuccess { free ->
                 _state.update { it.copy(times = it.times.withFreeTimes(free)) }
             }
             loadAlert(coachId)
@@ -248,7 +256,7 @@ class BookSessionViewModel(
         if (api?.isTimeTaken == true) {
             _state.update { it.copy(isReviewing = false, times = it.times.withTaken(time)) }
             // Others may be gone as well. If this fails, the next attempt finds out.
-            runCatching { bookingRepository.getFreeTimes(coachId) }.onSuccess { free ->
+            runCatching { getTimes(coachId) }.onSuccess { free ->
                 _state.update { it.copy(times = it.times.withFreeTimes(free)) }
             }
             loadAlert(coachId)

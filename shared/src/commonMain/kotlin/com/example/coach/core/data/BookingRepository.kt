@@ -37,6 +37,12 @@ interface BookingRepository {
     /** The times in the next two weeks at which [coachId] can be booked. */
     suspend fun getFreeTimes(coachId: String): FreeTimes
 
+    /**
+     * The times [coachId] suggested to the signed-in learner that can still be booked. Nobody else can
+     * book the ones outside the coach's hours, which [getFreeTimes] doesn't have.
+     */
+    suspend fun getSuggestedTimes(coachId: String): FreeTimes
+
     /** When each coach can be booked, by their id. Coaches without a free time are left out. */
     fun nextFreeTimes(): Flow<Result<Map<String, NextFree>>>
 
