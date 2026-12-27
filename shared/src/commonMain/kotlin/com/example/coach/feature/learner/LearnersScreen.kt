@@ -28,6 +28,7 @@ import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachEmptyState
+import com.example.coach.designsystem.components.CoachInlineButton
 import com.example.coach.designsystem.components.CoachProfileAvatar
 import com.example.coach.designsystem.components.CoachSearchField
 import com.example.coach.designsystem.components.CoachTopBar
@@ -119,6 +120,12 @@ private fun LearnerCard(learner: ListedLearner, nowEpochMs: Long, onIntent: (Lea
                         color = CoachTheme.colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (learner.isAway(nowEpochMs)) {
+                    CoachInlineButton(
+                        text = "Ask them back",
+                        onClick = { onIntent(LearnersContract.Intent.OnAskBackClicked(learner)) }
                     )
                 }
             }

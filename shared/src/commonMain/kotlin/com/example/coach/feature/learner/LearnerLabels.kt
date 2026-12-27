@@ -6,6 +6,21 @@ import com.example.coach.core.time.dateLabel
 import com.example.coach.core.time.nearStartLabel
 import kotlinx.datetime.TimeZone
 
+/** Most people meet weekly, so by now they have left out at least one. */
+private const val AWAY_AFTER_MS = 14L * 24 * 60 * 60_000
+
+/** They came before, not lately, and nothing is booked. */
+internal fun ListedLearner.isAway(nowEpochMs: Long): Boolean =
+    !accountDeleted && nextSessionAtEpochMs == null &&
+        lastSessionAtEpochMs != null && nowEpochMs - lastSessionAtEpochMs >= AWAY_AFTER_MS
+
+/** A message the coach can change before sending it. */
+internal fun ListedLearner.askBack(): String {
+    val firstName = name.trim().substringBefore(' ')
+    val greeting = if (firstName.isEmpty()) "Hi!" else "Hi $firstName!"
+    return "$greeting It's been a while since our last session. Would you like to book another one?"
+}
+
 /** "Next: Tomorrow, 5:00 PM", or when the last one was if nothing is booked. */
 internal fun ListedLearner.sessionLabel(nowEpochMs: Long, timeZone: TimeZone): String = when {
     nextSessionAtEpochMs != null && nextSessionAtEpochMs <= nowEpochMs -> "Session happening now"
