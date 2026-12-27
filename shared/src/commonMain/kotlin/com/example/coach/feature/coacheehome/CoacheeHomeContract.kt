@@ -28,6 +28,9 @@ interface CoacheeHomeContract {
         val searchResults: List<Coach> = emptyList(),
         val isSearching: Boolean = false,
         val searchFailed: Boolean = false,
+        /** [allCoaches] are only the few this phone kept from earlier. */
+        val isSaved: Boolean = false,
+
         // Loading / error
         val isLoading: Boolean = false,
         /** Why the newest coaches aren't there. Ones from earlier may be. */

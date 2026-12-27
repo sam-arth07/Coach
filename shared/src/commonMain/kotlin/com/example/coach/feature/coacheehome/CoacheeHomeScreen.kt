@@ -349,8 +349,8 @@ private fun BrowseTop(
                 color = CoachTheme.colors.textPrimary,
                 modifier = Modifier.weight(1f)
             )
-            // Without any, how many there are isn't known yet.
-            if (state.allCoaches.isNotEmpty()) {
+            // Until they have loaded, how many there are isn't known.
+            if (state.isShowingSaved || (state.allCoaches.isNotEmpty() && !state.isSaved)) {
                 Text(
                     text = "${state.filteredCoaches.size}",
                     style = CoachTheme.typography.bodyMedium,
@@ -375,6 +375,8 @@ private fun NoCoaches(state: CoacheeHomeContract.State, modifier: Modifier = Mod
             "No saved coaches" to "Tap the heart on a coach to keep them here."
         // With no coaches at all, changing the filters can't help.
         !state.isShowingSaved && state.allCoaches.isEmpty() -> "No coaches yet" to "Check back soon!"
+        !state.isShowingSaved && state.isSaved ->
+            "No match so far" to "Not all coaches have loaded yet. Your filters stay until they have."
         else -> "No coaches match your filters" to "Try adjusting your location or filters"
     }
     Column(

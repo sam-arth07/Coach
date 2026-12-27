@@ -55,7 +55,7 @@ class CoacheeHomeViewModel(
 
     init {
         val savedCoaches = coachRepository.savedCoaches()
-        if (savedCoaches.isNotEmpty()) showCoaches(coachRepository.savedCategories(), savedCoaches)
+        if (savedCoaches.isNotEmpty()) showCoaches(coachRepository.savedCategories(), savedCoaches, isSaved = true)
         loadHome()
         // A guest can sign in from here and come back to this same screen.
         viewModelScope.launch {
@@ -203,7 +203,7 @@ class CoacheeHomeViewModel(
         }
     }
 
-    private fun showCoaches(categories: List<Category>, coaches: List<Coach>) {
+    private fun showCoaches(categories: List<Category>, coaches: List<Coach>, isSaved: Boolean = false) {
         val locations = coaches.inPersonLocations()
         _state.update { s ->
             val selected = s.selectedLocation?.takeIf { name -> locations.any { it.name.equals(name, ignoreCase = true) } }
@@ -212,7 +212,8 @@ class CoacheeHomeViewModel(
                 locations = locations,
                 selectedLocation = selected,
                 categories = categories,
-                allCoaches = coaches
+                allCoaches = coaches,
+                isSaved = isSaved
             ).filtered()
         }
     }
