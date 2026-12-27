@@ -1,7 +1,6 @@
 package com.example.coach.feature.aftersession
 
 import com.example.coach.core.model.Booking
-import com.example.coach.designsystem.components.CoachSnackbarType
 
 /**
  * The card on both home screens about a session that just took place. The learner is asked
@@ -33,6 +32,5 @@ interface AfterSessionContract {
 
         /** Nothing is public before the learner has sent it there. */
         data class NavigateToRating(val threadId: String, val rating: Int) : Effect
-        data class ShowSnackbar(val message: String, val type: CoachSnackbarType = CoachSnackbarType.Info) : Effect
     }
 }

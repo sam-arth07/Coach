@@ -71,7 +71,7 @@ private const val MAX_NEW_MESSAGES = 3
 fun CoachHomeScreen(
     state: CoachHomeContract.State,
     onIntent: (CoachHomeContract.Intent) -> Unit,
-    afterSession: @Composable () -> Unit = {}
+    afterSession: @Composable (Modifier) -> Unit = {}
 ) {
     val next = state.sessions?.firstOrNull()
     CoachBaseScreen(
@@ -124,7 +124,7 @@ fun CoachHomeScreen(
                 onClick = { onIntent(CoachHomeContract.Intent.OnSessionClicked(it)) }
             )
 
-            afterSession()
+            afterSession(Modifier)
 
             if (state.unreadThreads.isNotEmpty()) {
                 NewMessages(threads = state.unreadThreads, onIntent = onIntent)

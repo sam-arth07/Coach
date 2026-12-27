@@ -1,6 +1,7 @@
 package com.example.coach.feature.booking
 
 import com.example.coach.core.auth.AuthState
+import com.example.coach.core.link.coachPageUrl
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.session.FakeAuthClient
@@ -18,6 +19,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -42,7 +44,7 @@ class SessionTimesViewModelTest {
         val users = FakeUserRepository(listOf(UserRole.COACH), setOf(UserRole.COACH))
         val session = SessionManager(auth, users, InMemorySessionStore(), backgroundScope)
         runCurrent()
-        viewModel = SessionTimesViewModel(bookings, session)
+        viewModel = SessionTimesViewModel(bookings, session, users)
         viewModel.handleIntent(SessionTimesContract.Intent.Load)
         runCurrent()
     }
@@ -121,6 +123,30 @@ class SessionTimesViewModelTest {
         runCurrent()
 
         assertEquals(setOf(FUTURE_MS), bookings.closed)
+    }
+
+    @Test
+    fun sharingLeavesOutWhatIsClosed() = runTest {
+        open()
+        val effects = mutableListOf<SessionTimesContract.Effect>()
+        backgroundScope.launch { viewModel.effect.collect { effects += it } }
+        tapFirst()
+        viewModel.handleIntent(SessionTimesContract.Intent.OnShareClicked)
+        runCurrent()
+        val open = listOf(FUTURE_MS + HOUR_MS, FUTURE_MS + 48 * HOUR_MS)
+        val text = freeTimesText(open, coachPageUrl("1"), TimeZone.currentSystemDefault())
+        assertEquals<List<SessionTimesContract.Effect>>(listOf(SessionTimesContract.Effect.ShareText(text)), effects)
+        assertFalse(viewModel.state.value.isPreparingShare)
+    }
+
+    @Test
+    fun theMessageHasTheTimesOfEachDay() {
+        val times = listOf(7.0, 8.5, 17.0, 48.0).map { FUTURE_MS + (it * HOUR_MS).toLong() }
+        assertEquals(
+            "I'm free for a session at these times:\n\n" +
+                "Fri 1 Jan: 7, 8:30 AM, 5 PM\nSun 3 Jan: 12 AM\n\nBook yours here: url",
+            freeTimesText(times, "url", TimeZone.UTC)
+        )
     }
 
     @Test

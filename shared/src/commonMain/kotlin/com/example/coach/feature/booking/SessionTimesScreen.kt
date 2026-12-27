@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +20,7 @@ import com.composables.icons.lucide.X
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.time.timeLabel
 import com.example.coach.designsystem.components.CoachBaseScreen
+import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachEmptyState
 import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.components.CoachTopBar
@@ -37,7 +39,7 @@ fun SessionTimesScreen(
         isLoading = state.isLoading && state.times.isEmpty(),
         error = state.error,
         onRetry = { onIntent(SessionTimesContract.Intent.Load) },
-        topBar = { CoachTopBar("Close a time", onBack = { onIntent(SessionTimesContract.Intent.OnBackClicked) }) }
+        topBar = { CoachTopBar("My free times", onBack = { onIntent(SessionTimesContract.Intent.OnBackClicked) }) }
     ) { padding ->
         if (state.times.isEmpty()) {
             // While loading, the indicator says enough.
@@ -61,6 +63,13 @@ fun SessionTimesScreen(
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
         ) {
+            CoachButton(
+                text = "Share my free times",
+                onClick = { onIntent(SessionTimesContract.Intent.OnShareClicked) },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = state.openTimes.isNotEmpty(),
+                loading = state.isPreparingShare
+            )
             SecondaryText("Something else on? Tap a time to close it, and nobody can book it. Tap again to open it.")
             BookingSectionTitle("Day")
             DayPicker(days = state.days, selectedDay = state.selectedDay, onDayClick = {

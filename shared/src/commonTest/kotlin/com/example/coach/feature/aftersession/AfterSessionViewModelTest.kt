@@ -15,7 +15,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlinx.coroutines.CompletableDeferred
@@ -103,14 +102,11 @@ class AfterSessionViewModelTest {
     }
 
     @Test
-    fun aPaymentIsNotedAndAFailureSaysSo() = runTest {
+    fun aPaymentIsNotedOnceItWorks() = runTest {
         val bookings = FakeBookings(ended("b1", 1))
         openAs(UserRole.COACH, bookings)
-        val effects = mutableListOf<AfterSessionContract.Effect>()
-        backgroundScope.launch { viewModel.effect.collect { effects += it } }
         bookings.failure = IllegalStateException("offline")
         send(AfterSessionContract.Intent.OnPaidClicked)
-        assertIs<AfterSessionContract.Effect.ShowSnackbar>(effects.single())
         assertEquals(false, viewModel.state.value.session?.paid)
 
         bookings.failure = null

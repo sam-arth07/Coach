@@ -445,17 +445,19 @@ private fun CoachApp() {
                                 }
                             }
 
-                            CoacheeHomeScreen(
-                                state = state,
-                                onIntent = { intent ->
-                                    coacheeHomeViewModel.handleIntent(intent)
-                                },
-                                afterSession = { AfterSessionHost(navViewModel, isAppVisible, it) },
-                                practice = practice,
-                                onPracticeIntent = { intent ->
-                                    practiceViewModel.handleIntent(intent)
-                                }
-                            )
+                            AfterSessionHost(navViewModel, isAppVisible) { afterSession ->
+                                CoacheeHomeScreen(
+                                    state = state,
+                                    onIntent = { intent ->
+                                        coacheeHomeViewModel.handleIntent(intent)
+                                    },
+                                    afterSession = afterSession,
+                                    practice = practice,
+                                    onPracticeIntent = { intent ->
+                                        practiceViewModel.handleIntent(intent)
+                                    }
+                                )
+                            }
                         }
                         entry<Routes.CoachList> { key ->
                             val coachListViewModel: CoachListViewModel = koinViewModel()
@@ -576,13 +578,15 @@ private fun CoachApp() {
 
                             val isAppVisible by visibility.isVisible.collectAsState()
 
-                            CoachHomeScreen(
-                                state = state,
-                                onIntent = { intent ->
-                                    coachHomeViewModel.handleIntent(intent)
-                                },
-                                afterSession = { AfterSessionHost(navViewModel, isAppVisible) }
-                            )
+                            AfterSessionHost(navViewModel, isAppVisible) { afterSession ->
+                                CoachHomeScreen(
+                                    state = state,
+                                    onIntent = { intent ->
+                                        coachHomeViewModel.handleIntent(intent)
+                                    },
+                                    afterSession = afterSession
+                                )
+                            }
                         }
                         entry<Routes.CoachProfile> {
                             val coachProfileViewModel: CoachProfileViewModel = koinViewModel()
@@ -1165,6 +1169,8 @@ private fun CoachApp() {
                             val sessionTimesViewModel: SessionTimesViewModel = koinViewModel()
                             val state by sessionTimesViewModel.state.collectAsState()
 
+                            val shareText = rememberShareText()
+
                             LaunchedEffect(sessionTimesViewModel) {
                                 sessionTimesViewModel.handleIntent(SessionTimesContract.Intent.Load)
                             }
@@ -1178,6 +1184,7 @@ private fun CoachApp() {
                                         SessionTimesContract.Effect.NavigateToHours -> {
                                             navViewModel.navigateTo(Routes.SessionHours)
                                         }
+                                        is SessionTimesContract.Effect.ShareText -> shareText(effect.text)
                                     }
                                 }
                             }

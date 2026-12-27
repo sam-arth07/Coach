@@ -10,6 +10,7 @@ import com.example.coach.core.time.dateLabel
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -33,6 +34,7 @@ class SessionsViewModel(
     val effect = _effect.asSharedFlow()
 
     private var pastJob: Job? = null
+    private var zoneJob: Job? = null
 
     init {
         val saved = bookingRepository.savedUpcoming(isCoachView)
@@ -160,8 +162,11 @@ class SessionsViewModel(
     /** A day off in an old zone could be another day, so there is none to take if this fails. */
     private fun loadTimeZone() {
         if (!isCoachView) return
-        viewModelScope.launch {
+        zoneJob?.cancel()
+        zoneJob = viewModelScope.launch {
             val zone = runCatching { bookingRepository.getHours().timeZone?.let(TimeZone::of) }.getOrNull()
+            // A newer request replaced this one.
+            ensureActive()
             _state.update { it.copy(hoursTimeZone = zone) }
         }
     }
@@ -171,6 +176,7 @@ class SessionsViewModel(
 
     private fun loadPast(isUnpaidOnly: Boolean = _state.value.isUnpaidOnly) {
         loadEarnings()
+        if (_state.value.hoursTimeZone == null && zoneJob?.isActive != true) loadTimeZone()
         pastJob?.cancel()
         _state.update { it.copy(isLoadingMore = false) }
         pastJob = viewModelScope.launch {
