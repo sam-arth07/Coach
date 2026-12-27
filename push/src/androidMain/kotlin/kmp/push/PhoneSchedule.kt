@@ -23,6 +23,7 @@ internal class PhoneSchedule(private val context: Context) {
     private val alarms = context.getSystemService(AlarmManager::class.java)
 
     fun replaceAll(notifications: List<ScheduledNotification>) = synchronized(PhoneSchedule) {
+        takenBack = takenBack.stillAskedFor(notifications)
         val wanted = notifications.toSchedule(takenBack, pending = saved.all.keys.toSet())
         val ids = wanted.map { it.id }.toSet()
         saved.all.keys.filterNot(ids::contains).forEach(::take)

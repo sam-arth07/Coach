@@ -201,4 +201,11 @@ class PushTest {
         assertEquals("50", ids.last())
         assertEquals(1, ids.count { it == "50" })
     }
+
+    @Test
+    fun forgetsWhatWasTakenBackOnceTheAppKnows() {
+        val asked = listOf(ScheduledNotification("a", 1, 2, title = "", body = ""))
+        assertEquals(listOf("a"), listOf("b", "a").stillAskedFor(asked))
+        assertEquals(emptyList(), listOf("a").stillAskedFor(emptyList()))
+    }
 }

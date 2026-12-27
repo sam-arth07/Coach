@@ -68,8 +68,8 @@ Push.showInForeground = { data -> true }
 - On Android the text arrives as data (`push.title`, `push.body`, `push.tag`, `push.channel`) and
   `PushService` shows it. Firebase keeps only the last few of its own notifications for an offline phone.
 - The server takes back a scheduled notification by sending its id as `push.unschedule`, with or without
-  a notification of its own, so it can take over a reminder or call it off. The phone remembers that when
-  the app schedules it again. An iPhone also needs `content-available` in it.
+  a notification of its own, so it can take over a reminder or call it off. The phone remembers that
+  until the app passes a list without it. An iPhone also needs `content-available` in it.
 - Android shows a scheduled notification up to 10 minutes late, and later while the phone lies unused.
   Exclude `kmp.push.scheduled.xml` from the app's backups: it belongs to one phone.
 - An app that is force-stopped in Android's settings receives nothing until it is opened again.

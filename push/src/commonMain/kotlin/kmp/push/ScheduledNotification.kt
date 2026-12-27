@@ -5,7 +5,7 @@ import kotlin.time.Clock
 /**
  * A notification that the phone shows by itself at a set time, also without a connection.
  *
- * @param id the server can take it back with this, see push/README.md. It is not shown again after that.
+ * @param id the server can take it back with this, see push/README.md. The app can schedule it again only after a list without it.
  * @param validUntilEpochMs Android can be late to save battery. From this time on it isn't shown any more.
  * @param data what [Push.opened] gives when it is tapped. Keys must not start with "google.", "gcm." or "push.".
  */
@@ -39,3 +39,10 @@ internal fun List<ScheduledNotification>.toSchedule(
 
 /** The ids the server took back, with [id] as the newest. */
 internal fun List<String>.andTakenBack(id: String): List<String> = (this - id + id).takeLast(MAX_TAKEN_BACK)
+
+/**
+ * The ids to go on remembering when the app schedules [notifications]. Once it no longer asks for one, it knows
+ * of the change, and may use the same id again later.
+ */
+internal fun List<String>.stillAskedFor(notifications: List<ScheduledNotification>): List<String> =
+    filter { id -> notifications.any { it.id == id } }
