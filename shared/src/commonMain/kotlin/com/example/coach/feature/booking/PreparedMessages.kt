@@ -20,6 +20,12 @@ internal fun Booking.canSayLate(nowEpochMs: Long): Boolean =
 internal fun Booking.runningLate(isCoachView: Boolean): String =
     "${greeting(otherName(isCoachView))} I'm running about 10 minutes late for our session, sorry about that."
 
+/** How a coach welcomes someone new, who may not have said yet what they are after. */
+internal fun Booking.welcome(goal: String): String {
+    val question = " What would you most like to work on?".takeIf { goal.isBlank() && note.isBlank() }.orEmpty()
+    return "${greeting(coacheeName)} Thanks for booking, I'm looking forward to our first session.$question"
+}
+
 /** What a coach writes about money that hasn't arrived. */
 internal fun Booking.paymentReminder(
     timeZone: TimeZone

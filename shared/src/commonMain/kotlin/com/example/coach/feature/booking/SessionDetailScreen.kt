@@ -62,7 +62,15 @@ fun SessionDetailScreen(
             if (state.canSetPaid) PaidSwitch(state, onIntent)
             SummaryOfSession(state, booking, otherFirstName, onIntent)
             LearnersNote(state, booking, otherFirstName, onIntent)
-            if (!booking.accountDeleted) state.learner?.let { LearnerSoFar(it) }
+            if (!booking.accountDeleted) state.learner?.let { LearnerSoFar(it, isNew = state.canWelcome) }
+            if (state.canWelcome) {
+                CoachButton(
+                    text = "Say hello to $otherFirstName",
+                    onClick = { onIntent(SessionDetailContract.Intent.OnWelcomeClicked) },
+                    variant = CoachButtonVariant.Outlined,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             EarlierSummaries(state, onIntent)
             if (state.canRate) {
                 CoachButton(
@@ -172,8 +180,8 @@ private fun NoteDialog(
 
 /** What helps the coach prepare. Only they see it. */
 @Composable
-private fun ColumnScope.LearnerSoFar(learner: Learner) {
-    BookingSectionTitle(learner.sessionsLabel())
+private fun ColumnScope.LearnerSoFar(learner: Learner, isNew: Boolean) {
+    BookingSectionTitle(if (isNew) "Your first session together" else learner.sessionsLabel())
     listOfNotNull(
         "Their goal: ${learner.goal}".takeIf { learner.goal.isNotBlank() },
         practiceLabel(learner.tasksToDo, learner.tasksDone)
