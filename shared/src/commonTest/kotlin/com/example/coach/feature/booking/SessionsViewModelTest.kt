@@ -223,24 +223,18 @@ class SessionsViewModelTest {
     }
 
     @Test
-    fun onlyAnOnlineSessionThatIsntOverCanBeJoined() {
-        val link = "https://meet.google.com/abc-defg-hij"
+    fun aSessionAheadSaysWhatIsMissingToGetThere() {
         fun state(booking: Booking) = SessionDetailContract.State(booking = booking)
-        assertEquals(link, state(booking("b1").copy(meetingLink = link)).joinLink)
-        assertNull(state(booking("b1")).joinLink)
-        assertTrue(state(booking("b1")).isOnlineAhead)
-        assertFalse(state(booking("b1").copy(deliveryMode = DeliveryMode.IN_PERSON)).isOnlineAhead)
-        assertNull(state(booking("b1", upcoming = false).copy(meetingLink = link)).joinLink)
-    }
-
-    @Test
-    fun onlyASessionInPersonThatIsntOverNeedsAnAddress() {
-        fun isInPersonAhead(booking: Booking) = SessionDetailContract.State(booking = booking).isInPersonAhead
-        val inPerson = booking("b1").copy(deliveryMode = DeliveryMode.IN_PERSON)
-        assertTrue(isInPersonAhead(inPerson))
-        assertFalse(isInPersonAhead(booking("b1")))
-        assertFalse(isInPersonAhead(inPerson.copy(upcoming = false)))
-        assertFalse(isInPersonAhead(inPerson.copy(accountDeleted = true)))
+        val online = booking("b1")
+        val inPerson = online.copy(deliveryMode = DeliveryMode.IN_PERSON)
+        assertTrue(state(online).needsLink)
+        assertFalse(state(online).needsAddress)
+        assertFalse(state(online.copy(meetingLink = "https://meet.google.com/abc-defg-hij")).needsLink)
+        assertTrue(state(inPerson).needsAddress)
+        assertFalse(state(inPerson).needsLink)
+        assertFalse(state(inPerson.copy(address = "12 MG Road")).needsAddress)
+        assertFalse(state(inPerson.copy(upcoming = false)).needsAddress)
+        assertFalse(state(online.copy(accountDeleted = true)).needsLink)
     }
 
     @Test

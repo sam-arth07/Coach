@@ -42,15 +42,15 @@ interface SessionDetailContract {
         /** Only the learner moves a session, because the coach doesn't know when they are free. */
         val canMove: Boolean get() = !isCoachView && canCancel && booking?.accountDeleted == false
 
-        /** It is online and not over, so there should be a way to join. */
-        val isOnlineAhead: Boolean
-            get() = booking != null && booking.upcoming && !booking.accountDeleted && booking.deliveryMode == DeliveryMode.REMOTE
+        private val isAhead: Boolean get() = booking != null && booking.upcoming && !booking.accountDeleted
 
-        val joinLink: String? get() = booking?.meetingLink?.takeIf { isOnlineAhead && isMeetingLink(it) }
+        /** It is online, and there is no way to join it yet. */
+        val needsLink: Boolean
+            get() = isAhead && booking?.deliveryMode == DeliveryMode.REMOTE && !isMeetingLink(booking.meetingLink)
 
-        /** It is at the coach's place and not over, so there should be an address. */
-        val isInPersonAhead: Boolean
-            get() = booking != null && booking.upcoming && !booking.accountDeleted && booking.deliveryMode == DeliveryMode.IN_PERSON
+        /** It is at the coach's place, and the learner can't know where that is. */
+        val needsAddress: Boolean
+            get() = isAhead && booking?.deliveryMode == DeliveryMode.IN_PERSON && booking.address.isBlank()
 
         /** Once it has started, since it is about what they did. */
         val canWriteSummary: Boolean
