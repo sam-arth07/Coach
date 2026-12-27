@@ -41,7 +41,7 @@ fun EditCoachProfileScreen(
     // when there is nothing to lose.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = state.hasUnsavedChanges,
+        isBackEnabled = state.hasUnsavedChanges || state.isSaving,
         onBackCompleted = { onIntent(EditCoachProfileContract.Intent.OnBackClicked) }
     )
 

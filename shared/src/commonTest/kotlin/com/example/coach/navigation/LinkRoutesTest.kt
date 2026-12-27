@@ -61,6 +61,9 @@ class LinkRoutesTest {
         show(Routes.Welcome)
         navigation.openSharedCoach("c1", session)
         assertEquals(listOf<Routes>(Routes.Welcome), navigation.backStack)
+
+        navigation.openStart(listOf(Routes.CoacheeHome))
+        assertEquals(listOf(Routes.CoacheeHome, Routes.CoachDetail("c1")), navigation.backStack)
     }
 
     @Test

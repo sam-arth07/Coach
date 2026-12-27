@@ -240,7 +240,7 @@ private fun CoachApp() {
                                 splashViewModel.effect.collect { effect ->
                                     when (effect) {
                                         is SplashContract.Effect.SessionResolved -> {
-                                            navViewModel.resetTo(effect.session.startStack())
+                                            navViewModel.openStart(effect.session.startStack())
                                         }
                                     }
                                 }
@@ -286,7 +286,7 @@ private fun CoachApp() {
                                             navViewModel.navigateTo(Routes.CoacheeHome)
                                         }
                                         is WelcomeContract.Effect.SessionReady -> {
-                                            navViewModel.resetTo(effect.session.startStack())
+                                            navViewModel.openStart(effect.session.startStack())
                                         }
                                         is WelcomeContract.Effect.ShowSnackbar -> {
                                             CoachSnackbarManager.show(effect.message, effect.type)
@@ -344,7 +344,7 @@ private fun CoachApp() {
                                         is VerifyOtpContract.Effect.SessionResolved -> {
                                             // New accounts go on to their name and photo, returning ones that
                                             // already have it go straight home.
-                                            navViewModel.resetTo(effect.session.startStack())
+                                            navViewModel.openStart(effect.session.startStack())
                                         }
                                         VerifyOtpContract.Effect.NavigateBack -> {
                                             navViewModel.pop()
@@ -396,7 +396,7 @@ private fun CoachApp() {
                                             // Onboarding finished — the role-specific home becomes
                                             // the new root so back can't re-enter onboarding screens.
                                             val home = session.state.value.startStack()
-                                            navViewModel.resetTo(
+                                            navViewModel.openStart(
                                                 if (effect.isCoach) home + Routes.EditCoachProfile(ProfileSection.PRICING.name) else home
                                             )
                                         }
@@ -443,7 +443,7 @@ private fun CoachApp() {
                                             navViewModel.navigateTo(Routes.BookSession(effect.coachId, effect.startsAtEpochMs))
                                         }
                                         CoacheeHomeContract.Effect.NavigateToWelcome -> {
-                                            navViewModel.navigateTo(Routes.Welcome)
+                                            navViewModel.signUp()
                                         }
                                         CoacheeHomeContract.Effect.NavigateToCoacheeProfile -> {
                                             navViewModel.openTab(HomeTab.Profile)
@@ -502,7 +502,7 @@ private fun CoachApp() {
                                             navViewModel.pop()
                                         }
                                         CoachListContract.Effect.NavigateToWelcome -> {
-                                            navViewModel.navigateTo(Routes.Welcome)
+                                            navViewModel.signUp()
                                         }
                                         is CoachListContract.Effect.ShowSnackbar -> {
                                             CoachSnackbarManager.show(effect.message)
@@ -542,7 +542,7 @@ private fun CoachApp() {
                                             navViewModel.navigateTo(Routes.Queries(effect.threadId))
                                         }
                                         CoachDetailContract.Effect.NavigateToWelcome -> {
-                                            navViewModel.navigateTo(Routes.Welcome)
+                                            navViewModel.signUp(key.coachId)
                                         }
                                         is CoachDetailContract.Effect.NavigateToSendInterest -> {
                                             navViewModel.navigateTo(Routes.SendInterest(effect.coachId))
