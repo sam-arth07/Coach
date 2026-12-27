@@ -39,7 +39,6 @@ import com.example.coach.core.model.Category
 import com.example.coach.core.model.Coach
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
-import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachEmptyState
@@ -50,6 +49,7 @@ import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.feature.booking.NextSessionCard
 import com.example.coach.feature.booking.currentMinute
+import com.example.coach.feature.home.LoadFailedCard
 import com.example.coach.feature.home.ProgressCard
 import com.example.coach.feature.home.nudge
 import com.example.coach.feature.practice.PracticeCard
@@ -349,8 +349,8 @@ private fun BrowseTop(
                 color = CoachTheme.colors.textPrimary,
                 modifier = Modifier.weight(1f)
             )
-            // Without any, how many there are isn't known yet.
-            if (state.allCoaches.isNotEmpty()) {
+            // Until they have loaded, how many there are isn't known.
+            if (state.isShowingSaved || (state.allCoaches.isNotEmpty() && !state.isSaved)) {
                 Text(
                     text = "${state.filteredCoaches.size}",
                     style = CoachTheme.typography.bodyMedium,
@@ -375,6 +375,8 @@ private fun NoCoaches(state: CoacheeHomeContract.State, modifier: Modifier = Mod
             "No saved coaches" to "Tap the heart on a coach to keep them here."
         // With no coaches at all, changing the filters can't help.
         !state.isShowingSaved && state.allCoaches.isEmpty() -> "No coaches yet" to "Check back soon!"
+        !state.isShowingSaved && state.isSaved ->
+            "No match so far" to "Not all coaches have loaded yet. Your filters stay until they have."
         else -> "No coaches match your filters" to "Try adjusting your location or filters"
     }
     Column(
@@ -597,7 +599,15 @@ private fun LazyListScope.discoveryGrid(
     onIntent: (CoacheeHomeContract.Intent) -> Unit
 ) {
     if (state.error != null) {
-        item { CoachesNotLoaded(state.error, onRetry = { onIntent(CoacheeHomeContract.Intent.Refresh) }) }
+        // Only the coaches need it, so the rest of the screen stays.
+        item {
+            LoadFailedCard(
+                title = "Couldn't load the latest coaches",
+                message = state.error,
+                onRetry = { onIntent(CoacheeHomeContract.Intent.Refresh) },
+                modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
+            )
+        }
     }
     when {
         state.isLoading -> items(2) { LoadingRow(Modifier.padding(bottom = CoachTheme.spacing.medium)) }
@@ -618,28 +628,6 @@ private fun LazyListScope.discoveryGrid(
                     modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
                 )
             }
-        }
-    }
-}
-
-/** Only the coaches need it, so the rest of the screen stays. */
-@Composable
-private fun CoachesNotLoaded(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    CoachCard(
-        modifier = modifier.fillMaxWidth().padding(bottom = CoachTheme.spacing.medium),
-        variant = CoachCardVariant.Outlined
-    ) {
-        Column(
-            modifier = Modifier.padding(CoachTheme.spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
-        ) {
-            Text(
-                text = "Couldn't load the latest coaches",
-                style = CoachTheme.typography.titleMedium,
-                color = CoachTheme.colors.textPrimary
-            )
-            Text(text = message, style = CoachTheme.typography.bodyMedium, color = CoachTheme.colors.textSecondary)
-            CoachButton(text = "Try again", onClick = onRetry, variant = CoachButtonVariant.Outlined)
         }
     }
 }

@@ -1,21 +1,26 @@
 package com.example.coach.feature.coachhome
 
+import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.model.CoachProfile
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.model.Progress
+import com.example.coach.core.session.AccountDataException
 import com.example.coach.feature.booking.FakeBookings
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -40,6 +45,49 @@ class CoachHomeViewModelTest {
         runCurrent()
 
         assertEquals(emptyList(), home.state.value.unreadThreads)
+    }
+
+    /** Keeps a profile on the phone, and loads another one unless [isOffline]. */
+    private class KeptProfile(private val profiles: MockCoachProfileRepository = MockCoachProfileRepository()) :
+        CoachProfileRepository by profiles {
+        var isOffline = true
+
+        override fun savedProfile() = CoachProfile(name = "From earlier", availabilitySet = true)
+
+        override suspend fun ensureLoaded() {
+            if (isOffline) throw AccountDataException()
+        }
+    }
+
+    @Test
+    fun theProfileFromEarlierStaysUntilTheNewestLoads() = runTest {
+        val profiles = KeptProfile()
+        val home = CoachHomeViewModel(profiles, MockQueriesRepository(), FakeBookings())
+        runCurrent()
+        assertEquals("From earlier", home.state.value.profile?.name)
+        assertFalse(home.state.value.isLoading)
+        assertNotNull(home.state.value.error)
+
+        profiles.isOffline = false
+        home.handleIntent(CoachHomeContract.Intent.Refresh)
+        runCurrent()
+        assertEquals(profiles.profile.value, home.state.value.profile)
+        assertNull(home.state.value.error)
+    }
+
+    @Test
+    fun theSwitchGoesTheOtherWayFromWhatItShows() = runTest {
+        val profiles = KeptProfile()
+        profiles.update(CoachProfile(name = "Newest", availabilitySet = false))
+        val home = CoachHomeViewModel(profiles, MockQueriesRepository(), FakeBookings())
+        runCurrent()
+
+        // It shows "on" from earlier, and is off by now.
+        profiles.isOffline = false
+        home.handleIntent(CoachHomeContract.Intent.OnAvailabilityToggled)
+        advanceTimeBy(5_000)
+        assertEquals(CoachProfile(name = "Newest", availabilitySet = false), profiles.profile.value)
+        assertEquals(profiles.profile.value, home.state.value.profile)
     }
 
     @Test

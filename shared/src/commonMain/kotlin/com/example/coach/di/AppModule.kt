@@ -127,7 +127,7 @@ val appModule = module {
         if (NetworkConfig.useRemoteBackend) RemoteCoachRepository(get(), get()) else MockCoachRepository(get())
     }
     single<CoachProfileRepository> {
-        if (NetworkConfig.useRemoteBackend) RemoteCoachProfileRepository(get(), get(), get()) else MockCoachProfileRepository()
+        if (NetworkConfig.useRemoteBackend) RemoteCoachProfileRepository(get(), get(), get(), get()) else MockCoachProfileRepository()
     }
     single<CoacheeProfileRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteCoacheeProfileRepository(get(), get(), get()) else MockCoacheeProfileRepository()

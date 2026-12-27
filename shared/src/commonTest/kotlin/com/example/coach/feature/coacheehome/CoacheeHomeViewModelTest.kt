@@ -111,6 +111,7 @@ class CoacheeHomeViewModelTest {
         val home = loadedHome()
         assertEquals(listOf("delhi"), home.shownIds())
         assertEquals("offline", home.state.value.error)
+        assertTrue(home.state.value.isSaved)
         assertFalse(home.state.value.isLoading)
 
         repository.isOffline = false
@@ -118,6 +119,7 @@ class CoacheeHomeViewModelTest {
         advanceTimeBy(5_000)
         assertEquals(repository.coaches.map { it.id }, home.shownIds())
         assertNull(home.state.value.error)
+        assertFalse(home.state.value.isSaved)
     }
 
     @Test
