@@ -515,6 +515,22 @@ class QueriesViewModelTest {
     }
 
     @Test
+    fun aDraftThatWasSentOnAnotherScreenIsGoneFromTheOneBelow() = runTest {
+        val below = openChat("t1")
+        below.handleIntent(QueriesContract.Intent.OnDraftChanged("abc"))
+        val above = openChat("t1")
+        above.handleIntent(QueriesContract.Intent.OnSendClicked)
+        runCurrent()
+        below.handleIntent(QueriesContract.Intent.Load("t1"))
+        assertEquals("", below.state.value.draftMessage)
+
+        // One that was prepared and not touched isn't stored, and stays.
+        val prepared = openChat("t1", "prepared")
+        prepared.handleIntent(QueriesContract.Intent.Load("t1", draft = "prepared"))
+        assertEquals("prepared", prepared.state.value.draftMessage)
+    }
+
+    @Test
     fun draftGoesOnceItIsSentAndComesBackIfThatFails() = runTest {
         val viewModel = openChat("t1")
         viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged("ok"))
