@@ -111,6 +111,11 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
     override fun upcoming(asCoach: Boolean): Flow<Result<List<Booking>>> =
         all.map { list -> failure?.let { Result.failure(it) } ?: Result.success(list.filter { it.upcoming }) }
 
+    /** What the phone kept from earlier. */
+    var saved = emptyList<Booking>()
+
+    override fun savedUpcoming(asCoach: Boolean) = saved
+
     override suspend fun getPast(asCoach: Boolean, offset: Int) = respond {
         val past = all.value.filter { !it.upcoming }
         PagedResponse(past.drop(offset).take(2), past.size)

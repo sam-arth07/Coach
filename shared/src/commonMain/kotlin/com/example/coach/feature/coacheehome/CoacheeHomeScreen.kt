@@ -62,9 +62,21 @@ fun CoacheeHomeScreen(
     practice: PracticeCardContract.State = PracticeCardContract.State(),
     onPracticeIntent: (PracticeCardContract.Intent) -> Unit = {}
 ) {
+    val next = state.nextSession
     CoachBaseScreen(
         error = state.error,
-        onRetry = { onIntent(CoacheeHomeContract.Intent.Refresh) }
+        onRetry = { onIntent(CoacheeHomeContract.Intent.Refresh) },
+        topBar = {
+            // It is what people open the app for, so it doesn't wait for the rest.
+            if (next != null && state.error != null) {
+                NextSessionCard(
+                    booking = next,
+                    isCoachView = false,
+                    onClick = { onIntent(CoacheeHomeContract.Intent.OnSessionClicked(next.id)) },
+                    modifier = Modifier.padding(CoachTheme.spacing.medium)
+                )
+            }
+        }
     ) { padding ->
         // Sheets must live inside the CoachBaseScreen content block so they
         // inherit the CoachTheme CompositionLocals provided by CoachBaseScreen.

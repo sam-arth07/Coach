@@ -111,6 +111,12 @@ internal fun BookingSectionTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** Above what was saved on the phone, while the newest version can't be loaded. */
+@Composable
+internal fun OutOfDateText(modifier: Modifier = Modifier) {
+    SecondaryText("Couldn't load the latest, so something may have changed. Trying again.", modifier)
+}
+
 @Composable
 internal fun SecondaryText(text: String, modifier: Modifier = Modifier) {
     Text(

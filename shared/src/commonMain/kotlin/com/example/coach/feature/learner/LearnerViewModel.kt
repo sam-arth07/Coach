@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.LearnerRepository
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,6 +27,7 @@ class LearnerViewModel(private val learnerRepository: LearnerRepository) : ViewM
     val effect = _effect.receiveAsFlow()
 
     private var threadId: String? = null
+    private var loadJob: Job? = null
 
     fun handleIntent(intent: LearnerContract.Intent) {
         when (intent) {
@@ -64,7 +66,9 @@ class LearnerViewModel(private val learnerRepository: LearnerRepository) : ViewM
     }
 
     private fun load(id: String) {
-        viewModelScope.launch {
+        // Coming back to the app asks again, also while the first answer is still on its way.
+        if (loadJob?.isActive == true) return
+        loadJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             try {
                 val learner = learnerRepository.get(id)

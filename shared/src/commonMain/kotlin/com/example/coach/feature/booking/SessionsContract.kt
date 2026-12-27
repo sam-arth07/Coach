@@ -18,9 +18,12 @@ interface SessionsContract {
         /** Null for a learner, and until it has loaded. */
         val earnings: Earnings? = null,
         val isLoadingMore: Boolean = false,
+        /** Some of it couldn't be loaded, and [upcoming] may be from earlier. */
+        val isOutOfDate: Boolean = false,
         val error: String? = null
     ) {
-        val isLoading: Boolean get() = error == null && (upcoming == null || past == null)
+        /** Upcoming ones are worth showing before the past ones are there. */
+        val isLoading: Boolean get() = error == null && (upcoming == null || (past == null && upcoming.isEmpty()))
 
         /** Until something took place there is nothing to add up. */
         val shownEarnings: Earnings? get() = earnings?.takeIf { it.monthSessions > 0 || it.unpaidSessions > 0 }

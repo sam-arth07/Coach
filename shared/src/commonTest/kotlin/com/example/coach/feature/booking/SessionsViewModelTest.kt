@@ -285,6 +285,38 @@ class SessionsViewModelTest {
     }
 
     @Test
+    fun savedSessionsStayUntilTheNewestLoad() = runTest {
+        val bookings = FakeBookings(booking("b1"), booking("old", upcoming = false))
+        bookings.saved = listOf(booking("b1"), booking("cancelled"))
+        bookings.failure = IllegalStateException("offline")
+        val viewModel = SessionsViewModel(bookings, signedInAs(UserRole.COACHEE))
+        runCurrent()
+        assertEquals(bookings.saved, viewModel.state.value.upcoming)
+        assertTrue(viewModel.state.value.isOutOfDate)
+        assertNull(viewModel.state.value.error)
+
+        bookings.failure = null
+        bookings.refresh()
+        runCurrent()
+        assertEquals(listOf("b1"), viewModel.state.value.upcoming?.map { it.id })
+        assertEquals(listOf("old"), viewModel.state.value.past?.map { it.id })
+        assertFalse(viewModel.state.value.isOutOfDate)
+    }
+
+    @Test
+    fun aSavedSessionOpensWithoutAConnection() = runTest {
+        val bookings = FakeBookings(booking("b1"))
+        bookings.saved = listOf(booking("b1"))
+        bookings.failure = IllegalStateException("offline")
+        val viewModel = SessionDetailViewModel(bookings, MockLearnerRepository(), signedInAs(UserRole.COACHEE))
+        viewModel.handleIntent(SessionDetailContract.Intent.Load("b1"))
+        runCurrent()
+        assertEquals("b1", viewModel.state.value.booking?.id)
+        assertTrue(viewModel.state.value.isOutOfDate)
+        assertNull(viewModel.state.value.error)
+    }
+
+    @Test
     fun earlierSummariesLoadInPages() = runTest {
         val bookings = FakeBookings(booking("b1"))
         bookings.earlierSummaries = (1..3).map { PastSummary("p$it", startsAtEpochMs = -it * HOUR_MS, "Lesson $it") }
