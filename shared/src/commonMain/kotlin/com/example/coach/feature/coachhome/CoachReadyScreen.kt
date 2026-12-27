@@ -79,7 +79,7 @@ fun CoachReadyScreen(
                     loading = state.isPreparingShare
                 )
                 CoachButton(
-                    text = "Go to my home screen",
+                    text = "Done",
                     onClick = { onIntent(CoachReadyContract.Intent.OnDoneClicked) },
                     modifier = Modifier.fillMaxWidth(),
                     variant = CoachButtonVariant.Text

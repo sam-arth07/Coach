@@ -733,7 +733,8 @@ private fun CoachApp() {
                                             navViewModel.navigateTo(Routes.SessionHours())
                                         }
                                         EditCoachProfileContract.Effect.NavigateToReady -> {
-                                            navViewModel.navigateTo(Routes.CoachReady, popUpTo = Routes.CoachHome)
+                                            navViewModel.pop()
+                                            navViewModel.navigateTo(Routes.CoachReady)
                                         }
                                         EditCoachProfileContract.Effect.ContinueWithSessionHours -> {
                                             navViewModel.pop()
@@ -1189,7 +1190,9 @@ private fun CoachApp() {
                                             navViewModel.pop()
                                         }
                                         SessionHoursContract.Effect.NavigateToReady -> {
-                                            navViewModel.navigateTo(Routes.CoachReady, popUpTo = Routes.CoachHome)
+                                            // Below may be a form with unsaved changes, or a chat.
+                                            navViewModel.pop()
+                                            navViewModel.navigateTo(Routes.CoachReady)
                                         }
                                         SessionHoursContract.Effect.NavigateToSessionTimes -> {
                                             navViewModel.navigateTo(Routes.SessionTimes)
