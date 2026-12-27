@@ -128,7 +128,7 @@ class SessionDetailViewModel(
             try {
                 val saved = bookingRepository.setNote(booking.id, note)
                 _state.update { it.copy(booking = saved, noteDraft = null) }
-                val done = if (note.isEmpty()) "Note removed" else "${booking.coachName.substringBefore(' ')} can see your note"
+                val done = if (note.isEmpty()) "Note removed" else "${booking.coachFirstName.capitalized()} can see your note"
                 _effect.emit(SessionDetailContract.Effect.ShowSnackbar(done, CoachSnackbarType.Success))
             } catch (e: CancellationException) {
                 throw e

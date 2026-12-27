@@ -16,6 +16,7 @@ import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.feature.booking.SecondaryText
+import com.example.coach.feature.booking.coachFirstName
 import com.example.coach.feature.booking.currentMinute
 import com.example.coach.feature.booking.sameTimeNextWeek
 import kotlin.time.Instant
@@ -38,7 +39,7 @@ internal fun BookAgainCard(last: Booking, onBook: (startsAtEpochMs: Long?) -> Un
             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
         ) {
             Text(
-                text = "Book your next session with ${last.coachName.substringBefore(' ')}",
+                text = "Book your next session with ${last.coachFirstName}",
                 style = CoachTheme.typography.titleMedium,
                 color = CoachTheme.colors.textPrimary
             )
