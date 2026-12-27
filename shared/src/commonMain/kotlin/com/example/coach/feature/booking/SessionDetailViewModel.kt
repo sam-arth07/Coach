@@ -73,7 +73,11 @@ class SessionDetailViewModel(
                 SessionDetailContract.Effect.NavigateToChat(it.threadId, draft = it.runningLate(_state.value.isCoachView))
             SessionDetailContract.Intent.OnRateClicked -> chat(it, rate = true)
             SessionDetailContract.Intent.OnPracticeClicked -> SessionDetailContract.Effect.NavigateToPractice(it.threadId)
-            SessionDetailContract.Intent.OnChangeTimeClicked -> SessionDetailContract.Effect.NavigateToMoveSession(it.id)
+            SessionDetailContract.Intent.OnChangeTimeClicked -> {
+                // Also offered to whoever was about to cancel.
+                _state.update { state -> state.copy(isConfirmingCancel = false) }
+                SessionDetailContract.Effect.NavigateToMoveSession(it.id)
+            }
             is SessionDetailContract.Intent.OnBookAgainClicked ->
                 SessionDetailContract.Effect.NavigateToBookSession(it.coachId, intent.startsAtEpochMs)
         }

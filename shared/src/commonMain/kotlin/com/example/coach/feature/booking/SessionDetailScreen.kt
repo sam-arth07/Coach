@@ -75,25 +75,42 @@ fun SessionDetailScreen(
             SessionActions(state, booking, otherFirstName, onIntent)
         }
         if (state.isEditingNote) NoteDialog(state, otherFirstName, onIntent)
-        if (state.isConfirmingCancel) {
-            val start = booking.startsAtEpochMs.startLabel(TimeZone.currentSystemDefault())
-            CoachConfirmDialog(
-                title = "Cancel this session?",
-                message = "${otherFirstName.capitalized()} will get a message, and $start will be free again.",
-                confirmText = "Cancel session",
-                dismissText = "Keep session",
-                onConfirm = { onIntent(SessionDetailContract.Intent.OnCancelConfirmed) },
-                onDismiss = { onIntent(SessionDetailContract.Intent.OnCancelDismissed) },
-                isConfirming = state.isCancelling
-            ) {
-                CoachCounterTextField(
-                    value = state.cancelReason,
-                    onValueChange = { onIntent(SessionDetailContract.Intent.OnCancelReasonChanged(it)) },
-                    maxLength = MAX_REASON_LENGTH,
-                    placeholder = "Reason (optional)",
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+        if (state.isConfirmingCancel) CancelDialog(state, booking, otherFirstName, onIntent)
+    }
+}
+
+@Composable
+private fun CancelDialog(
+    state: SessionDetailContract.State,
+    booking: Booking,
+    otherFirstName: String,
+    onIntent: (SessionDetailContract.Intent) -> Unit
+) {
+    val start = booking.startsAtEpochMs.startLabel(TimeZone.currentSystemDefault())
+    CoachConfirmDialog(
+        title = "Cancel this session?",
+        message = "${otherFirstName.capitalized()} will get a message, and $start will be free again.",
+        confirmText = "Cancel session",
+        dismissText = "Keep session",
+        onConfirm = { onIntent(SessionDetailContract.Intent.OnCancelConfirmed) },
+        onDismiss = { onIntent(SessionDetailContract.Intent.OnCancelDismissed) },
+        isConfirming = state.isCancelling
+    ) {
+        CoachCounterTextField(
+            value = state.cancelReason,
+            onValueChange = { onIntent(SessionDetailContract.Intent.OnCancelReasonChanged(it)) },
+            maxLength = MAX_REASON_LENGTH,
+            placeholder = "Reason (optional)",
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (state.canMove) {
+            CoachButton(
+                text = "Change the time instead",
+                onClick = { onIntent(SessionDetailContract.Intent.OnChangeTimeClicked) },
+                enabled = !state.isCancelling,
+                variant = CoachButtonVariant.Outlined,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

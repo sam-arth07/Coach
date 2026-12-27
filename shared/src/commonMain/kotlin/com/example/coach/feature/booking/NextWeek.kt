@@ -16,11 +16,18 @@ private val bookingAhead = 14.days
 /** After this long, a learner has probably stopped or moved on. */
 private val worthRepeating = 30.days
 
+/** The same for a session that the coach cancelled, counted from when it would have been. */
+private val worthReplacing = 7.days
+
 /** The latest of these past sessions that the learner may want another one of, if there is one. */
 internal fun List<Booking>.lastToRepeat(now: Instant): Booking? = this
-    .filter { it.status == BookingStatus.CONFIRMED && !it.accountDeleted }
+    .filter { !it.accountDeleted && (it.status == BookingStatus.CONFIRMED || it.needsNewTime(now)) }
     .maxByOrNull { it.startsAtEpochMs }
     ?.takeIf { now - Instant.fromEpochMilliseconds(it.endsAtEpochMs) < worthRepeating }
+
+/** The coach called it off, and the learner probably still wants it. If they did so themselves, they don't. */
+private fun Booking.needsNewTime(now: Instant): Boolean =
+    cancelledByCoach == true && now - Instant.fromEpochMilliseconds(startsAtEpochMs) < worthReplacing
 
 /**
  * The next time on the same weekday and hour as this session, at least a week

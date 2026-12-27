@@ -157,13 +157,18 @@ class CoacheeHomeViewModelTest {
     }
 
     @Test
-    fun onlyARecentSessionThatTookPlaceIsOfferedAgain() {
+    fun onlyARecentSessionThatTheLearnerDidntCancelIsOfferedAgain() {
         val now = Instant.fromEpochMilliseconds(FUTURE_MS)
         fun session(daysAgo: Int) = booking("$daysAgo", FUTURE_MS - daysAgo * 24 * HOUR_MS, upcoming = false)
 
         assertEquals("7", listOf(session(14), session(7)).lastToRepeat(now)?.id)
         assertEquals("7", listOf(session(1).copy(accountDeleted = true), session(7)).lastToRepeat(now)?.id)
         assertEquals("7", listOf(session(1).copy(status = BookingStatus.CANCELLED), session(7)).lastToRepeat(now)?.id)
+        // One the coach cancelled needs a new time, also if it would only be next week.
+        val cancelled = session(-7).copy(status = BookingStatus.CANCELLED, cancelledByCoach = true)
+        assertEquals("-7", listOf(cancelled, session(7)).lastToRepeat(now)?.id)
+        assertEquals("7", listOf(cancelled.copy(cancelledByCoach = false), session(7)).lastToRepeat(now)?.id)
+        assertNull(listOf(cancelled.copy(startsAtEpochMs = session(8).startsAtEpochMs)).lastToRepeat(now))
         assertNull(listOf(session(40)).lastToRepeat(now))
         assertNull(emptyList<Booking>().lastToRepeat(now))
     }
