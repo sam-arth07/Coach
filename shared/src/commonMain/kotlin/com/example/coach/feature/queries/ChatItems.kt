@@ -3,6 +3,7 @@ package com.example.coach.feature.queries
 import com.example.coach.core.model.QueryMessage
 import com.example.coach.core.time.dateIn
 import com.example.coach.core.time.dateLabel
+import com.example.coach.core.time.startLabel
 import com.example.coach.core.time.timeLabel
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -51,6 +52,26 @@ private fun dayLabel(date: LocalDate, today: LocalDate): String = when (date) {
 internal fun isLastMessageSeen(messages: List<QueryMessage>, isCoachView: Boolean, seenUntilEpochMs: Long?): Boolean {
     val last = messages.lastOrNull() ?: return false
     return last.senderIsCoach == isCoachView && seenUntilEpochMs != null && last.sentAtEpochMs <= seenUntilEpochMs
+}
+
+/** What became of a time that the coach suggested. */
+internal enum class Suggestion { OPEN, BOOKED, TAKEN_BACK }
+
+/** @param index Of a message that suggests a time. Only what comes after it can take it back. */
+internal fun suggestionAt(index: Int, messages: List<QueryMessage>, bookedTimes: Set<Long>): Suggestion {
+    val time = messages[index].suggestedStartsAtEpochMs
+    return when {
+        time in bookedTimes -> Suggestion.BOOKED
+        messages.drop(index + 1).any { it.withdrawnStartsAtEpochMs == time } -> Suggestion.TAKEN_BACK
+        else -> Suggestion.OPEN
+    }
+}
+
+/** The text of a message. The backend words a time in the coach's time zone, this has the phone's. */
+internal fun QueryMessage.shownText(timeZone: TimeZone): String = when {
+    suggestedStartsAtEpochMs != null -> "How about ${suggestedStartsAtEpochMs.startLabel(timeZone)}?"
+    withdrawnStartsAtEpochMs != null -> "${withdrawnStartsAtEpochMs.startLabel(timeZone)} doesn't work for me after all."
+    else -> text
 }
 
 /** Answers to start from while it is this side's turn. They only fill in the text field. */

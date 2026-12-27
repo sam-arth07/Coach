@@ -9,6 +9,7 @@ import com.example.coach.core.network.PagedResponse
 import com.example.coach.core.network.SendMessageRequestBody
 import com.example.coach.core.network.SendPhotoRequestBody
 import com.example.coach.core.network.SuggestTimeRequestBody
+import com.example.coach.core.network.TakeBackTimeRequestBody
 import com.example.coach.core.network.bodyOrThrow
 import com.example.coach.core.session.AppVisibility
 import com.example.coach.core.session.SessionManager
@@ -187,6 +188,11 @@ class RemoteQueriesRepository(
     override suspend fun suggestTime(threadId: String, startsAtEpochMs: Long, requestId: String): QueryMessage =
         client.post("/threads/$threadId/messages") {
             setBody(SuggestTimeRequestBody(startsAtEpochMs, requestId))
+        }.bodyOrThrow<QueryMessage>().also { refreshInbox() }
+
+    override suspend fun takeBackTime(threadId: String, startsAtEpochMs: Long, requestId: String): QueryMessage =
+        client.post("/threads/$threadId/messages") {
+            setBody(TakeBackTimeRequestBody(startsAtEpochMs, requestId))
         }.bodyOrThrow<QueryMessage>().also { refreshInbox() }
 
     override suspend fun createThread(

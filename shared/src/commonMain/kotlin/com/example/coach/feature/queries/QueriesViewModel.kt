@@ -71,6 +71,7 @@ class QueriesViewModel(
     /** Looks up the earlier review for the open rating dialog. */
     private var ratingJob: Job? = null
     private val photoRequestIds = RequestIds()
+    private val takeBackRequestIds = RequestIds()
 
     /** The open chat as the repository last gave it. */
     private var received: List<QueryMessage> = emptyList()
@@ -114,7 +115,42 @@ class QueriesViewModel(
             is QueriesContract.Intent.OnPhotoPicked -> pickPhoto(intent.jpeg)
             QueriesContract.Intent.OnSendClicked -> send()
             is QueriesContract.Intent.RatingIntent -> handleRatingIntent(intent)
+            is QueriesContract.Intent.TakeBackIntent -> handleTakeBackIntent(intent)
             is QueriesContract.Intent.LeaveIntent -> leaveFor(intent)
+        }
+    }
+
+    private fun handleTakeBackIntent(intent: QueriesContract.Intent.TakeBackIntent) {
+        when (intent) {
+            is QueriesContract.Intent.OnTakeBackClicked ->
+                _state.update { it.copy(takingBack = QueriesContract.TakingBack(intent.startsAtEpochMs)) }
+            QueriesContract.Intent.OnTakeBackConfirmed -> takeBack()
+            QueriesContract.Intent.OnTakeBackDismissed ->
+                _state.update { if (it.takingBack?.isSending == true) it else it.copy(takingBack = null) }
+        }
+    }
+
+    private fun takeBack() {
+        val threadId = _state.value.selectedThread?.id ?: return
+        val time = _state.value.takingBack?.takeIf { !it.isSending }?.startsAtEpochMs ?: return
+        val requestId = takeBackRequestIds.idFor(threadId to time)
+        _state.update { it.copy(takingBack = QueriesContract.TakingBack(time, isSending = true)) }
+        viewModelScope.launch {
+            try {
+                val message = queriesRepository.takeBackTime(threadId, time, requestId)
+                takeBackRequestIds.confirm(requestId)
+                showSent(message, threadId) { it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if ((e as? ApiException)?.isNotSuggested == true) {
+                    _effect.emit(QueriesContract.Effect.ShowSnackbar("This time was booked or taken back already"))
+                } else {
+                    showError(e, "Couldn't take the time back")
+                }
+            } finally {
+                _state.update { it.copy(takingBack = null) }
+            }
         }
     }
 
@@ -311,13 +347,12 @@ class QueriesViewModel(
 
     /** Only while a suggestion is on screen, which is the only place that needs them. */
     private suspend fun followBookedTimes() {
-        if (_state.value.isCoachView) return
         _state.first { it.messages.any { m -> m.suggestedStartsAtEpochMs != null } }
-        bookingRepository.upcoming(asCoach = false).collect { result ->
+        bookingRepository.upcoming(_state.value.isCoachView).collect { result ->
             result.onSuccess { sessions ->
                 _state.update {
-                    val withThisCoach = sessions.filter { s -> s.coachId == it.selectedThread?.coachId }
-                    it.copy(bookedTimes = withThisCoach.mapTo(mutableSetOf()) { s -> s.startsAtEpochMs })
+                    val together = sessions.filter { s -> s.threadId == it.selectedThread?.id }
+                    it.copy(bookedTimes = together.mapTo(mutableSetOf()) { s -> s.startsAtEpochMs })
                 }
             }
         }
@@ -338,6 +373,7 @@ class QueriesViewModel(
                 draftMessage = "",
                 photoDraft = null,
                 bookedTimes = emptySet(),
+                takingBack = null,
                 isOnlyChat = false
             )
         }

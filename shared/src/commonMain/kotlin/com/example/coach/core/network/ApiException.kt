@@ -33,6 +33,9 @@ class ApiException(
     /** Someone else booked this time first, or it is too soon by now. */
     val isTimeTaken: Boolean get() = code == "SLOT_TAKEN"
 
+    /** The coach can't take back a time that was booked or taken back already. */
+    val isNotSuggested: Boolean get() = code == "NOT_SUGGESTED"
+
     /** The time itself is free, but one of the later weeks to book with it isn't. */
     val isLaterTimeTaken: Boolean get() = code == "LATER_SLOT_TAKEN"
 

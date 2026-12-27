@@ -33,6 +33,24 @@ class ChatItemsTest {
     }
 
     @Test
+    fun aSuggestionIsOpenUntilItIsBookedOrTakenBack() {
+        val time = now + day
+        val suggestion = message("m1", now, fromCoach = true).copy(suggestedStartsAtEpochMs = time)
+        val withdrawal = message("m2", now, fromCoach = true).copy(withdrawnStartsAtEpochMs = time)
+        val again = suggestion.copy(id = "m3")
+        val messages = listOf(suggestion, withdrawal, again)
+
+        assertEquals(Suggestion.TAKEN_BACK, suggestionAt(0, messages, emptySet()))
+        assertEquals(Suggestion.OPEN, suggestionAt(2, messages, emptySet()))
+        assertEquals(Suggestion.OPEN, suggestionAt(0, listOf(suggestion, withdrawal.copy(withdrawnStartsAtEpochMs = time + 1)), emptySet()))
+        assertEquals(Suggestion.BOOKED, suggestionAt(2, messages, setOf(time)))
+
+        assertEquals("How about Sat 5 Oct, 12:00 PM?", suggestion.shownText(TimeZone.UTC))
+        assertEquals("Sat 5 Oct, 12:00 PM doesn't work for me after all.", withdrawal.shownText(TimeZone.UTC))
+        assertEquals("text of m4", message("m4", now).shownText(TimeZone.UTC))
+    }
+
+    @Test
     fun ownLastMessageIsSeenUpToTheTimeTheServerSays() {
         val messages = listOf(message("m1", now), message("m2", now + 5))
         fun isSeen(until: Long?, asCoach: Boolean = false) = isLastMessageSeen(messages, asCoach, until)
