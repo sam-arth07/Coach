@@ -3,6 +3,7 @@ package com.example.coach.feature.queries
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.BookingRepository
+import com.example.coach.core.data.ChatDrafts
 import com.example.coach.core.data.INBOX_SIZE
 import com.example.coach.core.data.ProfileImageRepository
 import com.example.coach.core.data.QueriesRepository
@@ -46,7 +47,8 @@ class QueriesViewModel(
     private val reviewRepository: ReviewRepository,
     private val photoRepository: ProfileImageRepository,
     private val bookingRepository: BookingRepository,
-    private val session: SessionManager
+    private val session: SessionManager,
+    private val drafts: ChatDrafts
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(QueriesContract.State())
@@ -80,6 +82,9 @@ class QueriesViewModel(
      * only [received] has the real order.
      */
     private var sent: List<QueryMessage> = emptyList()
+
+    /** Goes up when a chat is closed: what is typed after that isn't the message that is being sent. */
+    private var visit = 0
 
     /** The chat the screen was opened for, until it is open. */
     private var requested: Request? = null
@@ -158,7 +163,7 @@ class QueriesViewModel(
         }
         hasLoaded = true
         val isCoachView = session.activeRole == UserRole.COACH
-        _state.update { it.copy(isCoachView = isCoachView) }
+        _state.update { it.copy(isCoachView = isCoachView, drafts = drafts.all()) }
         fetchRequested()
         // It stopped when another screen covered this one.
         _state.value.selectedThread?.let { followChat(it.id) }
@@ -198,6 +203,12 @@ class QueriesViewModel(
     private fun changeDraft(text: String) {
         if (text.isBlank()) requestIds.forget()
         _state.update { it.copy(draftMessage = text) }
+        _state.value.selectedThread?.let { keepDraft(it.id, text) }
+    }
+
+    private fun keepDraft(threadId: String, text: String) {
+        drafts.keep(threadId, text)
+        _state.update { it.copy(drafts = drafts.all()) }
     }
 
     private fun requestChat(threadId: String) {
@@ -214,7 +225,7 @@ class QueriesViewModel(
         val thread = (_state.value.threads + listOfNotNull(fetched)).firstOrNull { it.id == request.threadId } ?: return
         val isFirstChat = _state.value.selectedThread == null
         openThread(thread)
-        _state.update { it.copy(isOnlyChat = isFirstChat && request.isFromRoute, draftMessage = request.draft) }
+        _state.update { it.copy(isOnlyChat = isFirstChat && request.isFromRoute, draftMessage = request.draft.ifBlank { it.draftMessage }) }
         if (request.rate) openRating()
     }
 
@@ -265,7 +276,12 @@ class QueriesViewModel(
         _state.update {
             // Reading it doesn't bring an old chat into the inbox, so what was found has to change here.
             val found = it.found.map { t -> if (t.id == thread.id) t.copy(unread = false) else t }
-            it.copy(selectedThread = thread, isChatLoading = true, found = found)
+            it.copy(
+                selectedThread = thread,
+                isChatLoading = true,
+                found = found,
+                draftMessage = drafts.all()[thread.id].orEmpty()
+            )
         }
         followChat(thread.id)
     }
@@ -302,10 +318,10 @@ class QueriesViewModel(
     }
 
     private fun closeChat() {
+        visit++
         chatJob?.cancel()
         ratingJob?.cancel()
         closeRating()
-        requestIds.forget()
         received = emptyList()
         sent = emptyList()
         _state.update {
@@ -338,15 +354,18 @@ class QueriesViewModel(
         val thread = current.selectedThread ?: return
         if (!current.canSend) return
         val text = current.draftMessage.trim()
-        _state.update { it.copy(isSending = true) }
+        val sentIn = visit
+        if (text.isNotEmpty()) drafts.startSending(thread.id, text)
+        _state.update { it.copy(isSending = true, drafts = drafts.all()) }
         viewModelScope.launch {
             val screen = coroutineContext
             // Leaving the chat ends this ViewModel, which must not take back what was sent.
             withContext(NonCancellable) {
                 try {
                     current.photoDraft?.let { sendPhoto(thread.id, it, current.isCoachView) }
-                    if (text.isNotEmpty()) sendText(thread.id, text, current.isCoachView)
+                    if (text.isNotEmpty()) sendText(thread.id, text, current.isCoachView) { screen.isActive && visit == sentIn }
                 } catch (e: Exception) {
+                    if (text.isNotEmpty()) restoreUnsent(thread.id, text)
                     if ((e as? ApiException)?.isAccountDeleted == true) queriesRepository.refreshInbox()
                     if (screen.isActive) {
                         showError(e, "Couldn't send message")
@@ -363,6 +382,16 @@ class QueriesViewModel(
         }
     }
 
+    /** It is typed in again, now if the chat was left and opened again, or else the next time. */
+    private fun restoreUnsent(threadId: String, text: String) {
+        drafts.finishSending(threadId, text, isSent = false)
+        val kept = drafts.all()
+        _state.update {
+            val isEmpty = it.selectedThread?.id == threadId && it.draftMessage.isBlank()
+            it.copy(drafts = kept, draftMessage = if (isEmpty) kept[threadId].orEmpty() else it.draftMessage)
+        }
+    }
+
     private fun QueriesContract.State.nameOf(thread: QueryThread) =
         if (isCoachView) thread.coacheeName.ifBlank { "your learner" } else thread.coachName.ifBlank { "your coach" }
 
@@ -373,13 +402,19 @@ class QueriesViewModel(
         showSent(message, threadId) { if (it.photoDraft == photo) it.copy(photoDraft = null) else it }
     }
 
-    private suspend fun sendText(threadId: String, text: String, isCoachView: Boolean) {
+    /** @param isSameVisit whether what is typed in the chat still begins with [text]. */
+    private suspend fun sendText(threadId: String, text: String, isCoachView: Boolean, isSameVisit: () -> Boolean) {
         val requestId = requestIds.idFor(threadId to text)
         val message = queriesRepository.sendMessage(threadId, text, isCoachView, requestId)
         requestIds.confirm(requestId)
-        // Keep what was typed after it while it was on its way.
-        showSent(message, threadId) {
-            it.copy(draftMessage = it.draftMessage.trimStart().removePrefix(text).trimStart())
+        drafts.finishSending(threadId, text, isSent = true)
+        if (isSameVisit()) {
+            // Keep what was typed after it while it was on its way.
+            val rest = _state.value.draftMessage.trimStart().removePrefix(text).trimStart()
+            showSent(message, threadId) { it.copy(draftMessage = rest) }
+            keepDraft(threadId, rest)
+        } else {
+            showSent(message, threadId) { it.copy(drafts = drafts.all()) }
         }
     }
 

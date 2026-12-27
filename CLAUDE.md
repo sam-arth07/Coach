@@ -114,7 +114,7 @@ A learner can ask on a coach's page for a notification once the coach can be boo
 
 ### Chats
 
-The inbox holds the newest 100 conversations (`INBOX_SIZE`). Get another one with `QueriesRepository.thread(id)` or `search()`, so don't assume that a chat is in the inbox.
+The inbox holds the newest 100 conversations (`INBOX_SIZE`). Get another one with `QueriesRepository.thread(id)` or `search()`, so don't assume that a chat is in the inbox. What was typed and not sent stays on the phone (`ChatDrafts`).
 
 ### Reviews
 

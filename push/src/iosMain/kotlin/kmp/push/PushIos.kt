@@ -94,6 +94,7 @@ private class IosPushPlatform(private val bridge: PushBridge?) : PushPlatform {
 
     override fun schedule(notifications: List<ScheduledNotification>) {
         scheduled = notifications
+        takenBack = takenBack.stillAskedFor(notifications)
         val center = UNUserNotificationCenter.currentNotificationCenter()
         center.removeAllPendingNotificationRequests()
         notifications.toSchedule(takenBack).forEach { center.addNotificationRequest(it.toRequest(), withCompletionHandler = null) }
