@@ -265,6 +265,23 @@ class QueriesViewModelTest {
     }
 
     @Test
+    fun aPreparedMessageIsThereOnceTheChatOpens() = runTest {
+        val viewModel = viewModel()
+        viewModel.handleIntent(QueriesContract.Intent.Load("t1", draft = "Hi Ravi!"))
+        queries.inbox.value = Inbox.Loaded(listOf(thread("t1"), thread("t2")))
+        runCurrent()
+        assertEquals("Hi Ravi!", viewModel.state.value.draftMessage)
+
+        // Not into another chat, and not again after it was changed.
+        viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged("Hi"))
+        viewModel.handleIntent(QueriesContract.Intent.Load("t1", draft = "Hi Ravi!"))
+        runCurrent()
+        assertEquals("Hi", viewModel.state.value.draftMessage)
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t2")))
+        assertEquals("", viewModel.state.value.draftMessage)
+    }
+
+    @Test
     fun chatOpenedOnItsOwnLeavesTheScreen() = runTest {
         val viewModel = viewModel()
         queries.inbox.value = Inbox.Loaded(listOf(thread("t1")))

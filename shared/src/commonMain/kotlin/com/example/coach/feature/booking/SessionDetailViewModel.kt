@@ -83,6 +83,9 @@ class SessionDetailViewModel(
             SessionDetailContract.Intent.OnSummaryClicked ->
                 leaveFor { SessionDetailContract.Effect.NavigateToSummary(it.id) }
             SessionDetailContract.Intent.OnAddLinkClicked -> emit(SessionDetailContract.Effect.NavigateToSessionHours)
+            SessionDetailContract.Intent.OnRemindToPayClicked -> leaveFor {
+                SessionDetailContract.Effect.NavigateToChat(it.threadId, draft = it.paymentReminder(TimeZone.currentSystemDefault()))
+            }
             is SessionDetailContract.Intent.OnPaidChanged -> setPaid(intent.paid)
         }
     }

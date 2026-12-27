@@ -35,6 +35,7 @@ interface SessionDetailContract {
             get() = isCoachView && booking != null && (booking.paid || booking.status == BookingStatus.CONFIRMED)
 
         val isPaid: Boolean get() = savingPaid ?: (booking?.paid == true)
+        val canRemindToPay: Boolean get() = isCoachView && !isPaid && booking?.let { it.isUnpaid && it.price > 0 } == true
 
         val canCancel: Boolean get() = booking?.canCancel(Clock.System.now().toEpochMilliseconds()) == true
 
@@ -88,6 +89,7 @@ interface SessionDetailContract {
         data object OnNotesClicked : CoachIntent
         data object OnSummaryClicked : CoachIntent
         data object OnAddLinkClicked : CoachIntent
+        data object OnRemindToPayClicked : CoachIntent
         data class OnPaidChanged(val paid: Boolean) : CoachIntent
 
         sealed interface CancelIntent : Intent
@@ -101,7 +103,7 @@ interface SessionDetailContract {
 
     sealed interface Effect {
         data object NavigateBack : Effect
-        data class NavigateToChat(val threadId: String, val rate: Boolean = false) : Effect
+        data class NavigateToChat(val threadId: String, val rate: Boolean = false, val draft: String = "") : Effect
         data class NavigateToBookSession(val coachId: String, val startsAtEpochMs: Long? = null) : Effect
         data class NavigateToLearner(val threadId: String, val name: String) : Effect
         data object NavigateToSessionHours : Effect

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -132,22 +133,26 @@ class CoachHomeViewModel(
         showProfile()
         if (availabilityJob?.isActive == true) return
         availabilityJob = viewModelScope.launch {
-            try {
+            val problem = try {
                 profileRepository.ensureLoaded()
                 saveAvailability()
+                null
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _effect.emit(
-                    CoachHomeContract.Effect.ShowSnackbar(
-                        e.message ?: "Couldn't update availability",
-                        CoachSnackbarType.Error
-                    )
-                )
-            } finally {
-                wantedAvailability = null
-                showProfile()
+                e.message ?: "Couldn't update availability"
             }
+            wantedAvailability = null
+            showProfile()
+            problem?.let(::showOnceSeen)
+        }
+    }
+
+    /** Saving can take a while. Whoever left the screen meanwhile is told once they are back. */
+    private fun showOnceSeen(problem: String) {
+        viewModelScope.launch {
+            _effect.subscriptionCount.first { it > 0 }
+            _effect.emit(CoachHomeContract.Effect.ShowSnackbar(problem, CoachSnackbarType.Error))
         }
     }
 
