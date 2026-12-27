@@ -36,3 +36,14 @@ internal fun Booking.wayThere(isCoachView: Boolean, nowEpochMs: Long): WayThere?
 /** It is time to go, or it has begun. */
 internal fun Booking.isNear(nowEpochMs: Long): Boolean =
     startsAtEpochMs - nowEpochMs <= if (deliveryMode == DeliveryMode.REMOTE) NEAR_ONLINE_MS else NEAR_IN_PERSON_MS
+
+/** It is online, and there is no way to join it yet. */
+internal val Booking.lacksLink: Boolean
+    get() = upcoming && !accountDeleted && deliveryMode == DeliveryMode.REMOTE && !isMeetingLink(meetingLink)
+
+/** It is at the coach's place, and the learner can't know where that is. */
+internal val Booking.lacksAddress: Boolean
+    get() = upcoming && !accountDeleted && deliveryMode == DeliveryMode.IN_PERSON && address.isBlank()
+
+/** The first session the learner couldn't get to, for the coach to do something about it. */
+internal fun List<Booking>.firstWithoutPlace(): Booking? = firstOrNull { it.lacksLink || it.lacksAddress }

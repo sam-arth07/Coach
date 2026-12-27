@@ -2,10 +2,8 @@ package com.example.coach.feature.booking
 
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
-import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.Learner
 import com.example.coach.core.model.PastSummary
-import com.example.coach.core.model.isMeetingLink
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
@@ -50,15 +48,8 @@ interface SessionDetailContract {
         val canChangeNote: Boolean get() = canMove
         val noteText: String get() = noteDraft ?: booking?.note.orEmpty()
 
-        private val isAhead: Boolean get() = booking != null && booking.upcoming && !booking.accountDeleted
-
-        /** It is online, and there is no way to join it yet. */
-        val needsLink: Boolean
-            get() = isAhead && booking?.deliveryMode == DeliveryMode.REMOTE && !isMeetingLink(booking.meetingLink)
-
-        /** It is at the coach's place, and the learner can't know where that is. */
-        val needsAddress: Boolean
-            get() = isAhead && booking?.deliveryMode == DeliveryMode.IN_PERSON && booking.address.isBlank()
+        val needsLink: Boolean get() = booking?.lacksLink == true
+        val needsAddress: Boolean get() = booking?.lacksAddress == true
 
         /** Once it has started, since it is about what they did. */
         val canWriteSummary: Boolean

@@ -100,26 +100,30 @@ class CoachHomeViewModel(
 
     fun handleIntent(intent: CoachHomeContract.Intent) {
         when (intent) {
-            is CoachHomeContract.Intent.OnChecklistItemClicked -> emit(
-                if (intent.section == ProfileSection.SESSION_DAYS) {
-                    CoachHomeContract.Effect.NavigateToSessionHours
-                } else {
-                    CoachHomeContract.Effect.NavigateToEditProfile(intent.section)
-                }
-            )
-            CoachHomeContract.Intent.OnProfileClicked -> emit(CoachHomeContract.Effect.NavigateToCoachProfile)
             CoachHomeContract.Intent.OnAvailabilityToggled -> toggleAvailability()
-            CoachHomeContract.Intent.OnChatsClicked -> emit(CoachHomeContract.Effect.NavigateToChats)
-            is CoachHomeContract.Intent.OnChatClicked -> emit(CoachHomeContract.Effect.NavigateToChat(intent.threadId))
-            CoachHomeContract.Intent.OnSessionHoursClicked -> emit(CoachHomeContract.Effect.NavigateToSessionHours)
-            is CoachHomeContract.Intent.OnSessionClicked ->
-                emit(CoachHomeContract.Effect.NavigateToSession(intent.bookingId))
-            CoachHomeContract.Intent.OnLearnersClicked -> emit(CoachHomeContract.Effect.NavigateToLearners)
-            CoachHomeContract.Intent.OnReviewsClicked -> emit(CoachHomeContract.Effect.NavigateToReviews)
-            CoachHomeContract.Intent.OnGalleryClicked -> emit(CoachHomeContract.Effect.NavigateToGallery)
             // Once loaded the profile is live, so only a failed load needs another go.
             CoachHomeContract.Intent.Refresh -> if (_state.value.error != null) loadProfile()
+            is CoachHomeContract.Intent.Open -> emit(intent.destination())
         }
+    }
+
+    private fun CoachHomeContract.Intent.Open.destination(): CoachHomeContract.Effect = when (this) {
+        is CoachHomeContract.Intent.OnChecklistItemClicked ->
+            if (section == ProfileSection.SESSION_DAYS) {
+                CoachHomeContract.Effect.NavigateToSessionHours()
+            } else {
+                CoachHomeContract.Effect.NavigateToEditProfile(section)
+            }
+        CoachHomeContract.Intent.OnProfileClicked -> CoachHomeContract.Effect.NavigateToCoachProfile
+        CoachHomeContract.Intent.OnChatsClicked -> CoachHomeContract.Effect.NavigateToChats
+        is CoachHomeContract.Intent.OnChatClicked -> CoachHomeContract.Effect.NavigateToChat(threadId)
+        CoachHomeContract.Intent.OnSessionHoursClicked -> CoachHomeContract.Effect.NavigateToSessionHours()
+        CoachHomeContract.Intent.OnAddPlaceClicked -> CoachHomeContract.Effect.NavigateToSessionHours(atPlace = true)
+        CoachHomeContract.Intent.OnFreeTimesClicked -> CoachHomeContract.Effect.NavigateToSessionTimes
+        is CoachHomeContract.Intent.OnSessionClicked -> CoachHomeContract.Effect.NavigateToSession(bookingId)
+        CoachHomeContract.Intent.OnLearnersClicked -> CoachHomeContract.Effect.NavigateToLearners
+        CoachHomeContract.Intent.OnReviewsClicked -> CoachHomeContract.Effect.NavigateToReviews
+        CoachHomeContract.Intent.OnGalleryClicked -> CoachHomeContract.Effect.NavigateToGallery
     }
 
     private fun emit(effect: CoachHomeContract.Effect) {

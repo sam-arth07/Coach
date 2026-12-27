@@ -48,6 +48,7 @@ import com.example.coach.core.model.QueryThread
 import com.example.coach.core.model.ThreadStats
 import com.example.coach.core.model.VerificationStatus
 import com.example.coach.core.time.dateIn
+import com.example.coach.core.time.nearStartLabel
 import com.example.coach.core.time.timeRangeLabel
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
@@ -59,6 +60,8 @@ import com.example.coach.designsystem.components.CoachSwitch
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.feature.booking.NextSessionCard
 import com.example.coach.feature.booking.currentMinute
+import com.example.coach.feature.booking.firstWithoutPlace
+import com.example.coach.feature.booking.lacksLink
 import com.example.coach.feature.booking.placeLabel
 import com.example.coach.feature.home.LoadFailedCard
 import com.example.coach.feature.home.ProgressCard
@@ -123,6 +126,13 @@ fun CoachHomeScreen(
                 sessions = state.sessions.orEmpty(),
                 onClick = { onIntent(CoachHomeContract.Intent.OnSessionClicked(it)) }
             )
+
+            state.sessions?.firstWithoutPlace()?.let { booking ->
+                PlaceMissingCard(
+                    booking = booking,
+                    onClick = { onIntent(CoachHomeContract.Intent.OnAddPlaceClicked) }
+                )
+            }
 
             afterSession(Modifier)
 
@@ -455,6 +465,8 @@ private fun NextSession(
 ) {
     val next = state.sessions?.firstOrNull()
     val hasHours = state.profile?.sessionDays.orEmpty().isNotEmpty()
+    // The page that the shared message leads to offers no booking otherwise.
+    val canShare = hasHours && state.profile?.listingStatus == ListingStatus.LISTED
     if (next != null) {
         NextSessionCard(
             booking = next,
@@ -467,12 +479,59 @@ private fun NextSession(
             message = when {
                 state.sessions == null && state.sessionsFailed -> "Couldn't load your sessions. Trying again."
                 state.sessions == null -> "Loading your sessions"
-                hasHours -> "No sessions booked yet. Coachees can pick any of your free times."
+                canShare -> "Nothing booked. Send people your free times, for example on WhatsApp, and they can book one."
+                hasHours -> "No sessions booked yet."
                 else -> "Set the hours you teach, and coachees can book you right away."
             },
-            action = if (hasHours) "Change my hours" else "Set my hours",
-            onClick = { onIntent(CoachHomeContract.Intent.OnSessionHoursClicked) }
+            action = when {
+                canShare -> "Share my free times"
+                hasHours -> "Change my hours"
+                else -> "Set my hours"
+            },
+            onClick = {
+                onIntent(
+                    if (canShare) {
+                        CoachHomeContract.Intent.OnFreeTimesClicked
+                    } else {
+                        CoachHomeContract.Intent.OnSessionHoursClicked
+                    }
+                )
+            }
         )
+    }
+}
+
+/** Better now than when the learner looks for the way to a session that is about to start. */
+@Composable
+private fun PlaceMissingCard(booking: Booking, onClick: () -> Unit) {
+    val now by currentMinute()
+    val who = booking.coacheeName.trim().substringBefore(' ').ifBlank { "Your coachee" }
+    val day = booking.startsAtEpochMs.nearStartLabel(now, TimeZone.currentSystemDefault())
+    CoachCard(modifier = Modifier.fillMaxWidth(), variant = CoachCardVariant.Outlined) {
+        Column(
+            modifier = Modifier.padding(CoachTheme.spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+        ) {
+            Text(
+                text = if (booking.lacksLink) "$who can't join yet" else "$who doesn't know where to come",
+                style = CoachTheme.typography.titleMedium,
+                color = CoachTheme.colors.textPrimary
+            )
+            Text(
+                text = "Session: $day. " + if (booking.lacksLink) {
+                    "Add your meeting link once, and it shows on all your online sessions."
+                } else {
+                    "Add your address once, and it shows on all your sessions in person."
+                },
+                style = CoachTheme.typography.bodyMedium,
+                color = CoachTheme.colors.textSecondary
+            )
+            CoachButton(
+                text = if (booking.lacksLink) "Add my meeting link" else "Add my address",
+                onClick = onClick,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }
 
