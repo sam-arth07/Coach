@@ -40,6 +40,7 @@ import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachConfirmDialog
+import com.example.coach.designsystem.components.CoachCounterTextField
 import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.components.CoachInlineButton
 import com.example.coach.designsystem.components.CoachModalBottomSheet
@@ -48,6 +49,9 @@ import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
 import kotlinx.datetime.DayOfWeek
+
+/** The longest address the backend accepts. */
+private const val MAX_ADDRESS_LENGTH = 300
 
 @Composable
 fun SessionHoursScreen(
@@ -87,6 +91,7 @@ fun SessionHoursScreen(
                 TimeZoneNote(state, onIntent)
                 DaysOff(state.hours.daysOff, onIntent)
                 MeetingLink(state.hours.meetingLink.orEmpty(), onIntent)
+                Address(state.hours.address.orEmpty(), onIntent)
                 // Of the saved hours, so not while there are others on screen.
                 if (state.saved.windows.isNotEmpty() && !state.hasUnsavedChanges) {
                     CoachButton(
@@ -244,6 +249,22 @@ private fun MeetingLink(link: String, onIntent: (SessionHoursContract.Intent) ->
             label = "Meeting link",
             placeholder = "https://meet.google.com/...",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun Address(address: String, onIntent: (SessionHoursContract.Intent) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
+        BookingSectionTitle("Sessions in person")
+        SecondaryText("Where coachees should come to. Only those with a session in person see it, your page just has the area.")
+        CoachCounterTextField(
+            value = address,
+            onValueChange = { onIntent(SessionHoursContract.Intent.OnAddressChanged(it)) },
+            maxLength = MAX_ADDRESS_LENGTH,
+            label = "Address",
+            placeholder = "House or building, floor, street, city",
             modifier = Modifier.fillMaxWidth()
         )
     }

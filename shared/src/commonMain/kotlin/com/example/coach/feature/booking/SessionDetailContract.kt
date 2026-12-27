@@ -48,6 +48,10 @@ interface SessionDetailContract {
 
         val joinLink: String? get() = booking?.meetingLink?.takeIf { isOnlineAhead && isMeetingLink(it) }
 
+        /** It is at the coach's place and not over, so there should be an address. */
+        val isInPersonAhead: Boolean
+            get() = booking != null && booking.upcoming && !booking.accountDeleted && booking.deliveryMode == DeliveryMode.IN_PERSON
+
         /** Once it has started, since it is about what they did. */
         val canWriteSummary: Boolean
             get() = isCoachView && booking != null && !booking.accountDeleted &&
@@ -82,13 +86,15 @@ interface SessionDetailContract {
 
         /** @param startsAtEpochMs The time to book, null to pick one. */
         data class OnBookAgainClicked(val startsAtEpochMs: Long? = null) : LeaveIntent
-        data object OnLinkNotOpened : Intent
+
+        /** @param name What the phone couldn't open, like "the map". */
+        data class OnLinkNotOpened(val name: String) : Intent
 
         /** What only the coach can do. */
         sealed interface CoachIntent : Intent
         data object OnNotesClicked : CoachIntent
         data object OnSummaryClicked : CoachIntent
-        data object OnAddLinkClicked : CoachIntent
+        data object OnAddPlaceClicked : CoachIntent
         data object OnRemindToPayClicked : CoachIntent
         data class OnPaidChanged(val paid: Boolean) : CoachIntent
 

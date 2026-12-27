@@ -92,6 +92,6 @@ private fun Booking.calendarEvent(isCoachView: Boolean) = CalendarEvent(
     title = "Session with ${otherName(isCoachView).ifBlank { if (isCoachView) "a coachee" else "your coach" }}",
     startsAtEpochMs = startsAtEpochMs,
     endsAtEpochMs = endsAtEpochMs,
-    location = meetingLink.ifBlank { placeLabel() },
+    location = meetingLink.ifBlank { address }.ifBlank { placeLabel() },
     notes = "Booked in the Coach app. If the session is moved or cancelled there, change it here too."
 )
