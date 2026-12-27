@@ -64,12 +64,14 @@ fun SuggestTimeScreen(
                     .padding(padding),
                 verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
             ) {
+                // Above the long list of times, where it is seen.
+                if (state.isOutsideHours) WhoCanBook(name, state, onIntent)
                 FreeTimePicker(
                     choice = times,
                     onDayClick = { onIntent(SuggestTimeContract.Intent.OnDaySelected(it)) },
                     onTimeClick = { onIntent(SuggestTimeContract.Intent.OnTimeSelected(it)) }
                 )
-                WhoCanBook(name, state, onIntent)
+                if (!state.isOutsideHours) WhoCanBook(name, state, onIntent)
             }
             CoachStickyBottomBar {
                 CoachButton(
@@ -96,7 +98,7 @@ private fun NothingToSuggest(state: SuggestTimeContract.State, onIntent: (Sugges
             icon = Lucide.CalendarClock,
             title = "No free times",
             message = "Your session hours have nothing free in the next two weeks.",
-            actionLabel = if (canGoOutside) "Pick a time outside them" else "Change session hours",
+            actionLabel = if (canGoOutside) "Pick another time" else "Change session hours",
             onAction = {
                 onIntent(
                     if (canGoOutside) SuggestTimeContract.Intent.OnOtherTimesClicked else SuggestTimeContract.Intent.OnHoursClicked
