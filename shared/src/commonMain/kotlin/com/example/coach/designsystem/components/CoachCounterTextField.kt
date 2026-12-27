@@ -48,9 +48,8 @@ fun CoachCounterTextField(
             label = label,
             enabled = enabled,
             placeholder = placeholder,
-            // minLines > 1 maps to singleLine = false; explicit minLines is not
-            // forwarded because CoachTextField does not expose that parameter.
-            singleLine = minLines == 1
+            singleLine = minLines == 1,
+            minLines = minLines
         )
         Text(
             text = "${value.length}/$maxLength",

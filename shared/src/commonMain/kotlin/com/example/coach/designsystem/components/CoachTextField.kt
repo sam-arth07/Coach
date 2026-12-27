@@ -49,6 +49,7 @@ enum class CoachTextFieldVariant {
  * @param trailingIcon Icon at the end.
  * @param isPassword Whether this is a password field.
  * @param keyboardOptions Keyboard configuration.
+ * @param minLines How many lines it has room for when empty. It grows with longer text unless it is [singleLine].
  */
 @Composable
 fun CoachTextField(
@@ -65,7 +66,8 @@ fun CoachTextField(
     trailingIcon: @Composable (() -> Unit)? = null,
     isPassword: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    singleLine: Boolean = true
+    singleLine: Boolean = true,
+    minLines: Int = 1
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
     val colors = CoachTheme.colors
@@ -107,7 +109,7 @@ fun CoachTextField(
                     enabled = enabled,
                     visualTransformation = visualTransformation,
                     keyboardOptions = keyboardOptions,
-                    singleLine = singleLine,
+                    singleLine = singleLine, minLines = minLines,
                     leadingIcon = leadingIcon,
                     trailingIcon = actualTrailingIcon,
                     colors = TextFieldDefaults.colors(
@@ -138,7 +140,7 @@ fun CoachTextField(
                     isError = isError,
                     enabled = enabled,
                     visualTransformation = visualTransformation,
-                    keyboardOptions = keyboardOptions, singleLine = singleLine,
+                    keyboardOptions = keyboardOptions, singleLine = singleLine, minLines = minLines,
                     leadingIcon = leadingIcon,
                     trailingIcon = actualTrailingIcon,
                     shape = CoachTheme.shapes.medium,
