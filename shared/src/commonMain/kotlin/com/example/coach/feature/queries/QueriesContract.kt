@@ -39,6 +39,8 @@ interface QueriesContract {
         /** When the learner's coming sessions with this coach start, to not offer them again. */
         val bookedTimes: Set<Long> = emptySet(),
         val draftMessage: String = "",
+        /** What was typed in each chat and not sent, by its id. */
+        val drafts: Map<String, String> = emptyMap(),
         val photoDraft: PhotoDraft? = null,
         val isSending: Boolean = false,
         /** The screen was opened for this chat, so leaving the chat leaves the screen. */

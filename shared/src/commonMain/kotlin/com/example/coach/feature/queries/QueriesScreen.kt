@@ -132,7 +132,9 @@ private fun ThreadList(
                                     thread = thread,
                                     counterpartName = thread.otherName(state.isCoachView),
                                     nowMs = nowMs,
-                                    onClick = { onIntent(QueriesContract.Intent.OnThreadClicked(thread)) }
+                                    onClick = { onIntent(QueriesContract.Intent.OnThreadClicked(thread)) },
+                                    // What is new comes first.
+                                    draft = state.drafts[thread.id].takeUnless { thread.unread || thread.accountDeleted }
                                 )
                             }
                             if (state.isSearching || state.isSearchFailed || state.shownThreads.isEmpty()) {
@@ -205,14 +207,15 @@ internal fun formatTimestamp(
 
 // ── Private composables ───────────────────────────────────────────────────────
 
-/** One conversation in a list. */
+/** One conversation in a list. A [draft] shows in place of the last message. */
 @Composable
 internal fun ThreadCard(
     thread: QueryThread,
     counterpartName: String,
     nowMs: Long,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    draft: String? = null
 ) {
     CoachCard(
         modifier = modifier.fillMaxWidth(),
@@ -252,7 +255,7 @@ internal fun ThreadCard(
                     color = CoachTheme.colors.textPrimary
                 )
                 Text(
-                    text = thread.lastMessagePreview,
+                    text = draft?.let { "Draft: $it" } ?: thread.lastMessagePreview,
                     style = CoachTheme.typography.bodyMedium,
                     color = CoachTheme.colors.textSecondary,
                     maxLines = 1,

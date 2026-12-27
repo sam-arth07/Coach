@@ -1,6 +1,8 @@
 package com.example.coach.feature.queries
 
 import com.example.coach.core.auth.AuthState
+import com.example.coach.core.data.AccountCache
+import com.example.coach.core.data.ChatDrafts
 import com.example.coach.core.data.INBOX_SIZE
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.MockReviewRepository
@@ -136,15 +138,17 @@ class QueriesViewModelTest {
         override suspend fun upload(bytes: ByteArray) = "ref-${bytes.first()}"
     }
 
+    private val store = InMemorySessionStore()
+
     private fun TestScope.viewModel(): QueriesViewModel {
         val session = SessionManager(
             FakeAuthClient(AuthState.SignedIn("user-1", null)),
             FakeUserRepository(listOf(UserRole.COACHEE), setOf(UserRole.COACHEE)),
-            InMemorySessionStore(),
+            store,
             backgroundScope
         )
         runCurrent()
-        return QueriesViewModel(queries, reviews, uploads, bookings, session)
+        return QueriesViewModel(queries, reviews, uploads, bookings, session, ChatDrafts(AccountCache(store, session)))
     }
 
     private fun thread(id: String) = QueryThread(id, "c1", "Asha", "Ravi", "", 0)
@@ -481,6 +485,47 @@ class QueriesViewModelTest {
         viewModel.handleIntent(QueriesContract.Intent.OnChatRequested("t1"))
         runCurrent()
         assertEquals("half a reply", viewModel.state.value.draftMessage)
+    }
+
+    private fun TestScope.openChat(threadId: String, prepared: String = "") = viewModel().also {
+        it.handleIntent(QueriesContract.Intent.Load(threadId, draft = prepared))
+        runCurrent()
+    }
+
+    @Test
+    fun whatWasTypedIsThereTheNextTime() = runTest {
+        openChat("t1").handleIntent(QueriesContract.Intent.OnDraftChanged("half a reply"))
+        val again = openChat("t1")
+        assertEquals("half a reply", again.state.value.draftMessage)
+        assertEquals(mapOf("t1" to "half a reply"), again.state.value.drafts)
+
+        // One that comes with the screen is what they asked for now, and isn't kept until they change it.
+        assertEquals("prepared", openChat("t1", "prepared").state.value.draftMessage)
+
+        again.handleIntent(QueriesContract.Intent.OnDraftChanged(" "))
+        assertEquals("", openChat("t1").state.value.draftMessage)
+    }
+
+    @Test
+    fun draftGoesOnceItIsSentAndComesBackIfThatFails() = runTest {
+        val viewModel = openChat("t1")
+        viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged("ok"))
+        viewModel.handleIntent(QueriesContract.Intent.OnSendClicked)
+        runCurrent()
+        assertEquals("", openChat("t1").state.value.draftMessage)
+
+        queries.sending.completeExceptionally(IllegalStateException("offline"))
+        runCurrent()
+        assertEquals("ok", openChat("t1").state.value.draftMessage)
+
+        queries.sending = CompletableDeferred()
+        viewModel.handleIntent(QueriesContract.Intent.OnSendClicked)
+        viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged("ok and"))
+        runCurrent()
+        queries.sending.complete(message("m1"))
+        runCurrent()
+        assertEquals("and", viewModel.state.value.draftMessage)
+        assertEquals("and", openChat("t1").state.value.draftMessage)
     }
 
     @Test

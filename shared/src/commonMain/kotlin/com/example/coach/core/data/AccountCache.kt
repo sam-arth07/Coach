@@ -15,7 +15,8 @@ private data class Cached(val userId: String, val json: String)
 
 /**
  * What the backend last sent the signed-in person, kept on the phone. It shows while the
- * backend wakes up and without a connection, and may be out of date.
+ * backend wakes up and without a connection, and may be out of date. Also what they typed but
+ * didn't send ([ChatDrafts]).
  */
 class AccountCache(private val store: SessionStore, private val session: SessionManager) {
 
@@ -36,15 +37,20 @@ class AccountCache(private val store: SessionStore, private val session: Session
     suspend fun <T> saving(key: String, serializer: KSerializer<List<T>>, fetch: suspend () -> List<T>): List<T> {
         val userId = session.account?.userId
         val items = fetch()
-        if (userId != null && session.account?.userId == userId) {
-            val cached = Cached(userId, json.encodeToString(serializer, items.take(MAX_CACHED)))
-            store.writeCache(key, json.encodeToString(cached))
-        }
+        if (session.account?.userId == userId) save(key, serializer, items.take(MAX_CACHED))
         return items
+    }
+
+    /** Keeps [value] for the signed-in person. */
+    fun <T> save(key: String, serializer: KSerializer<T>, value: T) {
+        val userId = session.account?.userId ?: return
+        store.writeCache(key, json.encodeToString(Cached(userId, json.encodeToString(serializer, value))))
     }
 }
 
 internal inline fun <reified T> AccountCache.load(key: String): T? = load(key, serializer<T>())
+
+internal inline fun <reified T> AccountCache.save(key: String, value: T) = save(key, serializer<T>(), value)
 
 internal suspend inline fun <reified T> AccountCache.saving(key: String, noinline fetch: suspend () -> List<T>): List<T> =
     saving(key, serializer<List<T>>(), fetch)

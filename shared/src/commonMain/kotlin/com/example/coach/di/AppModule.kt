@@ -8,6 +8,7 @@ import com.example.coach.core.auth.createAuthClient
 import com.example.coach.core.auth.createAuthTokenProvider
 import com.example.coach.core.data.AccountCache
 import com.example.coach.core.data.BookingRepository
+import com.example.coach.core.data.ChatDrafts
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.CoacheeProfileRepository
@@ -143,6 +144,7 @@ val appModule = module {
         }
     }
     single { AccountCache(get(), get()) }
+    single { ChatDrafts(get()) }
     single<QueriesRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteQueriesRepository(get(), get(), get(), get(), get()) else MockQueriesRepository()
     }
