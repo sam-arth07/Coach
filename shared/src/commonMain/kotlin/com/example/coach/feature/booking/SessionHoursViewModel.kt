@@ -76,6 +76,7 @@ class SessionHoursViewModel(
         is SessionHoursContract.Intent.OnDayOffPicked -> copy(daysOff = (daysOff + change.date).distinct().sorted())
         is SessionHoursContract.Intent.OnDayOffRemoved -> copy(daysOff = daysOff - change.date)
         is SessionHoursContract.Intent.OnMeetingLinkChanged -> copy(meetingLink = change.text)
+        is SessionHoursContract.Intent.OnAddressChanged -> copy(address = change.text)
     }
 
     private fun goBack() {

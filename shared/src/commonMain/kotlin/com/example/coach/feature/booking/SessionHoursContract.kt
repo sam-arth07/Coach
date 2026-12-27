@@ -67,6 +67,7 @@ interface SessionHoursContract {
         data class OnDayOffPicked(val date: LocalDate) : Edit
         data class OnDayOffRemoved(val date: LocalDate) : Edit
         data class OnMeetingLinkChanged(val text: String) : Edit
+        data class OnAddressChanged(val text: String) : Edit
 
         data class OnTimeClicked(val picking: Picking) : Intent
         data class OnTimePicked(val minute: Int) : Intent

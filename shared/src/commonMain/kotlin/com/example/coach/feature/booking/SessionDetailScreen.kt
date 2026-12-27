@@ -59,6 +59,7 @@ fun SessionDetailScreen(
             if (state.isOutOfDate) OutOfDateText()
             BookingSummary(booking, state.isCoachView, otherName)
             JoinSession(state, otherFirstName, onIntent)
+            FindSession(state, otherFirstName, onIntent)
             if (state.canSetPaid) PaidSwitch(state, onIntent)
             SummaryOfSession(state, booking, otherFirstName, onIntent)
             if (booking.note.isNotBlank()) {
@@ -172,7 +173,7 @@ private fun BookingSummary(booking: Booking, isCoachView: Boolean, otherName: St
                 )
             }
             Text(
-                text = booking.placeLabel(),
+                text = listOf(booking.placeLabel(), booking.address).filter { it.isNotBlank() }.joinToString("\n"),
                 style = CoachTheme.typography.bodyMedium,
                 color = CoachTheme.colors.textSecondary
             )

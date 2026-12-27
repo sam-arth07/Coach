@@ -122,6 +122,16 @@ class SessionHoursViewModelTest {
     }
 
     @Test
+    fun theAddressIsSavedWithTheHours() = runTest {
+        open()
+        send(
+            SessionHoursContract.Intent.OnAddressChanged("12 MG Road, Bengaluru"),
+            SessionHoursContract.Intent.OnSaveClicked
+        )
+        assertEquals("12 MG Road, Bengaluru", bookings.hours.address)
+    }
+
+    @Test
     fun hoursStayInTheirZoneUntilTheCoachChangesIt() = runTest {
         bookings.hours = BookingHours("Pacific/Chatham", 60, listOf(window(DayOfWeek.MONDAY, 7, 10)))
         open()

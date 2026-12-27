@@ -56,8 +56,8 @@ class SessionDetailViewModel(
             SessionDetailContract.Intent.OnCalendarAppMissing -> emit(
                 SessionDetailContract.Effect.ShowSnackbar("There is no calendar app on this phone", CoachSnackbarType.Error)
             )
-            SessionDetailContract.Intent.OnLinkNotOpened ->
-                emit(SessionDetailContract.Effect.ShowSnackbar("Couldn't open the meeting link", CoachSnackbarType.Error))
+            is SessionDetailContract.Intent.OnLinkNotOpened ->
+                emit(SessionDetailContract.Effect.ShowSnackbar("Couldn't open ${intent.name}", CoachSnackbarType.Error))
             is SessionDetailContract.Intent.CoachIntent -> handleCoachIntent(intent)
             is SessionDetailContract.Intent.CancelIntent -> handleCancelIntent(intent)
             SessionDetailContract.Intent.OnMoreEarlierClicked -> loadMoreEarlier()
@@ -82,7 +82,7 @@ class SessionDetailViewModel(
                 leaveFor { SessionDetailContract.Effect.NavigateToLearner(it.threadId, it.coacheeName) }
             SessionDetailContract.Intent.OnSummaryClicked ->
                 leaveFor { SessionDetailContract.Effect.NavigateToSummary(it.id) }
-            SessionDetailContract.Intent.OnAddLinkClicked -> emit(SessionDetailContract.Effect.NavigateToSessionHours)
+            SessionDetailContract.Intent.OnAddPlaceClicked -> emit(SessionDetailContract.Effect.NavigateToSessionHours)
             SessionDetailContract.Intent.OnRemindToPayClicked -> leaveFor {
                 SessionDetailContract.Effect.NavigateToChat(it.threadId, draft = it.paymentReminder(TimeZone.currentSystemDefault()))
             }

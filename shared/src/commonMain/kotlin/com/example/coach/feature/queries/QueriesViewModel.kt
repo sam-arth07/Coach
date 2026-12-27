@@ -163,7 +163,7 @@ class QueriesViewModel(
         }
         hasLoaded = true
         val isCoachView = session.activeRole == UserRole.COACH
-        _state.update { it.copy(isCoachView = isCoachView, drafts = drafts.all()) }
+        _state.update { it.withDrafts(drafts.all()).copy(isCoachView = isCoachView) }
         fetchRequested()
         // It stopped when another screen covered this one.
         _state.value.selectedThread?.let { followChat(it.id) }
@@ -209,6 +209,13 @@ class QueriesViewModel(
     private fun keepDraft(threadId: String, text: String) {
         drafts.keep(threadId, text)
         _state.update { it.copy(drafts = drafts.all()) }
+    }
+
+    /** The open chat may also have been open on a screen above this one, which sent or changed its draft. */
+    private fun QueriesContract.State.withDrafts(newest: Map<String, String>): QueriesContract.State {
+        val open = selectedThread?.id
+        val isChanged = open != null && newest[open] != drafts[open]
+        return copy(drafts = newest, draftMessage = if (isChanged) newest[open].orEmpty() else draftMessage)
     }
 
     private fun requestChat(threadId: String) {

@@ -42,6 +42,8 @@ data class Booking(
     val accountDeleted: Boolean = false,
     /** Where to join an online session that isn't over. Empty until the coach gives one. */
     val meetingLink: String = "",
+    /** Where to go for a session in person that isn't over. Empty until the coach gives it. */
+    val address: String = "",
     /** The coach noted that they got the money. Nothing in the app checks it. */
     val paid: Boolean = false,
     /** What the coach wrote for the learner after the session. */
@@ -119,7 +121,9 @@ data class BookingHours(
     /** Dates without sessions, whatever [windows] says, in order. */
     val daysOff: List<LocalDate> = emptyList(),
     /** Where all online sessions take place, as typed until it is saved. Only people with a session see it. */
-    val meetingLink: String? = null
+    val meetingLink: String? = null,
+    /** Where all sessions in person take place. Often a home, so only people with such a session see it. */
+    val address: String? = null
 ) {
     private fun hasUsableLink(): Boolean = meetingLinkIn(meetingLink.orEmpty()).let { it.isEmpty() || isMeetingLink(it) }
 

@@ -234,6 +234,16 @@ class SessionsViewModelTest {
     }
 
     @Test
+    fun onlyASessionInPersonThatIsntOverNeedsAnAddress() {
+        fun isInPersonAhead(booking: Booking) = SessionDetailContract.State(booking = booking).isInPersonAhead
+        val inPerson = booking("b1").copy(deliveryMode = DeliveryMode.IN_PERSON)
+        assertTrue(isInPersonAhead(inPerson))
+        assertFalse(isInPersonAhead(booking("b1")))
+        assertFalse(isInPersonAhead(inPerson.copy(upcoming = false)))
+        assertFalse(isInPersonAhead(inPerson.copy(accountDeleted = true)))
+    }
+
+    @Test
     fun onlyTheLearnerRatesAndOnlyAfterwards() = runTest {
         val done = booking("b1", startsAt = 0, upcoming = false)
         fun state(isCoachView: Boolean, booking: Booking) =
