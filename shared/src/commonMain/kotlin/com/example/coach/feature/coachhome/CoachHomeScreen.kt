@@ -89,7 +89,8 @@ fun CoachHomeScreen(
                     booking = next,
                     isCoachView = true,
                     onClick = { onIntent(CoachHomeContract.Intent.OnSessionClicked(next.id)) },
-                    modifier = Modifier.padding(CoachTheme.spacing.medium)
+                    modifier = Modifier.padding(CoachTheme.spacing.medium),
+                    isOutOfDate = state.sessionsFailed
                 )
             }
         }
@@ -438,7 +439,8 @@ private fun NextSession(
         NextSessionCard(
             booking = next,
             isCoachView = true,
-            onClick = { onIntent(CoachHomeContract.Intent.OnSessionClicked(next.id)) }
+            onClick = { onIntent(CoachHomeContract.Intent.OnSessionClicked(next.id)) },
+            isOutOfDate = state.sessionsFailed
         )
     } else {
         NoSessionCard(

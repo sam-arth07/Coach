@@ -146,7 +146,7 @@ class CoacheeHomeViewModel(
         viewModelScope.launch {
             session.userIdAs(UserRole.COACHEE).collectLatest { userId ->
                 val saved = bookingRepository.savedUpcoming(asCoach = false).firstOrNull()
-                _state.update { it.copy(nextSession = saved, progress = null) }
+                _state.update { it.copy(nextSession = saved, sessionsFailed = false, progress = null) }
                 if (userId == null) return@collectLatest
                 launch {
                     // Nothing depends on it, so a failure isn't shown.
@@ -155,8 +155,12 @@ class CoacheeHomeViewModel(
                     }
                 }
                 bookingRepository.upcoming(asCoach = false).collect { result ->
-                    // One that failed to load is on the sessions tab, with a way to try again.
-                    result.onSuccess { sessions -> _state.update { it.copy(nextSession = sessions.firstOrNull()) } }
+                    // Without one from earlier, only the sessions tab says so, with a way to try again.
+                    result
+                        .onSuccess { sessions ->
+                            _state.update { it.copy(nextSession = sessions.firstOrNull(), sessionsFailed = false) }
+                        }
+                        .onFailure { _state.update { it.copy(sessionsFailed = true) } }
                 }
             }
         }

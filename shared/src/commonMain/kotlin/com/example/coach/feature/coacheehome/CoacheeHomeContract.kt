@@ -50,6 +50,8 @@ interface CoacheeHomeContract {
         val selectedLocation: String? = null,
         /** The learner's next session, if they have one. */
         val nextSession: Booking? = null,
+        /** The newest version of it couldn't be loaded. */
+        val sessionsFailed: Boolean = false,
         /** Null until it has loaded, and before the first session. */
         val progress: Progress? = null,
         /** Everyone the learner has a conversation with, latest first. */
