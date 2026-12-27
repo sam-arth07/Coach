@@ -158,6 +158,21 @@ class NotificationRoutesTest {
     }
 
     @Test
+    fun bookedSessionLetsATapForTheOtherRoleThrough() = runTest {
+        users.roles = listOf(UserRole.COACHEE, UserRole.COACH)
+        val session = session()
+        session.selectRole(UserRole.COACHEE)
+        show(Routes.CoacheeHome, Routes.BookSession("c1"))
+        navigation.openNotification(message("COACH"), session)
+        assertEquals(UserRole.COACHEE, session.activeRole)
+
+        navigation.isFormSent = true
+        backgroundScope.launch { navigation.openNotification(message("COACH"), session) }
+        runCurrent()
+        assertEquals(UserRole.COACH, session.activeRole)
+    }
+
+    @Test
     fun profileWithoutChangesLetsATapForTheOtherRoleThrough() = runTest {
         users.roles = listOf(UserRole.COACHEE, UserRole.COACH)
         val session = session()

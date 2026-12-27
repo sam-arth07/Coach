@@ -66,7 +66,8 @@ private fun screenFor(data: Map<String, String>): Routes? = when (data["type"]) 
  * Changing role closes every screen, and these forms would lose what was typed or picked. A
  * chat or a session isn't one: people leave those open, and a tap should still work.
  */
-private fun NavViewModel.holdsEdits(): Boolean = hasUnsavedChanges || backStack.any { it.canHoldEdits() } ||
+private fun NavViewModel.holdsEdits(): Boolean = hasUnsavedChanges ||
+    backStack.dropLast(if (isFormSent) 1 else 0).any { it.canHoldEdits() } ||
     // The changes of these are in hasUnsavedChanges only while nothing covers them.
     backStack.dropLast(1).any { it == Routes.CoacheeProfile || it == Routes.MyReviews || it is Routes.Practice }
 
