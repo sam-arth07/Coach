@@ -20,7 +20,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -168,6 +170,16 @@ class SessionsViewModelTest {
         assertEquals("I'm unwell", bookings.cancelReason)
         assertEquals(BookingStatus.CANCELLED, state.booking?.status)
         assertFalse(state.isConfirmingCancel || state.isCancelling || state.canCancel)
+
+        val effect = async { viewModel.effect.first() }
+        runCurrent()
+        assertTrue(state.canSuggestTime)
+        viewModel.handleIntent(SessionDetailContract.Intent.OnSuggestTimeClicked)
+        val session = assertNotNull(state.booking)
+        assertEquals<SessionDetailContract.Effect>(
+            SessionDetailContract.Effect.NavigateToSuggestTime(session.threadId, session.coachId, session.coacheeName),
+            effect.await()
+        )
     }
 
     @Test

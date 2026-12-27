@@ -72,6 +72,13 @@ fun SessionDetailScreen(
                 )
             }
             if (state.canBookAgain) BookAgainButtons(state, onIntent)
+            if (state.canSuggestTime) {
+                CoachButton(
+                    text = "Suggest another time",
+                    onClick = { onIntent(SessionDetailContract.Intent.OnSuggestTimeClicked) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             SessionActions(state, booking, otherFirstName, onIntent)
         }
         if (state.isEditingNote) NoteDialog(state, otherFirstName, onIntent)

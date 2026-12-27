@@ -57,8 +57,8 @@ interface CoacheeHomeContract {
         val nextSession: Booking? = null,
         /** The newest version of it couldn't be loaded. */
         val sessionsFailed: Boolean = false,
-        /** Their latest one, if it wasn't long ago. Only loaded while they have no next one. */
-        val lastSession: Booking? = null,
+        /** Their latest ones that weren't long ago. Only loaded while they have no next one. */
+        val sessionsToRepeat: List<Booking> = emptyList(),
         /** Null until it has loaded, and before the first session. */
         val progress: Progress? = null,
         /** Everyone the learner has a conversation with, latest first. */
@@ -66,9 +66,9 @@ interface CoacheeHomeContract {
     ) {
         val savedIds: Set<String> get() = savedCoaches.mapTo(mutableSetOf()) { it.id }
 
-        /** What to offer another session like, once nothing is booked and unless the coach has no free time. */
+        /** What to offer another session like, once nothing is booked: the latest one whose coach has a free time. */
         val sessionToRepeat: Booking?
-            get() = lastSession?.takeIf { nextSession == null && (!isNextFreeLoaded || it.coachId in nextFree) }
+            get() = sessionsToRepeat.takeIf { nextSession == null }?.firstOrNull { !isNextFreeLoaded || it.coachId in nextFree }
 
         /** For booking again with one tap. A chat has no photo, so it comes from the list. */
         val myCoaches: List<MyCoach>

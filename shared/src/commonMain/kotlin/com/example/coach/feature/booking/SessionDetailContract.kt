@@ -65,6 +65,11 @@ interface SessionDetailContract {
         val canBookAgain: Boolean
             get() = !isCoachView && booking != null && !booking.accountDeleted && !booking.upcoming
 
+        /** A coach can't book for the learner, so after a cancellation they propose another time in the chat. */
+        val canSuggestTime: Boolean
+            get() = isCoachView && booking != null && !booking.accountDeleted &&
+                booking.status == BookingStatus.CANCELLED
+
         /** Most people meet weekly. Whether the coach is free then shows on the next screen. */
         val sameTimeNextWeek: Long?
             get() = booking?.takeIf { canBookAgain }?.sameTimeNextWeek(Clock.System.now(), TimeZone.currentSystemDefault())
@@ -95,6 +100,7 @@ interface SessionDetailContract {
         data object OnNotesClicked : CoachIntent
         data object OnSummaryClicked : CoachIntent
         data object OnAddPlaceClicked : CoachIntent
+        data object OnSuggestTimeClicked : CoachIntent
         data object OnRemindToPayClicked : CoachIntent
         data class OnPaidChanged(val paid: Boolean) : CoachIntent
 
@@ -122,6 +128,7 @@ interface SessionDetailContract {
         data object NavigateToSessionHours : Effect
         data class NavigateToSummary(val bookingId: String) : Effect
         data class NavigateToPractice(val threadId: String) : Effect
+        data class NavigateToSuggestTime(val threadId: String, val coachId: String, val name: String) : Effect
         data class NavigateToMoveSession(val bookingId: String) : Effect
         data class ShowSnackbar(
             val message: String,

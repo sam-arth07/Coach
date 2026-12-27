@@ -90,6 +90,8 @@ class SessionDetailViewModel(
             SessionDetailContract.Intent.OnSummaryClicked ->
                 leaveFor { SessionDetailContract.Effect.NavigateToSummary(it.id) }
             SessionDetailContract.Intent.OnAddPlaceClicked -> emit(SessionDetailContract.Effect.NavigateToSessionHours)
+            SessionDetailContract.Intent.OnSuggestTimeClicked ->
+                leaveFor { SessionDetailContract.Effect.NavigateToSuggestTime(it.threadId, it.coachId, it.coacheeName) }
             SessionDetailContract.Intent.OnRemindToPayClicked -> leaveFor {
                 SessionDetailContract.Effect.NavigateToChat(it.threadId, draft = it.paymentReminder(TimeZone.currentSystemDefault()))
             }
