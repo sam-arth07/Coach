@@ -9,7 +9,6 @@ import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.time.dateIn
-import com.example.coach.core.time.startLabel
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -49,19 +48,15 @@ class BookSessionViewModel(
         when (intent) {
             is BookSessionContract.Intent.Load -> open(intent)
             BookSessionContract.Intent.OnRetryClicked -> loadedCoachId?.let(::load)
-            is BookSessionContract.Intent.OnDaySelected ->
-                _state.update { it.copy(times = it.times.withDay(intent.day)) }
-            is BookSessionContract.Intent.OnTimeSelected ->
-                _state.update { it.copy(times = it.times.withTime(intent.startsAtEpochMs)) }
+            is BookSessionContract.Intent.Edit -> _state.update { it.after(intent) }
             BookSessionContract.Intent.OnContinueClicked -> {
                 _state.update { it.copy(isReviewing = it.times.selectedTime != null) }
                 loadLaterWeeks()
             }
-            is BookSessionContract.Intent.OnWeekToggled -> _state.update { it.withToggled(intent.startsAtEpochMs) }
-            is BookSessionContract.Intent.OnModeSelected -> _state.update { it.copy(deliveryMode = intent.mode) }
-            is BookSessionContract.Intent.OnNoteChanged ->
-                _state.update { it.copy(note = intent.text.take(MAX_NOTE_LENGTH)) }
             BookSessionContract.Intent.OnBookClicked -> book()
+            BookSessionContract.Intent.OnCalendarAppMissing -> emit(
+                BookSessionContract.Effect.ShowSnackbar("There is no calendar app on this phone", CoachSnackbarType.Error)
+            )
             BookSessionContract.Intent.OnAlertClicked -> toggleAlert()
             BookSessionContract.Intent.OnBackClicked -> goBack()
             BookSessionContract.Intent.OnDiscardConfirmed -> {
@@ -91,6 +86,8 @@ class BookSessionViewModel(
         when {
             // The session may be booked already, so the answer decides where to go.
             s.isBooking -> Unit
+            // Back must not return to the form of a session that is booked.
+            s.booked != null -> emit(BookSessionContract.Effect.NavigateToSessions)
             s.isReviewing -> _state.update { it.copy(isReviewing = false) }
             s.note.isNotBlank() -> _state.update { it.copy(isConfirmingDiscard = true) }
             else -> emit(BookSessionContract.Effect.NavigateBack)
@@ -169,6 +166,14 @@ class BookSessionViewModel(
         }
     }
 
+    private fun BookSessionContract.State.after(edit: BookSessionContract.Intent.Edit) = when (edit) {
+        is BookSessionContract.Intent.OnDaySelected -> copy(times = times.withDay(edit.day))
+        is BookSessionContract.Intent.OnTimeSelected -> copy(times = times.withTime(edit.startsAtEpochMs))
+        is BookSessionContract.Intent.OnWeekToggled -> withToggled(edit.startsAtEpochMs)
+        is BookSessionContract.Intent.OnModeSelected -> copy(deliveryMode = edit.mode)
+        is BookSessionContract.Intent.OnNoteChanged -> copy(note = edit.text.take(MAX_NOTE_LENGTH))
+    }
+
     private fun BookSessionContract.State.withToggled(week: Long) = when {
         // What is being sent can't change any more.
         isBooking || week !in laterWeeks -> this
@@ -202,15 +207,9 @@ class BookSessionViewModel(
         _state.update { it.copy(isBooking = true) }
         viewModelScope.launch {
             try {
-                bookingRepository.book(CreateBookingRequestBody(coach.id, time, later, mode, note, requestId))
+                val booked = bookingRepository.book(CreateBookingRequestBody(coach.id, time, later, mode, note, requestId))
                 requestIds.confirm(requestId)
-                _effect.send(
-                    BookSessionContract.Effect.ShowSnackbar(
-                        bookedMessage(s, time, coach.name),
-                        CoachSnackbarType.Success
-                    )
-                )
-                _effect.send(BookSessionContract.Effect.NavigateToSessions)
+                _state.update { it.copy(isBooking = false, booked = booked) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -243,14 +242,4 @@ class BookSessionViewModel(
             )
         )
     }
-}
-
-private fun bookedMessage(state: BookSessionContract.State, time: Long, coachName: String): String {
-    val start = time.startLabel(state.times.timeZone)
-    val later = when (val count = state.pickedWeeks.size) {
-        0 -> ""
-        1 -> " and 1 later week"
-        else -> " and $count later weeks"
-    }
-    return "Booked: $start$later with $coachName"
 }

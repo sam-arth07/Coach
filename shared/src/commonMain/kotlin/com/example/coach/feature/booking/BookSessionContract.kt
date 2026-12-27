@@ -1,5 +1,6 @@
 package com.example.coach.feature.booking
 
+import com.example.coach.core.model.Booking
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.designsystem.components.CoachSnackbarType
@@ -19,6 +20,8 @@ interface BookSessionContract {
         /** On the second step, "Check and book". */
         val isReviewing: Boolean = false,
         val isBooking: Boolean = false,
+        /** The session, or the first of them, once it is booked. Then nothing can be changed here any more. */
+        val booked: Booking? = null,
         val isLoading: Boolean = true,
         val error: String? = null,
         val isConfirmingDiscard: Boolean = false,
@@ -34,23 +37,27 @@ interface BookSessionContract {
         val canAskForAlert: Boolean get() = coach != null && times.freeTimes.isEmpty() && times.sessionMinutes > 0
 
         val canBook: Boolean
-            get() = coach != null && times.selectedTime != null && deliveryMode != null && !isBooking
+            get() = coach != null && times.selectedTime != null && deliveryMode != null && !isBooking && booked == null
 
         /** Going back one step keeps everything, leaving the screen would lose the note. */
-        val shouldHandleBack: Boolean get() = isReviewing || note.isNotBlank()
+        val shouldHandleBack: Boolean get() = isReviewing || booked != null || note.isNotBlank()
     }
 
     sealed interface Intent {
         /** @param startsAtEpochMs The time that was already picked, which leaves only the last step. */
         data class Load(val coachId: String, val startsAtEpochMs: Long? = null) : Intent
         data object OnRetryClicked : Intent
-        data class OnDaySelected(val day: LocalDate) : Intent
-        data class OnTimeSelected(val startsAtEpochMs: Long) : Intent
+
+        /** Something the learner picks or types. */
+        sealed interface Edit : Intent
+        data class OnDaySelected(val day: LocalDate) : Edit
+        data class OnTimeSelected(val startsAtEpochMs: Long) : Edit
         data object OnContinueClicked : Intent
-        data class OnWeekToggled(val startsAtEpochMs: Long) : Intent
-        data class OnModeSelected(val mode: DeliveryMode) : Intent
-        data class OnNoteChanged(val text: String) : Intent
+        data class OnWeekToggled(val startsAtEpochMs: Long) : Edit
+        data class OnModeSelected(val mode: DeliveryMode) : Edit
+        data class OnNoteChanged(val text: String) : Edit
         data object OnBookClicked : Intent
+        data object OnCalendarAppMissing : Intent
         data object OnAlertClicked : Intent
         data object OnBackClicked : Intent
         data object OnDiscardConfirmed : Intent
