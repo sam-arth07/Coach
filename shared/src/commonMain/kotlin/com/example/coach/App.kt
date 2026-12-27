@@ -1036,7 +1036,7 @@ private fun CoachApp() {
                                             navViewModel.navigateTo(Routes.Learner(effect.threadId, effect.name, effect.accountDeleted))
                                         }
                                         is LearnersContract.Effect.NavigateToChat -> {
-                                            navViewModel.navigateTo(Routes.Queries(effect.threadId))
+                                            navViewModel.navigateTo(Routes.Queries(effect.threadId, draft = effect.draft))
                                         }
                                         is LearnersContract.Effect.ShowSnackbar -> {
                                             CoachSnackbarManager.show(effect.message, effect.type)

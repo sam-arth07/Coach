@@ -55,6 +55,8 @@ class LearnersViewModel(private val learnerRepository: LearnerRepository) : View
                 with(intent.learner) { emit(LearnersContract.Effect.NavigateToLearner(threadId, name, accountDeleted)) }
             is LearnersContract.Intent.OnChatClicked ->
                 emit(LearnersContract.Effect.NavigateToChat(intent.learner.threadId))
+            is LearnersContract.Intent.OnAskBackClicked ->
+                emit(with(intent.learner) { LearnersContract.Effect.NavigateToChat(threadId, askBack()) })
             LearnersContract.Intent.OnBackClicked -> emit(LearnersContract.Effect.NavigateBack)
         }
     }

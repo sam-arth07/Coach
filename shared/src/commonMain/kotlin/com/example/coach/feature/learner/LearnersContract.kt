@@ -27,13 +27,16 @@ interface LearnersContract {
         data object OnShowMoreClicked : Intent
         data class OnLearnerClicked(val learner: ListedLearner) : Intent
         data class OnChatClicked(val learner: ListedLearner) : Intent
+
+        /** Of someone who is away. */
+        data class OnAskBackClicked(val learner: ListedLearner) : Intent
         data object OnBackClicked : Intent
     }
 
     sealed interface Effect {
         data object NavigateBack : Effect
         data class NavigateToLearner(val threadId: String, val name: String, val accountDeleted: Boolean) : Effect
-        data class NavigateToChat(val threadId: String) : Effect
+        data class NavigateToChat(val threadId: String, val draft: String = "") : Effect
         data class ShowSnackbar(
             val message: String,
             val type: CoachSnackbarType = CoachSnackbarType.Info
