@@ -224,6 +224,16 @@ class SessionsViewModelTest {
         viewModel.handleIntent(SessionsContract.Intent.OnShown)
         runCurrent()
         assertEquals(TimeZone.of("UTC"), viewModel.state.value.hoursTimeZone)
+
+        // Without a connection there is no zone to trust, until the list loads again.
+        bookings.failure = ApiException("no connection")
+        viewModel.handleIntent(SessionsContract.Intent.OnShown)
+        runCurrent()
+        assertNull(viewModel.state.value.hoursTimeZone)
+        bookings.failure = null
+        viewModel.handleIntent(SessionsContract.Intent.OnRetryClicked)
+        runCurrent()
+        assertEquals(TimeZone.of("UTC"), viewModel.state.value.hoursTimeZone)
     }
 
     @Test

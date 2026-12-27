@@ -104,7 +104,7 @@ My sessions groups what is coming up by day (`byDay`), and the coach's home scre
 
 A learner can ask on a coach's page for a notification once the coach can be booked again (`isAlertOn`, `setAlert`). The backend sends it once.
 
-For two days after a session, `AfterSessionCard` (`feature/aftersession/`) on both home screens asks the learner to rate it and the coach to write the summary and note the payment. It has a ViewModel of its own, and `AfterSessionHost` puts it on a screen.
+For two days after a session, `AfterSessionCard` (`feature/aftersession/`) on both home screens asks the learner to rate it and the coach to write the summary and note the payment. It has a ViewModel of its own, and `AfterSessionHost` around each screen connects it.
 
 ### Notes about learners
 

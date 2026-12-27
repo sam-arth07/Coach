@@ -11,6 +11,7 @@ import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
+import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -106,8 +107,8 @@ class AfterSessionViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val text = e.message ?: "Couldn't note the payment"
-                _effect.emit(AfterSessionContract.Effect.ShowSnackbar(text, CoachSnackbarType.Error))
+                // Not an effect: the coach may be writing the summary by now, and must still hear it.
+                CoachSnackbarManager.show(e.message ?: "Couldn't note the payment", CoachSnackbarType.Error)
             } finally {
                 _state.update { it.copy(isSavingPaid = false) }
             }
