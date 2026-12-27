@@ -57,6 +57,7 @@ Navigation uses Navigation3 (`NavDisplay` + `entryProvider`). `navigation/NavVie
 - `navigateTo(route)` — plain push; only for screens the user should return to (lists, detail pages).
 - `openTab(tab)` — a finished form that leads to a tab (e.g. SendInterest → Chats); closes everything above the home screen.
 - `navigateTo(route, popUpTo = X)` — completing a multi-step chain; trims intermediate steps back to X (e.g. the last page of a form that leads to a confirmation).
+- `signUp(coachId)` — a guest who wanted something of a coach; `openStart(stack)` brings them back to that coach once they are signed up.
 - `resetTo(route)` — flow boundary; new root (e.g. onboarding → home).
 
 **Tabs:** someone who is signed in has the same four tabs in either role, `navigation/HomeTab.kt`. They show on the home screen and on a tab directly above it, and nowhere else. `feature/home/HomeTabs.kt` draws them around `NavDisplay`. A screen that is a tab takes `isTab` and shows no back arrow then. While a tab holds unsaved changes, set `NavViewModel.hasUnsavedChanges`: that hides the tabs, which would leave without asking.

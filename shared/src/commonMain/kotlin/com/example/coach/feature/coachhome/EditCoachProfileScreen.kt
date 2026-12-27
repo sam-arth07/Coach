@@ -41,7 +41,7 @@ fun EditCoachProfileScreen(
     // when there is nothing to lose.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = state.hasUnsavedChanges,
+        isBackEnabled = state.hasUnsavedChanges || state.isSaving,
         onBackCompleted = { onIntent(EditCoachProfileContract.Intent.OnBackClicked) }
     )
 
@@ -54,7 +54,8 @@ fun EditCoachProfileScreen(
         topBar = {
             CoachTopBar(
                 title = if (state.section == null) "Edit profile" else "Set up your profile",
-                onBack = { onIntent(EditCoachProfileContract.Intent.OnBackClicked) }
+                onBack = { onIntent(EditCoachProfileContract.Intent.OnBackClicked) },
+                isBackEnabled = !state.isSaving
             )
         }
     ) { padding ->

@@ -82,6 +82,28 @@ class NavViewModel : ViewModel() {
         backStack = stack
     }
 
+    /** The coach that made someone sign up, who should see them again once they have. */
+    private var coachAfterSignUp: String? = null
+
+    /** For a guest. [coachId] is whom they wanted to book or write to, if anyone. */
+    fun signUp(coachId: String? = null) {
+        coachAfterSignUp = coachId
+        navigateTo(Routes.Welcome)
+    }
+
+    /** Like [signUp], for someone who is in the middle of it. */
+    fun showAfterSignUp(coachId: String) {
+        coachAfterSignUp = coachId
+    }
+
+    /** Goes to where someone who signed in starts: home, or the rest of the onboarding. */
+    fun openStart(stack: List<Routes>) {
+        val coachId = coachAfterSignUp
+        val isStillSigningUp = stack.first() == Routes.Welcome || stack.first() == Routes.Splash
+        if (!isStillSigningUp) coachAfterSignUp = null
+        resetTo(if (coachId != null && stack == listOf(Routes.CoacheeHome)) stack + Routes.CoachDetail(coachId) else stack)
+    }
+
     fun pop() {
         if (backStack.size > 1) backStack = backStack.dropLast(1)
     }
