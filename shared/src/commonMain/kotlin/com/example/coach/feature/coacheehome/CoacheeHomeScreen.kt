@@ -274,7 +274,7 @@ private fun NoSearchResults(
                 title = "No coaches found for \"${state.searchQuery.trim()}\"",
                 message = "Try the name of a subject, like yoga or guitar.",
                 modifier = Modifier.fillMaxWidth(),
-                actionLabel = "Show all coaches",
+                actionLabel = "Clear search",
                 onAction = { onIntent(CoacheeHomeContract.Intent.OnSearchQueryChanged("")) }
             )
         }

@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.data.CoachRepository
+import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.RequestIds
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.Inbox
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.time.dateIn
@@ -24,7 +26,8 @@ internal const val MAX_NOTE_LENGTH = 500
 /** ViewModel for booking a session, implementing MVI via [BookSessionContract]. */
 class BookSessionViewModel(
     private val coachRepository: CoachRepository,
-    private val bookingRepository: BookingRepository
+    private val bookingRepository: BookingRepository,
+    private val queriesRepository: QueriesRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BookSessionContract.State())
@@ -44,6 +47,12 @@ class BookSessionViewModel(
     private var laterWeeksJob: Job? = null
     private var laterWeeksOf: Long? = null
 
+    init {
+        viewModelScope.launch {
+            queriesRepository.inbox(asCoach = false).collect { showThread() }
+        }
+    }
+
     fun handleIntent(intent: BookSessionContract.Intent) {
         when (intent) {
             is BookSessionContract.Intent.Load -> open(intent)
@@ -58,6 +67,7 @@ class BookSessionViewModel(
                 BookSessionContract.Effect.ShowSnackbar("There is no calendar app on this phone", CoachSnackbarType.Error)
             )
             BookSessionContract.Intent.OnAlertClicked -> toggleAlert()
+            BookSessionContract.Intent.OnAskForTimeClicked -> askForTime()
             BookSessionContract.Intent.OnBackClicked -> goBack()
             BookSessionContract.Intent.OnDiscardConfirmed -> {
                 _state.update { it.copy(isConfirmingDiscard = false) }
@@ -78,7 +88,21 @@ class BookSessionViewModel(
         }
         loadedCoachId = intent.coachId
         pickedTime = intent.startsAtEpochMs
+        showThread()
         load(intent.coachId)
+    }
+
+    private fun showThread() {
+        val inbox = queriesRepository.inbox(asCoach = false).value as? Inbox.Loaded
+        val thread = inbox?.threads?.firstOrNull { it.coachId == loadedCoachId }
+        _state.update { it.copy(threadId = thread?.id) }
+    }
+
+    private fun askForTime() {
+        val s = _state.value
+        val coach = s.coach?.takeIf { s.canAskForTime } ?: return
+        val draft = coach.askForTime(hasFreeTimes = s.times.freeTimes.isNotEmpty())
+        emit(BookSessionContract.Effect.NavigateToMessage(coach.id, s.threadId, draft))
     }
 
     private fun goBack() {

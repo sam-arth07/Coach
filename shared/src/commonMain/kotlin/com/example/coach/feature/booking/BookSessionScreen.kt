@@ -34,6 +34,7 @@ import com.example.coach.designsystem.components.CoachConfirmDialog
 import com.example.coach.designsystem.components.CoachCounterTextField
 import com.example.coach.designsystem.components.CoachEmptyState
 import com.example.coach.designsystem.components.CoachFilterChip
+import com.example.coach.designsystem.components.CoachInlineButton
 import com.example.coach.designsystem.components.CoachStickyBottomBar
 import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
@@ -134,8 +135,10 @@ private fun NothingFree(
         CoachEmptyState(
             icon = Lucide.CalendarClock,
             title = "No free times",
-            message = "${coach.name} has nothing free in the next two weeks. You can still send them a message.",
-            modifier = Modifier.fillMaxWidth()
+            message = "${coach.name} has nothing free in the next two weeks.",
+            modifier = Modifier.fillMaxWidth(),
+            actionLabel = "Ask for a time".takeIf { state.canAskForTime },
+            onAction = { onIntent(BookSessionContract.Intent.OnAskForTimeClicked) }
         )
         if (state.canAskForAlert) {
             CoachCard(modifier = Modifier.fillMaxWidth()) {
@@ -164,6 +167,15 @@ private fun TimeStep(
         onTimeClick = { onIntent(BookSessionContract.Intent.OnTimeSelected(it)) },
         keptHint = if (state.note.isBlank()) "" else "Your note is kept."
     )
+    if (state.canAskForTime) {
+        Column {
+            BookingSectionTitle("None of these suit you?")
+            CoachInlineButton(
+                text = "Ask ${coach.name.substringBefore(' ')} for another time",
+                onClick = { onIntent(BookSessionContract.Intent.OnAskForTimeClicked) }
+            )
+        }
+    }
 }
 
 @Composable

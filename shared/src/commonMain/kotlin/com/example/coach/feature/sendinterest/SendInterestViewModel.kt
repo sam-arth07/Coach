@@ -20,6 +20,8 @@ import kotlinx.coroutines.launch
 /** Always offered, so a coach who hasn't said what they teach can be asked too. */
 internal const val GENERAL_ENQUIRY = "General enquiry"
 
+internal const val MAX_MESSAGE_LENGTH = 200
+
 /**
  * ViewModel for the Send Interest screen, implementing MVI via [SendInterestContract].
  *
@@ -49,6 +51,8 @@ class SendInterestViewModel(
             is SendInterestContract.Intent.Load -> {
                 if (loadedCoachId != intent.coachId) {
                     loadedCoachId = intent.coachId
+                    val draft = intent.draft.take(MAX_MESSAGE_LENGTH)
+                    _state.update { it.copy(message = draft, draft = draft) }
                     load(intent.coachId)
                 }
             }
@@ -57,7 +61,7 @@ class SendInterestViewModel(
                 _state.update { it.copy(selectedService = intent.service) }
             }
             is SendInterestContract.Intent.OnMessageChanged -> {
-                _state.update { it.copy(message = intent.text.take(200)) }
+                _state.update { it.copy(message = intent.text.take(MAX_MESSAGE_LENGTH)) }
             }
             SendInterestContract.Intent.OnConsentToggled -> {
                 _state.update { it.copy(consentGiven = !it.consentGiven) }
