@@ -554,8 +554,11 @@ private fun CoachApp() {
                                         is CoachHomeContract.Effect.NavigateToChat -> {
                                             navViewModel.navigateTo(Routes.Queries(effect.threadId))
                                         }
-                                        CoachHomeContract.Effect.NavigateToSessionHours -> {
-                                            navViewModel.navigateTo(Routes.SessionHours)
+                                        is CoachHomeContract.Effect.NavigateToSessionHours -> {
+                                            navViewModel.navigateTo(Routes.SessionHours(atPlace = effect.atPlace))
+                                        }
+                                        CoachHomeContract.Effect.NavigateToSessionTimes -> {
+                                            navViewModel.navigateTo(Routes.SessionTimes)
                                         }
                                         is CoachHomeContract.Effect.NavigateToSession -> {
                                             navViewModel.navigateTo(Routes.SessionDetail(effect.bookingId))
@@ -699,7 +702,7 @@ private fun CoachApp() {
                                 editProfileViewModel.effect.collect { effect ->
                                     when (effect) {
                                         EditCoachProfileContract.Effect.NavigateToSessionHours -> {
-                                            navViewModel.navigateTo(Routes.SessionHours)
+                                            navViewModel.navigateTo(Routes.SessionHours())
                                         }
                                         EditCoachProfileContract.Effect.NavigateBack -> {
                                             navViewModel.pop()
@@ -919,7 +922,7 @@ private fun CoachApp() {
                                             navViewModel.pop()
                                         }
                                         SuggestTimeContract.Effect.NavigateToHours -> {
-                                            navViewModel.navigateTo(Routes.SessionHours)
+                                            navViewModel.navigateTo(Routes.SessionHours())
                                         }
                                         is SuggestTimeContract.Effect.ShowSnackbar -> {
                                             CoachSnackbarManager.show(effect.message, effect.type)
@@ -956,7 +959,7 @@ private fun CoachApp() {
                                             navViewModel.openTab(HomeTab.Home)
                                         }
                                         SessionsContract.Effect.NavigateToSessionHours -> {
-                                            navViewModel.navigateTo(Routes.SessionHours)
+                                            navViewModel.navigateTo(Routes.SessionHours())
                                         }
                                         SessionsContract.Effect.NavigateToLearners -> {
                                             navViewModel.navigateTo(Routes.Learners)
@@ -1003,7 +1006,7 @@ private fun CoachApp() {
                                             navViewModel.navigateTo(Routes.BookSession(effect.coachId, effect.startsAtEpochMs))
                                         }
                                         SessionDetailContract.Effect.NavigateToSessionHours -> {
-                                            navViewModel.navigateTo(Routes.SessionHours)
+                                            navViewModel.navigateTo(Routes.SessionHours(atPlace = true))
                                         }
                                         is SessionDetailContract.Effect.NavigateToMoveSession -> {
                                             navViewModel.navigateTo(Routes.MoveSession(effect.bookingId))
@@ -1138,7 +1141,7 @@ private fun CoachApp() {
                                 }
                             )
                         }
-                        entry<Routes.SessionHours> {
+                        entry<Routes.SessionHours> { route ->
                             val sessionHoursViewModel: SessionHoursViewModel = koinViewModel()
                             val state by sessionHoursViewModel.state.collectAsState()
 
@@ -1162,7 +1165,8 @@ private fun CoachApp() {
                                 state = state,
                                 onIntent = { intent ->
                                     sessionHoursViewModel.handleIntent(intent)
-                                }
+                                },
+                                atPlace = route.atPlace
                             )
                         }
                         entry<Routes.SessionTimes> {
@@ -1182,7 +1186,7 @@ private fun CoachApp() {
                                             navViewModel.pop()
                                         }
                                         SessionTimesContract.Effect.NavigateToHours -> {
-                                            navViewModel.navigateTo(Routes.SessionHours)
+                                            navViewModel.navigateTo(Routes.SessionHours())
                                         }
                                         is SessionTimesContract.Effect.ShareText -> shareText(effect.text)
                                     }

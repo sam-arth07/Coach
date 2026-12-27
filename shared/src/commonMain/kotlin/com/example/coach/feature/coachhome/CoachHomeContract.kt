@@ -32,16 +32,21 @@ interface CoachHomeContract {
     )
 
     sealed interface Intent {
-        data class OnChecklistItemClicked(val section: ProfileSection?) : Intent
-        data object OnProfileClicked : Intent
+        /** Only leads to another screen. */
+        sealed interface Open : Intent
+
+        data class OnChecklistItemClicked(val section: ProfileSection?) : Open
+        data object OnProfileClicked : Open
         data object OnAvailabilityToggled : Intent
-        data object OnChatsClicked : Intent
-        data class OnChatClicked(val threadId: String) : Intent
-        data object OnSessionHoursClicked : Intent
-        data class OnSessionClicked(val bookingId: String) : Intent
-        data object OnLearnersClicked : Intent
-        data object OnReviewsClicked : Intent
-        data object OnGalleryClicked : Intent
+        data object OnChatsClicked : Open
+        data class OnChatClicked(val threadId: String) : Open
+        data object OnSessionHoursClicked : Open
+        data object OnFreeTimesClicked : Open
+        data object OnAddPlaceClicked : Open
+        data class OnSessionClicked(val bookingId: String) : Open
+        data object OnLearnersClicked : Open
+        data object OnReviewsClicked : Open
+        data object OnGalleryClicked : Open
         data object Refresh : Intent
     }
 
@@ -50,7 +55,10 @@ interface CoachHomeContract {
         data object NavigateToCoachProfile : Effect
         data object NavigateToChats : Effect
         data class NavigateToChat(val threadId: String) : Effect
-        data object NavigateToSessionHours : Effect
+
+        /** @param atPlace To add the meeting link or address. */
+        data class NavigateToSessionHours(val atPlace: Boolean = false) : Effect
+        data object NavigateToSessionTimes : Effect
         data class NavigateToSession(val bookingId: String) : Effect
         data object NavigateToLearners : Effect
         data object NavigateToReviews : Effect

@@ -98,9 +98,9 @@ sealed interface Routes : NavKey {
     @Serializable
     data class Practice(val threadId: String) : Routes
 
-    /** When the signed-in coach can be booked. */
+    /** When the signed-in coach can be booked. With [atPlace], it opens at where the sessions are. */
     @Serializable
-    data object SessionHours : Routes
+    data class SessionHours(val atPlace: Boolean = false) : Routes
 
     /** Single times of the signed-in coach, to close and open. */
     @Serializable

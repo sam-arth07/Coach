@@ -1,5 +1,6 @@
 package com.example.coach.feature.booking
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -48,6 +55,7 @@ import com.example.coach.designsystem.components.CoachStickyBottomBar
 import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.DayOfWeek
 
 /** The longest address the backend accepts. */
@@ -57,7 +65,8 @@ private const val MAX_ADDRESS_LENGTH = 300
 fun SessionHoursScreen(
     state: SessionHoursContract.State,
     onIntent: (SessionHoursContract.Intent) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    atPlace: Boolean = false
 ) {
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -73,11 +82,13 @@ fun SessionHoursScreen(
         topBar = { CoachTopBar("Session hours", onBack = { onIntent(SessionHoursContract.Intent.OnBackClicked) }) }
     ) { padding ->
         if (state.saved == null) return@CoachBaseScreen
+        val scroll = rememberScrollState()
+        if (atPlace) ScrollToPlace(scroll)
         Column(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroll)
                     .padding(padding),
                 verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.medium)
             ) {
@@ -139,6 +150,19 @@ fun SessionHoursScreen(
             onConfirm = { onIntent(SessionHoursContract.Intent.OnDiscardConfirmed) },
             onDismiss = { onIntent(SessionHoursContract.Intent.OnDiscardDismissed) }
         )
+    }
+}
+
+/** The meeting link and the address are the last things on the screen. Goes there once, not again after a rotation. */
+@Composable
+private fun ScrollToPlace(scroll: ScrollState) {
+    var isDone by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (isDone) return@LaunchedEffect
+        // Int.MAX_VALUE until the content has been measured.
+        val end = snapshotFlow { scroll.maxValue }.first { it != Int.MAX_VALUE }
+        isDone = true
+        scroll.animateScrollTo(end)
     }
 }
 

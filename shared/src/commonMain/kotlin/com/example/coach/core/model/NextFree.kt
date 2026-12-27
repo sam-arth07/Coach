@@ -21,9 +21,10 @@ enum class PartOfWeek(val label: String) {
     WEEKEND_EVENING("Weekend evenings");
 
     companion object {
-        /** The same as the backend's: mornings end at 12, afternoons at 5 PM. */
-        fun of(epochMs: Long, timeZone: TimeZone): PartOfWeek {
+        /** The same as the backend's: mornings start at 5 and end at 12, afternoons end at 5 PM. Null at night. */
+        fun of(epochMs: Long, timeZone: TimeZone): PartOfWeek? {
             val hour = epochMs.hourIn(timeZone)
+            if (hour < 5) return null
             val part = if (hour < 12) {
                 0
             } else if (hour < 17) {

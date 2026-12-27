@@ -51,6 +51,16 @@ class WayThereTest {
     }
 
     @Test
+    fun theCoachHearsOfTheFirstSessionNobodyCanGetTo() {
+        val noLink = online.copy(id = "b2", meetingLink = "")
+        val noAddress = inPerson.copy(id = "b3", address = " ")
+        assertNull(listOf(online, inPerson, noLink.copy(upcoming = false), noLink.copy(accountDeleted = true)).firstWithoutPlace())
+        assertEquals("b2", listOf(online, noLink, noAddress).firstWithoutPlace()?.id)
+        assertTrue(noAddress.lacksAddress)
+        assertFalse(noAddress.lacksLink)
+    }
+
+    @Test
     fun theWayIsOfferedLongerBeforeASessionInPerson() {
         assertFalse(online.isNear(START_MS - 31 * MINUTE_MS))
         assertTrue(online.isNear(START_MS - 30 * MINUTE_MS))

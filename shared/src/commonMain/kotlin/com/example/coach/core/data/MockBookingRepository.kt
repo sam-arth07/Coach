@@ -98,7 +98,7 @@ class MockBookingRepository(
         Result.success(
             coachRepository.getAllCoaches().mapNotNull { coach ->
                 val times = getFreeTimes(coach.id).startsAtEpochMs
-                val parts = times.mapTo(mutableSetOf()) { PartOfWeek.of(it, TimeZone.currentSystemDefault()) }
+                val parts = times.mapNotNullTo(mutableSetOf()) { PartOfWeek.of(it, TimeZone.currentSystemDefault()) }
                 times.firstOrNull()?.let { coach.id to NextFree(it, parts) }
             }.toMap()
         )
