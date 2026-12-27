@@ -198,11 +198,6 @@ class MockCoachRepository(
         return coaches
     }
 
-    override suspend fun getFeaturedCoaches(): List<Coach> {
-        delay(600)
-        return coaches.filter { it.experienceYears >= 7 }
-    }
-
     override suspend fun getCoachesByCategory(categoryId: String): List<Coach> {
         delay(500)
         return coaches.filter { categoryId in it.categoryIds }

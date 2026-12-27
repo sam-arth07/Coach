@@ -23,8 +23,6 @@ interface CoacheeHomeContract {
         val isGuest: Boolean = false,
         // Category browsing
         val categories: List<Category> = emptyList(),
-        // Featured coaches (still loaded; used by the featured row and future features)
-        val featuredCoaches: List<Coach> = emptyList(),
         // Search
         val searchQuery: String = "",
         val searchResults: List<Coach> = emptyList(),
@@ -32,6 +30,7 @@ interface CoacheeHomeContract {
         val searchFailed: Boolean = false,
         // Loading / error
         val isLoading: Boolean = false,
+        /** Why the newest coaches aren't there. Ones from earlier may be. */
         val error: String? = null,
         // Discovery grid
         val allCoaches: List<Coach> = emptyList(),

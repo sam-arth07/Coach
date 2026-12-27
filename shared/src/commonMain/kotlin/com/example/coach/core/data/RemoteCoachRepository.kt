@@ -12,22 +12,33 @@ import io.ktor.http.HttpStatusCode
 /** The largest page the backend sends. */
 private const val MAX_PAGE_SIZE = 100
 
-class RemoteCoachRepository(private val client: HttpClient) : CoachRepository {
+private const val CATEGORIES = "categories"
+private const val COACHES = "coaches"
+
+class RemoteCoachRepository(
+    private val client: HttpClient,
+    private val cache: AccountCache
+) : CoachRepository {
 
     override suspend fun getCategories(): List<Category> =
-        client.get("/categories").bodyOrThrow()
+        cache.saving(CATEGORIES) { client.get("/categories").bodyOrThrow() }
+
+    override fun savedCategories(): List<Category> = cache.load<List<Category>>(CATEGORIES).orEmpty()
+
+    override fun savedCoaches(): List<Coach> = cache.load<List<Coach>>(COACHES).orEmpty()
 
     override suspend fun getAllCoaches(): List<Coach> =
         allPages("/coaches")
-
-    override suspend fun getFeaturedCoaches(): List<Coach> =
-        client.get("/coaches/featured").bodyOrThrow()
 
     override suspend fun getCoachesByCategory(categoryId: String): List<Coach> =
         allPages("/coaches", "categoryId" to categoryId)
 
     override suspend fun getRankedCoaches(categoryId: String?): List<Coach> =
-        allPages("/coaches/ranked", "categoryId" to categoryId)
+        if (categoryId == null) {
+            cache.saving(COACHES) { allPages("/coaches/ranked") }
+        } else {
+            allPages("/coaches/ranked", "categoryId" to categoryId)
+        }
 
     override suspend fun getCoachById(id: String): Coach? {
         val response = client.get("/coaches/$id")
