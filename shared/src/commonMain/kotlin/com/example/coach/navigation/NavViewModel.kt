@@ -22,6 +22,9 @@ class NavViewModel : ViewModel() {
     /** The open screen holds changes that aren't saved. Its own back button asks about them, a tab wouldn't. */
     var hasUnsavedChanges by mutableStateOf(false)
 
+    /** The open form was sent and only shows the result, so closing it loses nothing. */
+    var isFormSent by mutableStateOf(false)
+
     /** Goes up when the open screen is asked for again, which is when it should load what is new. */
     var refreshes by mutableIntStateOf(0)
         private set

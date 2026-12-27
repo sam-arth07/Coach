@@ -103,7 +103,7 @@ After a session the coach can write a summary for the learner (`SessionSummary*`
 
 The next sessions are also kept on the phone (`SavedSessions`), because the backend can take a minute to wake up and people look up a session on the way to it. A screen shows `savedUpcoming()` until the newest arrive, and says so if they don't (`isOutOfDate`). The list of chats, a learner's practice tasks, the coaches on their home screen and the coach's profile on theirs do the same. The kept profile is only to look at: saving one built from it would undo later changes. All of it goes through `AccountCache`, which is forgotten with the account and isn't backed up; use it for anything else to show at launch.
 
-A learner with nothing booked gets `BookAgainCard` on their home screen, with the same time as their last session next week.
+A learner with nothing booked gets `BookAgainCard` on their home screen, with the same time as their last session next week. After the coach cancelled one, it asks for a new time instead (`lastToRepeat`).
 
 My sessions groups what is coming up by day (`byDay`), and the coach's home screen lists the rest of today below the next session.
 

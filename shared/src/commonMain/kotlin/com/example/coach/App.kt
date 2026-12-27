@@ -860,6 +860,11 @@ private fun CoachApp() {
                                 onStopOrDispose {}
                             }
 
+                            DisposableEffect(state.booked != null) {
+                                navViewModel.isFormSent = state.booked != null
+                                onDispose { navViewModel.isFormSent = false }
+                            }
+
                             LaunchedEffect(bookSessionViewModel) {
                                 bookSessionViewModel.effect.collect { effect ->
                                     when (effect) {

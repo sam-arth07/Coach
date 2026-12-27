@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.example.coach.core.model.Booking
+import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.time.startLabel
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
@@ -24,7 +25,8 @@ import kotlinx.datetime.TimeZone
 
 /**
  * Where the next session would be, for a learner who hasn't booked one. Most people
- * meet weekly, so the same time as [last] is one tap away.
+ * meet weekly, so the same time as [last] is one tap away. That one may also be
+ * a session the coach cancelled, which then needs another time.
  *
  * @param onBook With the time to book, null to pick one.
  */
@@ -32,6 +34,7 @@ import kotlinx.datetime.TimeZone
 internal fun BookAgainCard(last: Booking, onBook: (startsAtEpochMs: Long?) -> Unit, modifier: Modifier = Modifier) {
     val now by currentMinute()
     val timeZone = TimeZone.currentSystemDefault()
+    val wasCancelled = last.status == BookingStatus.CANCELLED
     val sameTime = last.sameTimeNextWeek(Instant.fromEpochMilliseconds(now), timeZone)
     CoachCard(modifier = modifier.fillMaxWidth(), variant = CoachCardVariant.Outlined) {
         Column(
@@ -39,11 +42,16 @@ internal fun BookAgainCard(last: Booking, onBook: (startsAtEpochMs: Long?) -> Un
             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
         ) {
             Text(
-                text = "Book your next session with ${last.coachFirstName}",
+                text = if (wasCancelled) {
+                    "Find a new time with ${last.coachFirstName}"
+                } else {
+                    "Book your next session with ${last.coachFirstName}"
+                },
                 style = CoachTheme.typography.titleMedium,
                 color = CoachTheme.colors.textPrimary
             )
-            SecondaryText("The last one was ${last.startsAtEpochMs.startLabel(timeZone)}.")
+            val start = last.startsAtEpochMs.startLabel(timeZone)
+            SecondaryText(if (wasCancelled) "They had to cancel $start." else "The last one was $start.")
             if (sameTime != null) {
                 CoachButton(
                     text = "Book ${sameTime.startLabel(timeZone)}",
