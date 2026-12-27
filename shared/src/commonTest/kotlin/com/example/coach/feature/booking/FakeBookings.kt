@@ -146,6 +146,13 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
     /** Noting a payment takes until this completes. */
     var paidPending: Job? = null
 
+    var noteFailure: Exception? = null
+
+    override suspend fun setNote(id: String, note: String): Booking {
+        noteFailure?.let { throw it }
+        return respond { edit(id) { it.copy(note = note) } }
+    }
+
     override suspend fun setPaid(id: String, paid: Boolean): Booking {
         paidPending?.join()
         return respond { edit(id) { it.copy(paid = paid) } }.also { edits.emit(it) }

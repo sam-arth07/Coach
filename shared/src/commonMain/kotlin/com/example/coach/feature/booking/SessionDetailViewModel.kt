@@ -60,6 +60,7 @@ class SessionDetailViewModel(
                 emit(SessionDetailContract.Effect.ShowSnackbar("Couldn't open ${intent.name}", CoachSnackbarType.Error))
             is SessionDetailContract.Intent.CoachIntent -> handleCoachIntent(intent)
             is SessionDetailContract.Intent.CancelIntent -> handleCancelIntent(intent)
+            is SessionDetailContract.Intent.NoteIntent -> handleNoteIntent(intent)
             SessionDetailContract.Intent.OnMoreEarlierClicked -> loadMoreEarlier()
             SessionDetailContract.Intent.OnBackClicked -> emit(SessionDetailContract.Effect.NavigateBack)
         }
@@ -100,6 +101,46 @@ class SessionDetailViewModel(
             SessionDetailContract.Intent.OnCancelConfirmed -> cancel()
             SessionDetailContract.Intent.OnCancelDismissed ->
                 _state.update { if (it.isCancelling) it else it.copy(isConfirmingCancel = false) }
+        }
+    }
+
+    private fun handleNoteIntent(intent: SessionDetailContract.Intent.NoteIntent) {
+        when (intent) {
+            SessionDetailContract.Intent.OnChangeNoteClicked -> _state.update { it.copy(isEditingNote = true) }
+            is SessionDetailContract.Intent.OnNoteChanged ->
+                _state.update { it.copy(noteDraft = intent.text.take(MAX_NOTE_LENGTH)) }
+            SessionDetailContract.Intent.OnNoteSaved -> saveNote()
+            SessionDetailContract.Intent.OnNoteDismissed ->
+                _state.update { if (it.isSavingNote) it else it.copy(isEditingNote = false) }
+        }
+    }
+
+    private fun saveNote() {
+        val s = _state.value
+        val booking = s.booking?.takeIf { !s.isSavingNote } ?: return
+        val note = s.noteText.trim()
+        if (note == booking.note) {
+            _state.update { it.copy(isEditingNote = false, noteDraft = null) }
+            return
+        }
+        _state.update { it.copy(isSavingNote = true) }
+        viewModelScope.launch {
+            try {
+                val saved = bookingRepository.setNote(booking.id, note)
+                _state.update { it.copy(booking = saved, noteDraft = null) }
+                val done = if (note.isEmpty()) "Note removed" else "${booking.coachName.substringBefore(' ')} can see your note"
+                _effect.emit(SessionDetailContract.Effect.ShowSnackbar(done, CoachSnackbarType.Success))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The session may have started or been cancelled. What they typed stays for another try.
+                bookingRepository.refresh()
+                _effect.emit(
+                    SessionDetailContract.Effect.ShowSnackbar(e.message ?: "Couldn't save your note", CoachSnackbarType.Error)
+                )
+            } finally {
+                _state.update { it.copy(isSavingNote = false, isEditingNote = false) }
+            }
         }
     }
 

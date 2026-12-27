@@ -69,6 +69,9 @@ interface BookingRepository {
     /** The other side gets the [reason], which may be empty, in the chat. */
     suspend fun cancel(id: String, reason: String): Booking
 
+    /** The learner changes what they want the coach to know, until the session starts. An empty text removes it. */
+    suspend fun setNote(id: String, note: String): Booking
+
     /** The coach notes whether they got the money for a session. */
     suspend fun setPaid(id: String, paid: Boolean): Booking
 
