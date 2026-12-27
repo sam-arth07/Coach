@@ -14,6 +14,8 @@ import com.example.coach.core.session.AccountDataException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
 import com.example.coach.core.session.userIdAs
+import com.example.coach.feature.booking.lastToRepeat
+import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -137,6 +139,10 @@ class CoacheeHomeViewModel(
                 _effect.emit(CoacheeHomeContract.Effect.NavigateToSession(intent.bookingId))
             }
 
+            is CoacheeHomeContract.Intent.OnBookAgainClicked -> viewModelScope.launch {
+                _effect.emit(CoacheeHomeContract.Effect.NavigateToBookSession(intent.coachId, intent.startsAtEpochMs))
+            }
+
             CoacheeHomeContract.Intent.OnSignUpClicked -> viewModelScope.launch {
                 _effect.emit(CoacheeHomeContract.Effect.NavigateToWelcome)
             }
@@ -152,7 +158,7 @@ class CoacheeHomeViewModel(
         viewModelScope.launch {
             session.userIdAs(UserRole.COACHEE).collectLatest { userId ->
                 val saved = bookingRepository.savedUpcoming(asCoach = false).firstOrNull()
-                _state.update { it.copy(nextSession = saved, sessionsFailed = false, progress = null) }
+                _state.update { it.copy(nextSession = saved, sessionsFailed = false, progress = null, lastSession = null) }
                 if (userId == null) return@collectLatest
                 launch {
                     // Nothing depends on it, so a failure isn't shown.
@@ -160,17 +166,26 @@ class CoacheeHomeViewModel(
                         result.onSuccess { progress -> _state.update { it.copy(progress = progress.takeIf { it.sessions > 0 }) } }
                     }
                 }
+                // Again whenever the last one that was booked is over or cancelled.
+                var isLastLoaded = false
                 bookingRepository.upcoming(asCoach = false).collect { result ->
                     // Without one from earlier, only the sessions tab says so, with a way to try again.
                     result
                         .onSuccess { sessions ->
                             _state.update { it.copy(nextSession = sessions.firstOrNull(), sessionsFailed = false) }
+                            isLastLoaded = sessions.isEmpty() && (isLastLoaded || loadLastSession())
                         }
                         .onFailure { _state.update { it.copy(sessionsFailed = true) } }
                 }
             }
         }
     }
+
+    /** Gives whether it worked. Nothing depends on it, so a failure isn't shown. */
+    private suspend fun loadLastSession(): Boolean =
+        runCatching { bookingRepository.getPast(asCoach = false, offset = 0) }
+            .onSuccess { page -> _state.update { it.copy(lastSession = page.items.lastToRepeat(Clock.System.now())) } }
+            .isSuccess
 
     private fun loadHome() {
         viewModelScope.launch { savedCoachRepository.tryRefresh() }

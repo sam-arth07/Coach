@@ -1,6 +1,7 @@
 package com.example.coach.feature.booking
 
 import com.example.coach.core.model.Booking
+import com.example.coach.core.model.BookingStatus
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -11,6 +12,15 @@ import kotlinx.datetime.plus
 /** How long before a session, and how far ahead, the backend lets people book. */
 private val minNotice = 1.hours
 private val bookingAhead = 14.days
+
+/** After this long, a learner has probably stopped or moved on. */
+private val worthRepeating = 30.days
+
+/** The latest of these past sessions that the learner may want another one of, if there is one. */
+internal fun List<Booking>.lastToRepeat(now: Instant): Booking? = this
+    .filter { it.status == BookingStatus.CONFIRMED && !it.accountDeleted }
+    .maxByOrNull { it.startsAtEpochMs }
+    ?.takeIf { now - Instant.fromEpochMilliseconds(it.endsAtEpochMs) < worthRepeating }
 
 /**
  * The next time on the same weekday and hour as this session, at least a week

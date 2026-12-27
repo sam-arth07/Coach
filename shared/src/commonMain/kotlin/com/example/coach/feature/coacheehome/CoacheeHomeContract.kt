@@ -54,12 +54,18 @@ interface CoacheeHomeContract {
         val nextSession: Booking? = null,
         /** The newest version of it couldn't be loaded. */
         val sessionsFailed: Boolean = false,
+        /** Their latest one, if it wasn't long ago. Only loaded while they have no next one. */
+        val lastSession: Booking? = null,
         /** Null until it has loaded, and before the first session. */
         val progress: Progress? = null,
         /** Everyone the learner has a conversation with, latest first. */
         val threads: List<QueryThread> = emptyList()
     ) {
         val savedIds: Set<String> get() = savedCoaches.mapTo(mutableSetOf()) { it.id }
+
+        /** What to offer another session like, once nothing is booked and unless the coach has no free time. */
+        val sessionToRepeat: Booking?
+            get() = lastSession?.takeIf { nextSession == null && (nextFree.isEmpty() || it.coachId in nextFree) }
 
         /** For booking again with one tap. A chat has no photo, so it comes from the list. */
         val myCoaches: List<MyCoach>
@@ -111,6 +117,9 @@ interface CoacheeHomeContract {
         data object OnLocationSheetDismissed : Intent
 
         data class OnSessionClicked(val bookingId: String) : Intent
+
+        /** @param startsAtEpochMs The time to book, null to pick one. */
+        data class OnBookAgainClicked(val coachId: String, val startsAtEpochMs: Long?) : Intent
         data object OnSignUpClicked : Intent
         data object OnProfileClicked : Intent
     }
@@ -122,6 +131,7 @@ interface CoacheeHomeContract {
         data class NavigateToCoachDetail(val coachId: String) : Effect
         data object NavigateToGallery : Effect
         data class NavigateToSession(val bookingId: String) : Effect
+        data class NavigateToBookSession(val coachId: String, val startsAtEpochMs: Long?) : Effect
         data object NavigateToWelcome : Effect
     }
 }
