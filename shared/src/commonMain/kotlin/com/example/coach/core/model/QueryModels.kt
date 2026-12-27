@@ -41,5 +41,7 @@ data class QueryMessage(
     /** Set on a photo. Then [text] only says that it is one. */
     val photoRef: String? = null,
     /** Set when the coach suggests a session at that time. [text] says the same, in the coach's time zone. */
-    val suggestedStartsAtEpochMs: Long? = null
+    val suggestedStartsAtEpochMs: Long? = null,
+    /** Set when the coach takes back what they suggested before for that time. [text] says so too. */
+    val withdrawnStartsAtEpochMs: Long? = null
 )

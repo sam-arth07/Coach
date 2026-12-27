@@ -110,12 +110,16 @@ class MockQueriesRepository : QueriesRepository {
     override suspend fun suggestTime(threadId: String, startsAtEpochMs: Long, requestId: String): QueryMessage =
         send(threadId, "How about this time?", senderIsCoach = true, suggestedStartsAtEpochMs = startsAtEpochMs)
 
+    override suspend fun takeBackTime(threadId: String, startsAtEpochMs: Long, requestId: String): QueryMessage =
+        send(threadId, "That time doesn't work for me after all.", senderIsCoach = true, withdrawnStartsAtEpochMs = startsAtEpochMs)
+
     private suspend fun send(
         threadId: String,
         text: String,
         senderIsCoach: Boolean,
         photoRef: String? = null,
-        suggestedStartsAtEpochMs: Long? = null
+        suggestedStartsAtEpochMs: Long? = null,
+        withdrawnStartsAtEpochMs: Long? = null
     ): QueryMessage {
         delay(300)
         val message = QueryMessage(
@@ -125,7 +129,8 @@ class MockQueriesRepository : QueriesRepository {
             text = text,
             sentAtEpochMs = Clock.System.now().toEpochMilliseconds(),
             photoRef = photoRef,
-            suggestedStartsAtEpochMs = suggestedStartsAtEpochMs
+            suggestedStartsAtEpochMs = suggestedStartsAtEpochMs,
+            withdrawnStartsAtEpochMs = withdrawnStartsAtEpochMs
         )
         addMessage(message)
         allThreads.value = allThreads.value.map {

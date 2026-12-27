@@ -133,7 +133,7 @@ A coach reads and answers their reviews on `feature/reviews/MyReviews*`; the ans
 
 ### Suggested times
 
-A coach can't book for a learner, but can suggest a time in the chat (`SuggestTime*`), a free one or one outside their hours (`timesToSuggest`). Only that learner can book the latter, so the booking form adds `getSuggestedTimes` to the free times. It is a message with `suggestedStartsAtEpochMs`; the learner's "Book this time" opens the normal booking form with that time picked. A cancelled session offers the coach the same, and opens the chat once it is sent.
+A coach can't book for a learner, but can suggest a time in the chat (`SuggestTime*`), a free one or one outside their hours (`timesToSuggest`). Only that learner can book the latter, so the booking form adds `getSuggestedTimes` to the free times. It is a message with `suggestedStartsAtEpochMs`; the learner's "Book this time" opens the normal booking form with that time picked. The coach takes one back with another message (`withdrawnStartsAtEpochMs`, `suggestionAt`). A cancelled session offers the coach the same, and opens the chat once it is sent.
 
 ### Choosing a coach
 

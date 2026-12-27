@@ -60,6 +60,7 @@ import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachCircularProgress
+import com.example.coach.designsystem.components.CoachConfirmDialog
 import com.example.coach.designsystem.components.CoachDivider
 import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.components.CoachPhoto
@@ -101,7 +102,15 @@ internal fun ChatScreen(
                     ChatMessages(
                         state = state,
                         onPhotoClick = { openPhoto = it },
-                        onBookClick = { onIntent(QueriesContract.Intent.OnBookClicked(it)) }
+                        onSuggestionClick = {
+                            onIntent(
+                                if (state.isCoachView) {
+                                    QueriesContract.Intent.OnTakeBackClicked(it)
+                                } else {
+                                    QueriesContract.Intent.OnBookClicked(it)
+                                }
+                            )
+                        }
                     )
                 }
             }
@@ -130,6 +139,7 @@ internal fun ChatScreen(
         openPhoto?.let {
             CoachPhotoViewer(photoRef = it, contentDescription = "Photo", onDismiss = { openPhoto = null })
         }
+        state.takingBack?.let { TakeBackDialog(it, thread.coacheeName, onIntent) }
         if (state.isRatingDialogOpen) {
             RatingDialog(coachName = thread.coachName, state = state, onIntent = onIntent)
         }
@@ -228,7 +238,7 @@ private fun QuickReplies(replies: List<String>, onPick: (String) -> Unit) {
 private fun ChatMessages(
     state: QueriesContract.State,
     onPhotoClick: (String) -> Unit,
-    onBookClick: (Long) -> Unit
+    onSuggestionClick: (Long) -> Unit
 ) {
     val messages = state.messages
     val now by currentMinute()
@@ -237,7 +247,7 @@ private fun ChatMessages(
     val items = remember(messages, today) { chatItems(messages, now, timeZone) }
     val listState = rememberLazyListState()
     val isLastSeen = isLastMessageSeen(messages, state.isCoachView, state.selectedThread?.seenUntilEpochMs)
-    val canBook = !state.isCoachView && state.selectedThread?.accountDeleted != true
+    val canBook = state.selectedThread?.accountDeleted != true
     var shownCount by remember { mutableIntStateOf(0) }
 
     // Follow the conversation, but don't pull someone who scrolled up to read
@@ -276,7 +286,8 @@ private fun ChatMessages(
                 ) {
                     val suggested = item.message.suggestedStartsAtEpochMs
                     if (suggested != null && suggested > now && canBook) {
-                        BookSuggestion(isBooked = suggested in state.bookedTimes, onBookClick = { onBookClick(suggested) })
+                        val suggestion = suggestionAt(messages.indexOf(item.message), messages, state.bookedTimes)
+                        SuggestionAction(suggestion, state.isCoachView, onClick = { onSuggestionClick(suggested) })
                     }
                 }
             }
@@ -329,10 +340,7 @@ private fun MessageBubble(
                     .padding(horizontal = CoachTheme.spacing.medium, vertical = CoachTheme.spacing.small)
             ) {
                 Text(
-                    // In this phone's time zone, while the text has the coach's.
-                    text = message.suggestedStartsAtEpochMs
-                        ?.let { "How about ${it.startLabel(TimeZone.currentSystemDefault())}?" }
-                        ?: message.text,
+                    text = message.shownText(TimeZone.currentSystemDefault()),
                     style = CoachTheme.typography.bodyMedium,
                     color = textColor
                 )
@@ -350,16 +358,39 @@ private fun MessageBubble(
 }
 
 @Composable
-private fun BookSuggestion(isBooked: Boolean, onBookClick: () -> Unit) {
-    if (isBooked) {
-        Text(
-            text = "You booked this time",
-            style = CoachTheme.typography.labelMedium,
-            color = CoachTheme.colors.textSecondary
-        )
-    } else {
-        CoachButton(text = "Book this time", onClick = onBookClick)
+private fun SuggestionAction(suggestion: Suggestion, isCoachView: Boolean, onClick: () -> Unit) {
+    when (suggestion) {
+        Suggestion.OPEN -> if (isCoachView) {
+            CoachButton(text = "Take back", onClick = onClick, variant = CoachButtonVariant.Text)
+        } else {
+            CoachButton(text = "Book this time", onClick = onClick)
+        }
+        Suggestion.BOOKED -> SuggestionNote(if (isCoachView) "Booked" else "You booked this time")
+        Suggestion.TAKEN_BACK -> SuggestionNote(if (isCoachView) "You took this back" else "Not offered any more")
     }
+}
+
+@Composable
+private fun SuggestionNote(text: String) {
+    Text(text = text, style = CoachTheme.typography.labelMedium, color = CoachTheme.colors.textSecondary)
+}
+
+@Composable
+private fun TakeBackDialog(
+    takingBack: QueriesContract.TakingBack,
+    name: String,
+    onIntent: (QueriesContract.Intent) -> Unit
+) {
+    CoachConfirmDialog(
+        title = "Take this time back?",
+        message = "${name.substringBefore(' ').ifBlank { "Your coachee" }} gets a message that " +
+            "${takingBack.startsAtEpochMs.startLabel(TimeZone.currentSystemDefault())} doesn't work for you after all.",
+        confirmText = "Take it back",
+        dismissText = "Keep it",
+        onConfirm = { onIntent(QueriesContract.Intent.OnTakeBackConfirmed) },
+        onDismiss = { onIntent(QueriesContract.Intent.OnTakeBackDismissed) },
+        isConfirming = takingBack.isSending
+    )
 }
 
 @Composable

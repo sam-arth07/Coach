@@ -101,7 +101,8 @@ class SuggestTimeViewModel(
             daysOff = hours.daysOff,
             sessions = bookingRepository.upcoming(asCoach = true).first().getOrThrow()
         )
-        return FreeTimes(minutes, times)
+        // The free ones are in the other list: anyone can book those.
+        return FreeTimes(minutes, times - free.startsAtEpochMs.toSet())
     }
 
     private fun send() {

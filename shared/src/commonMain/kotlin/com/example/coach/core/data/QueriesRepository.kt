@@ -59,6 +59,9 @@ interface QueriesRepository {
     /** The coach proposes one of their free times. The learner answers by booking it. */
     suspend fun suggestTime(threadId: String, startsAtEpochMs: Long, requestId: String): QueryMessage
 
+    /** Takes back what [suggestTime] suggested, with a message that says so. */
+    suspend fun takeBackTime(threadId: String, startsAtEpochMs: Long, requestId: String): QueryMessage
+
     /**
      * Idempotent per (coachId, coacheeName): if a thread between the pair
      * already exists, [firstMessage] is appended to it and the existing

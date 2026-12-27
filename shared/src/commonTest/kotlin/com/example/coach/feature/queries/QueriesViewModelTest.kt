@@ -98,6 +98,17 @@ class QueriesViewModelTest {
             return sending.await()
         }
 
+        val takenBack = mutableListOf<Long>()
+        val takeBackRequestIds = mutableListOf<String>()
+        var takeBackFailure: Exception? = null
+
+        override suspend fun takeBackTime(threadId: String, startsAtEpochMs: Long, requestId: String): QueryMessage {
+            takeBackRequestIds += requestId
+            takeBackFailure?.let { throw it }
+            takenBack += startsAtEpochMs
+            return QueryMessage("back", threadId, true, "", 0, withdrawnStartsAtEpochMs = startsAtEpochMs)
+        }
+
         val photos = mutableListOf<String>()
         val photoRequestIds = mutableListOf<String>()
         var isPhotoRefused = false
@@ -327,9 +338,33 @@ class QueriesViewModelTest {
         runCurrent()
         assertEquals(emptySet(), viewModel.state.value.bookedTimes)
 
-        bookings.all.value = listOf(booking("b1"), booking("b2", FUTURE_MS + HOUR_MS).copy(coachId = "c2"))
+        bookings.all.value = listOf(booking("b1"), booking("b2", FUTURE_MS + HOUR_MS).copy(coachId = "c2", threadId = "t2"))
         runCurrent()
         assertEquals(setOf(FUTURE_MS), viewModel.state.value.bookedTimes)
+    }
+
+    @Test
+    fun aSuggestedTimeIsTakenBackOnceTheCoachConfirms() = runTest {
+        val viewModel = viewModel()
+        viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        viewModel.handleIntent(QueriesContract.Intent.OnTakeBackClicked(FUTURE_MS))
+        viewModel.handleIntent(QueriesContract.Intent.OnTakeBackDismissed)
+        viewModel.handleIntent(QueriesContract.Intent.OnTakeBackConfirmed)
+        runCurrent()
+        assertEquals(emptyList(), queries.takenBack)
+
+        // A failure closes the question, and another try is the same request.
+        queries.takeBackFailure = ApiException("offline")
+        repeat(2) {
+            viewModel.handleIntent(QueriesContract.Intent.OnTakeBackClicked(FUTURE_MS))
+            viewModel.handleIntent(QueriesContract.Intent.OnTakeBackConfirmed)
+            runCurrent()
+            assertNull(viewModel.state.value.takingBack)
+            queries.takeBackFailure = null
+        }
+        assertEquals(listOf(FUTURE_MS), queries.takenBack)
+        assertEquals(1, queries.takeBackRequestIds.distinct().size)
+        assertEquals("back", viewModel.shownIds().last())
     }
 
     @Test

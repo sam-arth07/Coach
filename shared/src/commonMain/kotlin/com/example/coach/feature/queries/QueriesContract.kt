@@ -17,6 +17,9 @@ interface QueriesContract {
     /** A photo that was picked but not sent yet. Two are only equal if they are the same one. */
     class PhotoDraft(val jpeg: ByteArray)
 
+    /** The suggested time that the coach is about to take back. */
+    data class TakingBack(val startsAtEpochMs: Long, val isSending: Boolean = false)
+
     data class State(
         val isCoachView: Boolean = false,
         val threads: List<QueryThread> = emptyList(),
@@ -36,8 +39,9 @@ interface QueriesContract {
         val selectedThread: QueryThread? = null,
         val messages: List<QueryMessage> = emptyList(),
         val isChatLoading: Boolean = false,
-        /** When the learner's coming sessions with this coach start, to not offer them again. */
+        /** When the coming sessions of these two start, to not offer them again. */
         val bookedTimes: Set<Long> = emptySet(),
+        val takingBack: TakingBack? = null,
         val draftMessage: String = "",
         /** What was typed in each chat and not sent, by its id. */
         val drafts: Map<String, String> = emptyMap(),
@@ -94,6 +98,12 @@ interface QueriesContract {
         /** Null takes back the one picked before. */
         data class OnPhotoPicked(val jpeg: ByteArray?) : Intent
         data object OnSendClicked : Intent
+
+        /** The coach takes back a time they suggested. */
+        sealed interface TakeBackIntent : Intent
+        data class OnTakeBackClicked(val startsAtEpochMs: Long) : TakeBackIntent
+        data object OnTakeBackConfirmed : TakeBackIntent
+        data object OnTakeBackDismissed : TakeBackIntent
 
         sealed interface RatingIntent : Intent
         data object OnRateNowClicked : RatingIntent

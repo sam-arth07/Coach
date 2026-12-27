@@ -69,6 +69,9 @@ data class SendPhotoRequestBody(val photoRef: String, val requestId: String)
 data class SuggestTimeRequestBody(val suggestedStartsAtEpochMs: Long, val requestId: String)
 
 @Serializable
+data class TakeBackTimeRequestBody(val withdrawnStartsAtEpochMs: Long, val requestId: String)
+
+@Serializable
 data class TimeClosedRequestBody(val closed: Boolean)
 
 @Serializable
