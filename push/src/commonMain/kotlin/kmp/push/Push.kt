@@ -57,10 +57,10 @@ object Push {
 
     /**
      * Has the phone show these by itself, instead of all it was given before. Those whose time
-     * has passed are left out. Pass an empty list when someone signs out.
+     * has passed are left out, and so are those the server took back. Pass an empty list when someone signs out.
      */
     fun schedule(notifications: List<ScheduledNotification>) {
-        platform?.schedule(notifications.toSchedule())
+        platform?.schedule(notifications)
     }
 
     /**
@@ -117,7 +117,7 @@ internal interface PushPlatform {
 
     suspend fun isBlocked(): Boolean
 
-    /** Replaces everything scheduled before. */
+    /** Replaces everything scheduled before with what [toSchedule] picks. */
     fun schedule(notifications: List<ScheduledNotification>)
 }
 

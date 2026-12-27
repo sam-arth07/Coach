@@ -14,16 +14,13 @@ class PushService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         val raw = message.data
-        val tag = raw["push.tag"]
-        // Whatever the phone was going to show about the same thing is out of date now.
-        val schedule = PhoneSchedule(this)
-        listOfNotNull(tag, raw["push.unschedule"]).forEach(schedule::take)
+        raw["push.unschedule"]?.let(PhoneSchedule(this)::takeBack)
 
         // Test messages from the Firebase console have the second kind.
         val title = raw["push.title"] ?: message.notification?.title
         val body = raw["push.body"] ?: message.notification?.body
         val data = messageData(raw)
         if ((title == null && body == null) || !isWanted(data)) return
-        showNotification(tag ?: message.messageId.orEmpty(), title, body, data, raw["push.channel"] ?: PushAndroid.CHANNEL_ID)
+        showNotification(raw["push.tag"] ?: message.messageId.orEmpty(), title, body, data, raw["push.channel"] ?: PushAndroid.CHANNEL_ID)
     }
 }

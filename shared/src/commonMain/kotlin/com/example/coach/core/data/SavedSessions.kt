@@ -21,6 +21,9 @@ class SavedSessions(private val cache: AccountCache) {
         return cache.load<List<Booking>>(key(asCoach)).orEmpty().filter { it.endsAtEpochMs > now }
     }
 
+    /** Whether they were ever loaded for this role on this phone, even if there were none. */
+    fun isKept(asCoach: Boolean): Boolean = cache.load<List<Booking>>(key(asCoach)) != null
+
     suspend fun saving(asCoach: Boolean, fetch: suspend () -> List<Booking>): List<Booking> =
         cache.saving(key(asCoach), fetch).also { _changes.update { it + 1 } }
 

@@ -19,12 +19,14 @@ private val AlarmActions = listOf("kmp.push.ON_TIME", "kmp.push.WHILE_DOZING")
 /** The notifications this phone will show by itself. They are saved, because alarms don't survive a restart. */
 internal class PhoneSchedule(private val context: Context) {
     private val saved = context.getSharedPreferences("kmp.push.scheduled", Context.MODE_PRIVATE)
+    private val settings = context.getSharedPreferences("kmp.push", Context.MODE_PRIVATE)
     private val alarms = context.getSystemService(AlarmManager::class.java)
 
     fun replaceAll(notifications: List<ScheduledNotification>) = synchronized(PhoneSchedule) {
-        val ids = notifications.map { it.id }.toSet()
+        val wanted = notifications.toSchedule(takenBack, pending = saved.all.keys.toSet())
+        val ids = wanted.map { it.id }.toSet()
         saved.all.keys.filterNot(ids::contains).forEach(::take)
-        notifications.forEach {
+        wanted.forEach {
             saved.edit().putString(it.id, it.toJson()).apply()
             setAlarms(it)
         }
@@ -42,6 +44,18 @@ internal class PhoneSchedule(private val context: Context) {
         AlarmActions.forEach { alarms.cancel(alarmIntent(id, it)) }
         notification
     }
+
+    /** The server showed or called off what this is about, so the app shouldn't schedule it again either. */
+    fun takeBack(id: String) {
+        synchronized(PhoneSchedule) {
+            take(id)
+            takenBack = takenBack.andTakenBack(id)
+        }
+    }
+
+    private var takenBack: List<String>
+        get() = settings.getString("takenBack", null)?.lines().orEmpty()
+        set(value) = settings.edit().putString("takenBack", value.joinToString("\n")).apply()
 
     private fun read(id: String): ScheduledNotification? = saved.getString(id, null)?.let { notificationFrom(id, it) }
 

@@ -44,14 +44,19 @@ object PushIos {
 
     fun onTap(userInfo: Map<Any?, *>) = Push.onTap(messageData(userInfo))
 
-    /** Whatever the phone was going to show about the same thing is out of date now. */
+    /** The server showed or called off what a scheduled notification is about, so it shouldn't come any more. */
     fun onArrived(userInfo: Map<Any?, *>) {
         val id = userInfo["push.unschedule"] as? String ?: return
+        takenBack = takenBack.andTakenBack(id)
         UNUserNotificationCenter.currentNotificationCenter().removePendingNotificationRequestsWithIdentifiers(listOf(id))
     }
 
     fun shouldShowInForeground(userInfo: Map<Any?, *>): Boolean = Push.showInForeground(messageData(userInfo))
 }
+
+private var takenBack: List<String>
+    get() = NSUserDefaults.standardUserDefaults.stringArrayForKey("kmp.push.takenBack").orEmpty().filterIsInstance<String>()
+    set(value) = NSUserDefaults.standardUserDefaults.setObject(value, "kmp.push.takenBack")
 
 private class IosPushPlatform(private val bridge: PushBridge?) : PushPlatform {
     private val settings = NSUserDefaults.standardUserDefaults
@@ -91,7 +96,7 @@ private class IosPushPlatform(private val bridge: PushBridge?) : PushPlatform {
         scheduled = notifications
         val center = UNUserNotificationCenter.currentNotificationCenter()
         center.removeAllPendingNotificationRequests()
-        notifications.toSchedule().forEach { center.addNotificationRequest(it.toRequest(), withCompletionHandler = null) }
+        notifications.toSchedule(takenBack).forEach { center.addNotificationRequest(it.toRequest(), withCompletionHandler = null) }
     }
 }
 
