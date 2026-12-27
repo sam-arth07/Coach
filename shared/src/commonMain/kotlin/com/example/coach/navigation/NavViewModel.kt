@@ -99,7 +99,8 @@ class NavViewModel : ViewModel() {
     /** Goes to where someone who signed in starts: home, or the rest of the onboarding. */
     fun openStart(stack: List<Routes>) {
         val coachId = coachAfterSignUp
-        if (stack.first() != Routes.Welcome) coachAfterSignUp = null
+        val isStillSigningUp = stack.first() == Routes.Welcome || stack.first() == Routes.Splash
+        if (!isStillSigningUp) coachAfterSignUp = null
         resetTo(if (coachId != null && stack == listOf(Routes.CoacheeHome)) stack + Routes.CoachDetail(coachId) else stack)
     }
 

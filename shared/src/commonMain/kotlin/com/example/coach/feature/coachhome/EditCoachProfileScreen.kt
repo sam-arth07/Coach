@@ -54,7 +54,8 @@ fun EditCoachProfileScreen(
         topBar = {
             CoachTopBar(
                 title = if (state.section == null) "Edit profile" else "Set up your profile",
-                onBack = { onIntent(EditCoachProfileContract.Intent.OnBackClicked) }
+                onBack = { onIntent(EditCoachProfileContract.Intent.OnBackClicked) },
+                isBackEnabled = !state.isSaving
             )
         }
     ) { padding ->

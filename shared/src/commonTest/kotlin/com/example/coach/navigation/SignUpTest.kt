@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 class SignUpTest {
     private val nav = NavViewModel()
     private val coach = Routes.CoachDetail("c1")
-    private val onboarding = listOf(Routes.Welcome, Routes.YourName)
+    private val onboarding = listOf<Routes>(Routes.Welcome, Routes.YourName)
 
     @Test
     fun aGuestComesBackToTheCoachTheyWantedToBook() {
@@ -14,6 +14,8 @@ class SignUpTest {
         nav.signUp("c1")
         assertEquals(listOf(Routes.Landing, coach, Routes.Welcome), nav.backStack)
 
+        // The account couldn't be loaded at first, and they tried again.
+        nav.openStart(listOf(Routes.Splash))
         nav.openStart(onboarding)
         assertEquals(onboarding, nav.backStack)
         nav.openStart(listOf(Routes.CoacheeHome))
@@ -27,7 +29,7 @@ class SignUpTest {
     @Test
     fun whoeverSignsUpAsACoachStartsWithTheirProfile() {
         nav.signUp("c1")
-        val start = listOf(Routes.CoachHome, Routes.EditCoachProfile("PRICING"))
+        val start = listOf<Routes>(Routes.CoachHome, Routes.EditCoachProfile("PRICING"))
         nav.openStart(start)
         assertEquals(start, nav.backStack)
     }

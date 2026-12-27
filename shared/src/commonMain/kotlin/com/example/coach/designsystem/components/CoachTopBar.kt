@@ -29,6 +29,7 @@ fun CoachTopBar(
     title: String,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    isBackEnabled: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     Row(
@@ -41,11 +42,11 @@ fun CoachTopBar(
         if (onBack == null) {
             Spacer(Modifier.width(CoachTheme.spacing.small))
         } else {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = onBack, enabled = isBackEnabled) {
                 Icon(
                     imageVector = Lucide.ArrowLeft,
                     contentDescription = "Back",
-                    tint = CoachTheme.colors.textPrimary
+                    tint = CoachTheme.colors.run { if (isBackEnabled) textPrimary else textDisabled }
                 )
             }
         }
