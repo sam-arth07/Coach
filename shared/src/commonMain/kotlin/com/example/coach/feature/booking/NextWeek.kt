@@ -22,11 +22,11 @@ private val worthReplacing = 7.days
 /** Less than a week, so that the weekly session before it doesn't count as its replacement. */
 private val replacedWithin = 6.days
 
-/** The latest of these past sessions that the learner may want another one of, if there is one. */
-internal fun List<Booking>.lastToRepeat(now: Instant): Booking? = this
+/** Those of these past sessions that the learner may want another one of, latest first. */
+internal fun List<Booking>.toRepeat(now: Instant): List<Booking> = this
     .filter { !it.accountDeleted && (it.status == BookingStatus.CONFIRMED || it.needsNewTime(now, this)) }
-    .maxByOrNull { it.startsAtEpochMs }
-    ?.takeIf { now - Instant.fromEpochMilliseconds(it.endsAtEpochMs) < worthRepeating }
+    .filter { now - Instant.fromEpochMilliseconds(it.endsAtEpochMs) < worthRepeating }
+    .sortedByDescending { it.startsAtEpochMs }
 
 /**
  * The coach called it off, and the learner probably still wants it. If they did so themselves, they

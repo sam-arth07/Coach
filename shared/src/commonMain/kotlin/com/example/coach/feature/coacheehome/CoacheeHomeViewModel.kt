@@ -14,7 +14,7 @@ import com.example.coach.core.session.AccountDataException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
 import com.example.coach.core.session.userIdAs
-import com.example.coach.feature.booking.lastToRepeat
+import com.example.coach.feature.booking.toRepeat
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -158,7 +158,7 @@ class CoacheeHomeViewModel(
         viewModelScope.launch {
             session.userIdAs(UserRole.COACHEE).collectLatest { userId ->
                 val saved = bookingRepository.savedUpcoming(asCoach = false).firstOrNull()
-                _state.update { it.copy(nextSession = saved, sessionsFailed = false, progress = null, lastSession = null) }
+                _state.update { it.copy(nextSession = saved, sessionsFailed = false, progress = null, sessionsToRepeat = emptyList()) }
                 if (userId == null) return@collectLatest
                 launch {
                     // Nothing depends on it, so a failure isn't shown.
@@ -177,7 +177,7 @@ class CoacheeHomeViewModel(
                                     nextSession = sessions.firstOrNull(),
                                     sessionsFailed = false,
                                     // By the time nothing is booked again, another one is the last.
-                                    lastSession = it.lastSession.takeIf { sessions.isEmpty() }
+                                    sessionsToRepeat = it.sessionsToRepeat.takeIf { sessions.isEmpty() }.orEmpty()
                                 )
                             }
                             isLastLoaded = sessions.isEmpty() && (isLastLoaded || loadLastSession())
@@ -191,7 +191,7 @@ class CoacheeHomeViewModel(
     /** Gives whether it worked. Nothing depends on it, so a failure isn't shown. */
     private suspend fun loadLastSession(): Boolean =
         runCatching { bookingRepository.getPast(asCoach = false, offset = 0) }
-            .onSuccess { page -> _state.update { it.copy(lastSession = page.items.lastToRepeat(Clock.System.now())) } }
+            .onSuccess { page -> _state.update { it.copy(sessionsToRepeat = page.items.toRepeat(Clock.System.now())) } }
             .isSuccess
 
     private fun loadHome() {

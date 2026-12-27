@@ -21,8 +21,8 @@ import com.example.coach.feature.booking.FUTURE_MS
 import com.example.coach.feature.booking.FakeBookings
 import com.example.coach.feature.booking.HOUR_MS
 import com.example.coach.feature.booking.booking
-import com.example.coach.feature.booking.lastToRepeat
 import com.example.coach.feature.booking.signedInAs
+import com.example.coach.feature.booking.toRepeat
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -136,8 +136,10 @@ class CoacheeHomeViewModelTest {
     fun aLearnerWithNothingBookedIsOfferedAnotherSession() = runTest {
         val yesterday = Clock.System.now().toEpochMilliseconds() - 24 * HOUR_MS
         val bookings = FakeBookings(
-            booking("next"),
-            booking("last", yesterday, upcoming = false)
+            booking("last", yesterday, upcoming = false),
+            booking("other", yesterday - 24 * HOUR_MS, upcoming = false).copy(coachId = "c2"),
+            // Last, because the fake has two on a page.
+            booking("next")
         )
         val home = loadedHome(signedInAs(UserRole.COACHEE), bookings)
         assertNull(home.state.value.sessionToRepeat)
@@ -147,7 +149,10 @@ class CoacheeHomeViewModelTest {
         advanceTimeBy(5_000)
         assertEquals("last", home.state.value.sessionToRepeat?.id)
 
-        // The coach has no free time, or paused, and there is no other coach.
+        // The coach has no free time, or paused. Then another one may still have.
+        bookings.nextFree.value = mapOf("c2" to NextFree(FUTURE_MS))
+        advanceTimeBy(5_000)
+        assertEquals("other", home.state.value.sessionToRepeat?.id)
         bookings.nextFree.value = emptyMap()
         advanceTimeBy(5_000)
         assertNull(home.state.value.sessionToRepeat)
@@ -160,6 +165,7 @@ class CoacheeHomeViewModelTest {
     fun onlyARecentSessionThatTheLearnerDidntCancelIsOfferedAgain() {
         val now = Instant.fromEpochMilliseconds(FUTURE_MS)
         fun session(daysAgo: Int) = booking("$daysAgo", FUTURE_MS - daysAgo * 24 * HOUR_MS, upcoming = false)
+        fun List<Booking>.lastToRepeat(now: Instant) = toRepeat(now).firstOrNull()
 
         assertEquals("7", listOf(session(14), session(7)).lastToRepeat(now)?.id)
         assertEquals("7", listOf(session(1).copy(accountDeleted = true), session(7)).lastToRepeat(now)?.id)
