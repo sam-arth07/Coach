@@ -480,6 +480,16 @@ class QueriesViewModelTest {
     }
 
     @Test
+    fun aRatingPickedBeforeIsFilledInAlongWithTheEarlierComment() = runTest {
+        reviews.submitReview("c1", MockQueriesRepository.SELF_COACHEE_NAME, 3, "Patient")
+        val viewModel = viewModel()
+        viewModel.handleIntent(QueriesContract.Intent.Load("t1", rate = true, rating = 5))
+        advanceTimeBy(1_000)
+        assertEquals(5, viewModel.state.value.ratingValue)
+        assertEquals("Patient", viewModel.state.value.ratingComment)
+    }
+
+    @Test
     fun tappedNotificationOpensItsChatButLeavesADraftInThatChatAlone() = runTest {
         val viewModel = viewModel()
         viewModel.handleIntent(QueriesContract.Intent.Load())

@@ -29,6 +29,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /** The list of sessions and the page of one session. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -194,6 +195,7 @@ class SessionsViewModelTest {
         val bookings = FakeBookings(booking("late", lateStart), booking("next", lateStart + 2 * HOUR_MS))
         bookings.hours = BookingHours("Asia/Kolkata", 60)
         val viewModel = SessionsViewModel(bookings, signedInAs(UserRole.COACH))
+        viewModel.handleIntent(SessionsContract.Intent.OnShown)
         runCurrent()
 
         viewModel.handleIntent(SessionsContract.Intent.OnTakeDayOffClicked(lateStart))
@@ -216,6 +218,12 @@ class SessionsViewModelTest {
         assertEquals(listOf("next"), viewModel.state.value.upcoming?.map { it.id })
         assertEquals("", viewModel.state.value.dayOffReason)
         assertNull(viewModel.state.value.dayOff)
+
+        // They changed the zone of their hours and came back.
+        bookings.hours = BookingHours("UTC", 60)
+        viewModel.handleIntent(SessionsContract.Intent.OnShown)
+        runCurrent()
+        assertEquals(TimeZone.of("UTC"), viewModel.state.value.hoursTimeZone)
     }
 
     @Test

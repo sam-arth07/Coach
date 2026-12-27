@@ -41,6 +41,8 @@ interface SessionsContract {
     }
 
     sealed interface Intent {
+        /** The screen is on, also again after the coach changed their hours. */
+        data object OnShown : Intent
         data object OnRetryClicked : Intent
         data class OnSessionClicked(val bookingId: String) : Intent
         data object OnShowMoreClicked : Intent

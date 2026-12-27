@@ -49,6 +49,7 @@ class SessionsViewModel(
 
     fun handleIntent(intent: SessionsContract.Intent) {
         when (intent) {
+            SessionsContract.Intent.OnShown -> loadTimeZone()
             SessionsContract.Intent.OnRetryClicked -> {
                 _state.update { it.copy(error = null) }
                 bookingRepository.refresh()
@@ -150,17 +151,18 @@ class SessionsViewModel(
     /** The list works without it, so a failure isn't shown. */
     private fun loadEarnings() {
         if (!isCoachView) return
-        if (_state.value.hoursTimeZone == null) loadTimeZone()
         viewModelScope.launch {
             runCatching { bookingRepository.getEarnings() }
                 .onSuccess { earnings -> _state.update { it.copy(earnings = earnings) } }
         }
     }
 
+    /** A day off in an old zone could be another day, so there is none to take if this fails. */
     private fun loadTimeZone() {
+        if (!isCoachView) return
         viewModelScope.launch {
-            runCatching { bookingRepository.getHours().timeZone?.let(TimeZone::of) }
-                .onSuccess { zone -> _state.update { it.copy(hoursTimeZone = zone) } }
+            val zone = runCatching { bookingRepository.getHours().timeZone?.let(TimeZone::of) }.getOrNull()
+            _state.update { it.copy(hoursTimeZone = zone) }
         }
     }
 

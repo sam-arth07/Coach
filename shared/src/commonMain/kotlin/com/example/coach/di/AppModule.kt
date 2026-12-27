@@ -56,6 +56,7 @@ import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.SessionStore
 import com.example.coach.core.session.SettingsSessionStore
 import com.example.coach.feature.account.DeleteAccountViewModel
+import com.example.coach.feature.aftersession.AfterSessionViewModel
 import com.example.coach.feature.booking.BookSessionViewModel
 import com.example.coach.feature.booking.MoveSessionViewModel
 import com.example.coach.feature.booking.SessionDetailViewModel
@@ -199,5 +200,6 @@ val appModule = module {
     viewModelOf(::LearnersViewModel)
     viewModelOf(::PracticeViewModel)
     viewModelOf(::PracticeCardViewModel)
+    viewModelOf(::AfterSessionViewModel)
     viewModelOf(::MyReviewsViewModel)
 }

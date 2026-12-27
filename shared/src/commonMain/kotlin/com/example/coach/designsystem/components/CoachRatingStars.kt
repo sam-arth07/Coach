@@ -1,9 +1,9 @@
 package com.example.coach.designsystem.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
@@ -25,7 +25,7 @@ import com.example.coach.designsystem.theme.CoachTheme
  *
  * ## Interactive mode (`interactive = true`)
  * Renders five individually tappable stars. Stars up to the rounded [rating] value
- * are tinted [CoachColors.brandPrimary]; the rest are [CoachColors.textDisabled].
+ * are tinted [CoachColors.brandPrimary]; the rest are [CoachColors.textSecondary].
  * The caller owns the selected state and passes it back through [rating].
  *
  * @param rating Current rating value (0.0–5.0). Null means "not yet rated".
@@ -48,7 +48,6 @@ fun CoachRatingStars(
         val filledCount = rating?.toInt() ?: 0
         Row(
             modifier = modifier,
-            horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall),
             verticalAlignment = Alignment.CenterVertically
         ) {
             repeat(5) { index ->
@@ -57,12 +56,14 @@ fun CoachRatingStars(
                 Icon(
                     imageVector = Lucide.Star,
                     contentDescription = "$starNumber star${if (starNumber != 1) "s" else ""}",
-                    tint = if (filled) colors.brandPrimary else colors.textDisabled,
+                    tint = if (filled) colors.brandPrimary else colors.textSecondary,
+                    // Easy to hit, with the star itself in the middle.
                     modifier = Modifier
-                        .size(24.dp)
                         .clickable(enabled = onRatingChanged != null) {
                             onRatingChanged?.invoke(starNumber)
                         }
+                        .padding(12.dp)
+                        .size(24.dp)
                 )
             }
         }

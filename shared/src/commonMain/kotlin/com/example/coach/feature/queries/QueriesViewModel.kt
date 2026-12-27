@@ -94,6 +94,7 @@ class QueriesViewModel(
         val threadId: String,
         val rate: Boolean = false,
         val draft: String = "",
+        val rating: Int = 0,
         val isFromRoute: Boolean = false
     )
 
@@ -156,7 +157,7 @@ class QueriesViewModel(
         loadJob?.cancel()
         // The screen loads again when it is recreated. By then the chat may have been closed.
         if (!hasLoaded && intent.threadId != null) {
-            requested = Request(intent.threadId, intent.rate, intent.draft, isFromRoute = true)
+            requested = Request(intent.threadId, intent.rate, intent.draft, intent.rating, isFromRoute = true)
             // It can be newer than the inbox that is already here.
             queriesRepository.refreshInbox()
         }
@@ -231,7 +232,7 @@ class QueriesViewModel(
         val isFirstChat = _state.value.selectedThread == null
         openThread(thread)
         _state.update { it.copy(isOnlyChat = isFirstChat && request.isFromRoute, draftMessage = request.draft.ifBlank { it.draftMessage }) }
-        if (request.rate) openRating()
+        if (request.rate) openRating(request.rating)
     }
 
     /** The inbox may be loading still, and never holds the oldest chats. */
@@ -445,8 +446,8 @@ class QueriesViewModel(
         }
     }
 
-    /** Fills in the earlier review first, because submitting replaces it. */
-    private fun openRating() {
+    /** Fills in the earlier review first, because submitting replaces it. Only the [picked] rating, if any, is new. */
+    private fun openRating(picked: Int = 0) {
         val thread = _state.value.selectedThread ?: return
         _state.update { it.copy(isRatingDialogOpen = true, isRatingLoading = true) }
         ratingJob = viewModelScope.launch {
@@ -456,7 +457,7 @@ class QueriesViewModel(
                     it.copy(
                         isRatingLoading = false,
                         isEditingReview = earlier != null,
-                        ratingValue = earlier?.rating ?: 0,
+                        ratingValue = picked.takeIf { it > 0 } ?: earlier?.rating ?: 0,
                         ratingComment = earlier?.comment.orEmpty()
                     )
                 }

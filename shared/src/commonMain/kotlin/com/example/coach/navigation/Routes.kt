@@ -49,9 +49,17 @@ sealed interface Routes : NavKey {
     @Serializable
     data class SendInterest(val coachId: String) : Routes
 
-    /** With a [threadId] its chat opens too, with [rate] the rating dialog on top, and [draft] ready to send. */
+    /**
+     * With a [threadId] its chat opens too, with [rate] the rating dialog on top, and [draft] ready to send.
+     * A [rating] above 0 is picked in the dialog already.
+     */
     @Serializable
-    data class Queries(val threadId: String? = null, val rate: Boolean = false, val draft: String = "") : Routes
+    data class Queries(
+        val threadId: String? = null,
+        val rate: Boolean = false,
+        val draft: String = "",
+        val rating: Int = 0
+    ) : Routes
 
     @Serializable
     data class BookSession(
