@@ -116,6 +116,20 @@ class SuggestTimeViewModelTest {
     }
 
     @Test
+    fun aFreeTimeIsNotOfferedAsOneOutsideTheHours() = runTest {
+        open()
+        send(SuggestTimeContract.Intent.OnOtherTimesClicked)
+        val time = viewModel.state.value.times.freeTimes.last()
+        send(SuggestTimeContract.Intent.OnOtherTimesClicked)
+
+        bookings.freeTimes = listOf(time)
+        send(SuggestTimeContract.Intent.OnOtherTimesClicked)
+        val outside = viewModel.state.value.times.freeTimes
+        assertTrue(outside.isNotEmpty())
+        assertFalse(time in outside)
+    }
+
+    @Test
     fun aRefusedTimeOutsideTheHoursIsNotOfferedAgain() = runTest {
         open()
         send(SuggestTimeContract.Intent.OnOtherTimesClicked)
