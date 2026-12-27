@@ -542,13 +542,13 @@ private fun CoachApp() {
                                             navViewModel.navigateTo(Routes.BookSession(effect.coachId, effect.startsAtEpochMs))
                                         }
                                         is CoachDetailContract.Effect.NavigateToChat -> {
-                                            navViewModel.navigateTo(Routes.Queries(effect.threadId))
+                                            navViewModel.navigateTo(Routes.Queries(effect.threadId, draft = effect.draft))
                                         }
                                         CoachDetailContract.Effect.NavigateToWelcome -> {
                                             navViewModel.signUp(key.coachId)
                                         }
                                         is CoachDetailContract.Effect.NavigateToSendInterest -> {
-                                            navViewModel.navigateTo(Routes.SendInterest(effect.coachId))
+                                            navViewModel.navigateTo(Routes.SendInterest(effect.coachId, effect.draft))
                                         }
                                     }
                                 }

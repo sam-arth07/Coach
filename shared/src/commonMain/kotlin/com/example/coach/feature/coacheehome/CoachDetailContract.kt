@@ -2,6 +2,7 @@ package com.example.coach.feature.coacheehome
 
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.Review
+import com.example.coach.core.model.SessionPackage
 import com.example.coach.designsystem.components.CoachSnackbarType
 
 private const val FIRST_REVIEWS = 3
@@ -51,6 +52,9 @@ interface CoachDetailContract {
 
         val canBook: Boolean get() = coach?.acceptingRequests == true && freeTimes.isNotEmpty()
 
+        /** A conversation that exists stays open, also when the coach takes nobody new. */
+        val canWrite: Boolean get() = viewer == Viewer.LEARNER && (coach?.acceptingRequests == true || threadId != null)
+
         /** Fully booked or paused, and both can change. */
         val canAskForAlert: Boolean get() = viewer == Viewer.LEARNER && coach != null && hasHours && !canBook
     }
@@ -64,7 +68,9 @@ interface CoachDetailContract {
 
         /** @param startsAtEpochMs The free time that was tapped, if any. */
         data class OnBookClicked(val startsAtEpochMs: Long? = null) : Intent
-        data object OnMessageClicked : Intent
+
+        /** @param wanted The package they would like, if any. */
+        data class OnMessageClicked(val wanted: SessionPackage? = null) : Intent
         data object OnAlertClicked : Intent
         data object OnSaveClicked : Intent
         data object OnAllReviewsClicked : Intent
@@ -90,9 +96,9 @@ interface CoachDetailContract {
             val type: CoachSnackbarType = CoachSnackbarType.Info
         ) : Effect
         data object NavigateBack : Effect
-        data class NavigateToSendInterest(val coachId: String) : Effect
+        data class NavigateToSendInterest(val coachId: String, val draft: String = "") : Effect
         data class NavigateToBookSession(val coachId: String, val startsAtEpochMs: Long?) : Effect
-        data class NavigateToChat(val threadId: String) : Effect
+        data class NavigateToChat(val threadId: String, val draft: String = "") : Effect
 
         /** Where a guest signs in. */
         data object NavigateToWelcome : Effect

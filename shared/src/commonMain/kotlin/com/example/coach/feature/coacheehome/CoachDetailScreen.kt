@@ -64,6 +64,7 @@ import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.ResponsiveTier
+import com.example.coach.core.model.SessionPackage
 import com.example.coach.core.model.VerificationStatus
 import com.example.coach.core.time.dateIn
 import com.example.coach.core.time.dateLabel
@@ -508,28 +509,10 @@ private fun CoachDetailContent(
                         if (index > 0) {
                             CoachDivider(modifier = Modifier.padding(vertical = sp.small))
                         }
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(sp.extraSmall)
-                        ) {
-                            Text(
-                                text = pkg.name,
-                                style = CoachTheme.typography.titleMedium,
-                                color = CoachTheme.colors.textPrimary
-                            )
-                            Text(
-                                text = "₹${pkg.hourlyPrice} Per Hour  ·  ₹${pkg.monthlyPrice} Monthly",
-                                style = CoachTheme.typography.bodyMedium,
-                                color = CoachTheme.colors.textSecondary
-                            )
-                            pkg.note?.let { note ->
-                                Text(
-                                    text = note,
-                                    style = CoachTheme.typography.labelSmall,
-                                    color = CoachTheme.colors.textSecondary
-                                )
-                            }
-                        }
+                        PackageRow(
+                            offer = pkg,
+                            onAsk = { onIntent(CoachDetailContract.Intent.OnMessageClicked(pkg)) }.takeIf { state.canWrite }
+                        )
                     }
                 }
             }
@@ -696,6 +679,26 @@ private fun FreeTimes(times: List<Long>, onIntent: (CoachDetailContract.Intent) 
     )
 }
 
+/** @param onAsk Null if they can't write to the coach. */
+@Composable
+private fun PackageRow(offer: SessionPackage, onAsk: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall)) {
+        Text(text = offer.name, style = CoachTheme.typography.titleMedium, color = CoachTheme.colors.textPrimary)
+        Text(text = offer.priceLabel, style = CoachTheme.typography.bodyMedium, color = CoachTheme.colors.textSecondary)
+        offer.note?.let {
+            Text(text = it, style = CoachTheme.typography.labelSmall, color = CoachTheme.colors.textSecondary)
+        }
+        if (onAsk != null) {
+            CoachButton(
+                text = "Ask for this package",
+                onClick = onAsk,
+                variant = CoachButtonVariant.Outlined,
+                modifier = Modifier.fillMaxWidth().padding(top = CoachTheme.spacing.extraSmall)
+            )
+        }
+    }
+}
+
 /** Booking and writing. A conversation that exists stays open to both, also when the coach takes nobody new. */
 @Composable
 private fun RowScope.ContactActions(
@@ -704,7 +707,7 @@ private fun RowScope.ContactActions(
     onIntent: (CoachDetailContract.Intent) -> Unit
 ) {
     val canBook = state.canBook
-    val canWrite = coach.acceptingRequests || state.threadId != null
+    val canWrite = state.canWrite
     if (!coach.acceptingRequests) {
         Text(
             text = "Not accepting new coachees right now",
@@ -717,7 +720,7 @@ private fun RowScope.ContactActions(
     if (canWrite) {
         CoachButton(
             text = if (state.threadId != null) "Open chat" else "Message",
-            onClick = { onIntent(CoachDetailContract.Intent.OnMessageClicked) },
+            onClick = { onIntent(CoachDetailContract.Intent.OnMessageClicked()) },
             modifier = Modifier.weight(1f),
             variant = if (canBook) CoachButtonVariant.Outlined else CoachButtonVariant.Filled
         )

@@ -86,6 +86,8 @@ class BookSessionViewModel(
     private fun open(intent: BookSessionContract.Intent.Load) {
         if (loadedCoachId == intent.coachId) {
             refreshIfNothingFree(intent.coachId)
+            // They may have paid the coach in the meantime.
+            viewModelScope.launch { loadPrepaid(intent.coachId) }
             return
         }
         loadedCoachId = intent.coachId
@@ -149,7 +151,10 @@ class BookSessionViewModel(
     /** Without an answer the form shows the price. The backend counts them either way. */
     private suspend fun loadPrepaid(coachId: String) {
         runCatching { bookingRepository.getPrepaidSessions() }
-            .onSuccess { prepaid -> _state.update { it.copy(prepaid = prepaid[coachId] ?: 0) } }
+            .onSuccess { prepaid ->
+                // Booking uses them up, and the form still shows what it was booked with.
+                _state.update { if (it.isBooking || it.booked != null) it else it.copy(prepaid = prepaid[coachId] ?: 0) }
+            }
     }
 
     /** With the times that the coach suggested only to this learner. */

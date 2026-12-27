@@ -424,7 +424,7 @@ private fun PackageCard(
                     color = CoachTheme.colors.textPrimary
                 )
                 Text(
-                    text = "₹${pkg.hourlyPrice}/hr · ₹${pkg.monthlyPrice}/mo",
+                    text = pkg.priceLabel,
                     style = CoachTheme.typography.bodyMedium,
                     color = CoachTheme.colors.textSecondary
                 )
