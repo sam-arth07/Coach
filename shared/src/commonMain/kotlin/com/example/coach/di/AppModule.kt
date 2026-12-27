@@ -166,7 +166,7 @@ val appModule = module {
         if (NetworkConfig.useRemoteBackend) RemoteUserRepository(get()) else MockUserRepository()
     }
 
-    single { CoachPush(get(), get(), get()) }
+    single { CoachPush(get(), get(), get(), get()) }
 
     viewModelOf(::NavViewModel)
     viewModelOf(::SplashViewModel)

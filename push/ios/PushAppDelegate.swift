@@ -13,14 +13,15 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        // Before this method returns, or a tap that starts the app is lost.
+        UNUserNotificationCenter.current().delegate = firebase
         guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else {
             print("Push: no GoogleService-Info.plist in this build, so push notifications are off")
+            PushIos.shared.install(bridge: nil)
             return true
         }
         FirebaseApp.configure()
         Messaging.messaging().delegate = firebase
-        // Before this method returns, or a tap that starts the app is lost.
-        UNUserNotificationCenter.current().delegate = firebase
         PushIos.shared.install(bridge: firebase)
         return true
     }
@@ -37,6 +38,16 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate {
         didFailToRegisterForRemoteNotificationsWithError error: Error
     ) {
         firebase.appleFailed(error)
+    }
+
+    /// Called for those the server marked as "content-available", also while the app isn't running.
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        PushIos.shared.onArrived(userInfo: userInfo)
+        completionHandler(.noData)
     }
 }
 

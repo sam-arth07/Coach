@@ -1,5 +1,6 @@
 package com.example.coach.core.push
 
+import com.example.coach.core.data.SavedSessions
 import com.example.coach.core.network.NetworkConfig
 import com.example.coach.core.network.RegisterPushDeviceRequest
 import com.example.coach.core.network.throwOnError
@@ -12,11 +13,13 @@ import kmp.push.Push
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.launch
 
 /** Connects the reusable `:push` module to Coach's session and backend. One per process. */
 class CoachPush(
     private val session: SessionManager,
     private val client: HttpClient,
+    private val sessions: SavedSessions,
     private val scope: CoroutineScope
 ) {
     private var isStarted = false
@@ -29,6 +32,7 @@ class CoachPush(
         Push.keepRegistered(scope, session.pushUserId()) { deviceId ->
             client.put("/me/push-device") { setBody(RegisterPushDeviceRequest(deviceId)) }.throwOnError()
         }
+        scope.launch { sessions.reminders(session).collect(Push::schedule) }
     }
 
     /**

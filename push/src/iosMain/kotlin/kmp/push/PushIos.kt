@@ -1,13 +1,19 @@
 package kmp.push
 
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.time.Clock
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.Foundation.NSUserDefaults
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
 import platform.UserNotifications.UNAuthorizationStatusDenied
+import platform.UserNotifications.UNMutableNotificationContent
+import platform.UserNotifications.UNNotificationRequest
+import platform.UserNotifications.UNNotificationSound
+import platform.UserNotifications.UNTimeIntervalNotificationTrigger
 import platform.UserNotifications.UNUserNotificationCenter
 
 /**
@@ -29,7 +35,8 @@ interface PushCallback {
 
 /** The iOS side of [Push]. Everything here is called by `PushAppDelegate.swift`. */
 object PushIos {
-    fun install(bridge: PushBridge) {
+    /** @param bridge null without a Firebase configuration. */
+    fun install(bridge: PushBridge?) {
         Push.platform = IosPushPlatform(bridge)
     }
 
@@ -37,29 +44,41 @@ object PushIos {
 
     fun onTap(userInfo: Map<Any?, *>) = Push.onTap(messageData(userInfo))
 
+    /** Whatever the phone was going to show about the same thing is out of date now. */
+    fun onArrived(userInfo: Map<Any?, *>) {
+        val id = userInfo["push.unschedule"] as? String ?: return
+        UNUserNotificationCenter.currentNotificationCenter().removePendingNotificationRequestsWithIdentifiers(listOf(id))
+    }
+
     fun shouldShowInForeground(userInfo: Map<Any?, *>): Boolean = Push.showInForeground(messageData(userInfo))
 }
 
-private class IosPushPlatform(private val bridge: PushBridge) : PushPlatform {
+private class IosPushPlatform(private val bridge: PushBridge?) : PushPlatform {
     private val settings = NSUserDefaults.standardUserDefaults
+
+    /** Kept, because iOS takes none before the user has allowed notifications. */
+    @Volatile
+    private var scheduled = emptyList<ScheduledNotification>()
 
     override var isRegistered: Boolean
         get() = settings.boolForKey("kmp.push.registered")
         set(value) = settings.setBool(value, "kmp.push.registered")
 
-    override suspend fun register() = awaitCallback(bridge::register)
+    override suspend fun register() {
+        bridge?.let { awaitCallback(it::register) }
+    }
 
     override suspend fun unregister() {
         // They can hold private text, and the next person could tap them.
         UNUserNotificationCenter.currentNotificationCenter().removeAllDeliveredNotifications()
-        awaitCallback(bridge::unregister)
+        bridge?.let { awaitCallback(it::unregister) }
     }
 
     override fun requestPermission() {
         // The system asks only the first time.
         UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(
             UNAuthorizationOptionAlert or UNAuthorizationOptionBadge or UNAuthorizationOptionSound
-        ) { _, _ -> }
+        ) { isAllowed, _ -> if (isAllowed) schedule(scheduled) }
     }
 
     override suspend fun isBlocked(): Boolean = suspendCancellableCoroutine { continuation ->
@@ -67,6 +86,28 @@ private class IosPushPlatform(private val bridge: PushBridge) : PushPlatform {
             continuation.resume(current?.authorizationStatus == UNAuthorizationStatusDenied)
         }
     }
+
+    override fun schedule(notifications: List<ScheduledNotification>) {
+        scheduled = notifications
+        val center = UNUserNotificationCenter.currentNotificationCenter()
+        center.removeAllPendingNotificationRequests()
+        notifications.toSchedule().forEach { center.addNotificationRequest(it.toRequest(), withCompletionHandler = null) }
+    }
+}
+
+private fun ScheduledNotification.toRequest(): UNNotificationRequest {
+    val content = UNMutableNotificationContent()
+    content.setTitle(title)
+    content.setBody(body)
+    content.setSound(UNNotificationSound.defaultSound)
+    content.setUserInfo(data.toMap())
+    // iOS refuses a time that isn't ahead.
+    val seconds = ((atEpochMs - Clock.System.now().toEpochMilliseconds()) / 1000.0).coerceAtLeast(1.0)
+    return UNNotificationRequest.requestWithIdentifier(
+        identifier = id,
+        content = content,
+        trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(seconds, repeats = false)
+    )
 }
 
 private suspend fun awaitCallback(call: (PushCallback) -> Unit) = suspendCancellableCoroutine { continuation ->

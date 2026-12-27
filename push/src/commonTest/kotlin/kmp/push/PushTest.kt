@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,6 +39,12 @@ class PushTest {
         override fun requestPermission() = Unit
 
         override suspend fun isBlocked() = true
+
+        var scheduled = emptyList<ScheduledNotification>()
+
+        override fun schedule(notifications: List<ScheduledNotification>) {
+            scheduled = notifications
+        }
     }
 
     private val user = MutableSharedFlow<String?>(replay = 1)
@@ -174,5 +181,21 @@ class PushTest {
         )
 
         assertEquals(mapOf("threadId" to "1"), messageData(raw))
+    }
+
+    @Test
+    fun schedulesOnlyWhatIsStillToCome() {
+        val now = Clock.System.now().toEpochMilliseconds()
+        fun at(id: String, epochMs: Long) = ScheduledNotification(id, epochMs, epochMs, title = "", body = "")
+        Push.schedule(listOf(at("later", now + 7_200_000), at("past", now - 1), at("soon", now + 3_600_000)))
+        assertEquals(listOf("soon", "later"), firebase.scheduled.map { it.id })
+    }
+
+    @Test
+    fun schedulesNoMoreThanAPhoneKeeps() {
+        val all = List(100) { ScheduledNotification("$it", 100L - it, 200, title = "", body = "") }
+        val kept = all.toSchedule(nowEpochMs = 0)
+        assertEquals(60, kept.size)
+        assertEquals("99", kept.first().id)
     }
 }

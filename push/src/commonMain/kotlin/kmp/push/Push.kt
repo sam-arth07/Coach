@@ -15,11 +15,11 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /**
- * Push notifications through Firebase Cloud Messaging, for any app. See
- * push/README.md for how to add it to one.
+ * Push notifications through Firebase Cloud Messaging, and ones the phone shows
+ * by itself, for any app. See push/README.md for how to add it to one.
  *
- * Until the platform side is installed with a Firebase configuration, every
- * function here does nothing, so the app also runs without one.
+ * Without a Firebase configuration only the second kind works. Until the platform
+ * side is installed, every function here does nothing.
  */
 object Push {
     internal var platform: PushPlatform? = null
@@ -54,6 +54,14 @@ object Push {
      * on screen, so check again when it returns.
      */
     suspend fun isBlocked(): Boolean = platform?.isBlocked() == true
+
+    /**
+     * Has the phone show these by itself, instead of all it was given before. Those whose time
+     * has passed are left out. Pass an empty list when someone signs out.
+     */
+    fun schedule(notifications: List<ScheduledNotification>) {
+        platform?.schedule(notifications.toSchedule())
+    }
 
     /**
      * Keeps this device registered for whoever is signed in. Call it once per process.
@@ -99,7 +107,7 @@ internal interface PushPlatform {
     /** Whether this installation may be registered with Firebase. Kept across launches. */
     var isRegistered: Boolean
 
-    /** Reports the device id through [Push.onDeviceId]. Throws if it fails. */
+    /** Reports the device id through [Push.onDeviceId], if there is a Firebase configuration. Throws if it fails. */
     suspend fun register()
 
     /** Throws if it fails. */
@@ -108,6 +116,9 @@ internal interface PushPlatform {
     fun requestPermission()
 
     suspend fun isBlocked(): Boolean
+
+    /** Replaces everything scheduled before. */
+    fun schedule(notifications: List<ScheduledNotification>)
 }
 
 private const val MAX_ATTEMPTS = 10
