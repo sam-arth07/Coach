@@ -83,6 +83,9 @@ class QueriesViewModel(
      */
     private var sent: List<QueryMessage> = emptyList()
 
+    /** Goes up when a chat is closed: what is typed after that isn't the message that is being sent. */
+    private var visit = 0
+
     /** The chat the screen was opened for, until it is open. */
     private var requested: Request? = null
     private var hasLoaded = false
@@ -315,6 +318,7 @@ class QueriesViewModel(
     }
 
     private fun closeChat() {
+        visit++
         chatJob?.cancel()
         ratingJob?.cancel()
         closeRating()
@@ -350,18 +354,18 @@ class QueriesViewModel(
         val thread = current.selectedThread ?: return
         if (!current.canSend) return
         val text = current.draftMessage.trim()
-        _state.update { it.copy(isSending = true) }
-        // Whoever opens the chat again meanwhile shouldn't send it twice.
-        keepDraft(thread.id, "")
+        val sentIn = visit
+        if (text.isNotEmpty()) drafts.startSending(thread.id, text)
+        _state.update { it.copy(isSending = true, drafts = drafts.all()) }
         viewModelScope.launch {
             val screen = coroutineContext
             // Leaving the chat ends this ViewModel, which must not take back what was sent.
             withContext(NonCancellable) {
                 try {
                     current.photoDraft?.let { sendPhoto(thread.id, it, current.isCoachView) }
-                    if (text.isNotEmpty()) sendText(thread.id, text, current.isCoachView)
+                    if (text.isNotEmpty()) sendText(thread.id, text, current.isCoachView) { screen.isActive && visit == sentIn }
                 } catch (e: Exception) {
-                    keepUnsent(thread.id, text)
+                    if (text.isNotEmpty()) restoreUnsent(thread.id, text)
                     if ((e as? ApiException)?.isAccountDeleted == true) queriesRepository.refreshInbox()
                     if (screen.isActive) {
                         showError(e, "Couldn't send message")
@@ -378,12 +382,13 @@ class QueriesViewModel(
         }
     }
 
-    /** It is typed in again when the chat is opened the next time. */
-    private fun keepUnsent(threadId: String, text: String) {
-        val current = _state.value
-        when {
-            current.selectedThread?.id == threadId -> keepDraft(threadId, current.draftMessage)
-            drafts.all()[threadId] == null -> keepDraft(threadId, text)
+    /** It is typed in again, now if the chat was left and opened again, or else the next time. */
+    private fun restoreUnsent(threadId: String, text: String) {
+        drafts.finishSending(threadId, text, isSent = false)
+        val kept = drafts.all()
+        _state.update {
+            val isEmpty = it.selectedThread?.id == threadId && it.draftMessage.isBlank()
+            it.copy(drafts = kept, draftMessage = if (isEmpty) kept[threadId].orEmpty() else it.draftMessage)
         }
     }
 
@@ -397,14 +402,20 @@ class QueriesViewModel(
         showSent(message, threadId) { if (it.photoDraft == photo) it.copy(photoDraft = null) else it }
     }
 
-    private suspend fun sendText(threadId: String, text: String, isCoachView: Boolean) {
+    /** @param isSameVisit whether what is typed in the chat still begins with [text]. */
+    private suspend fun sendText(threadId: String, text: String, isCoachView: Boolean, isSameVisit: () -> Boolean) {
         val requestId = requestIds.idFor(threadId to text)
         val message = queriesRepository.sendMessage(threadId, text, isCoachView, requestId)
         requestIds.confirm(requestId)
-        // Keep what was typed after it while it was on its way.
-        fun withoutSent(draft: String) = draft.trimStart().removePrefix(text).trimStart()
-        showSent(message, threadId) { it.copy(draftMessage = withoutSent(it.draftMessage)) }
-        drafts.all()[threadId]?.let { keepDraft(threadId, withoutSent(it)) }
+        drafts.finishSending(threadId, text, isSent = true)
+        if (isSameVisit()) {
+            // Keep what was typed after it while it was on its way.
+            val rest = _state.value.draftMessage.trimStart().removePrefix(text).trimStart()
+            showSent(message, threadId) { it.copy(draftMessage = rest) }
+            keepDraft(threadId, rest)
+        } else {
+            showSent(message, threadId) { it.copy(drafts = drafts.all()) }
+        }
     }
 
     private fun showSent(

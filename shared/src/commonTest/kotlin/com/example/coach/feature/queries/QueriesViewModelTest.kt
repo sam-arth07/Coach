@@ -140,6 +140,9 @@ class QueriesViewModelTest {
 
     private val store = InMemorySessionStore()
 
+    /** One per process, like in the app. */
+    private var drafts: ChatDrafts? = null
+
     private fun TestScope.viewModel(): QueriesViewModel {
         val session = SessionManager(
             FakeAuthClient(AuthState.SignedIn("user-1", null)),
@@ -148,7 +151,12 @@ class QueriesViewModelTest {
             backgroundScope
         )
         runCurrent()
-        return QueriesViewModel(queries, reviews, uploads, bookings, session, ChatDrafts(AccountCache(store, session)))
+        return QueriesViewModel(
+            queries, reviews, uploads, bookings, session,
+            drafts ?: ChatDrafts(AccountCache(store, session)).also {
+                drafts = it
+            }
+        )
     }
 
     private fun thread(id: String) = QueryThread(id, "c1", "Asha", "Ravi", "", 0)
@@ -526,6 +534,50 @@ class QueriesViewModelTest {
         runCurrent()
         assertEquals("and", viewModel.state.value.draftMessage)
         assertEquals("and", openChat("t1").state.value.draftMessage)
+    }
+
+    /** Sends "ok" from the list of chats, then leaves the chat and opens it again before the answer. */
+    private fun TestScope.reopenWhileSending() = viewModel().also {
+        it.handleIntent(QueriesContract.Intent.Load())
+        runCurrent()
+        it.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        it.handleIntent(QueriesContract.Intent.OnDraftChanged("ok"))
+        it.handleIntent(QueriesContract.Intent.OnSendClicked)
+        runCurrent()
+        it.handleIntent(QueriesContract.Intent.OnChatDismissed)
+        assertEquals(emptyMap(), it.state.value.drafts)
+        it.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
+        runCurrent()
+        assertEquals("", it.state.value.draftMessage)
+    }
+
+    @Test
+    fun messageThatFailsComesBackInAChatThatWasOpenedAgain() = runTest {
+        val viewModel = reopenWhileSending()
+        queries.sending.completeExceptionally(IllegalStateException("offline"))
+        runCurrent()
+        assertEquals("ok", viewModel.state.value.draftMessage)
+        assertEquals("ok", openChat("t1").state.value.draftMessage)
+    }
+
+    @Test
+    fun whatIsTypedAfterOpeningAChatAgainIsLeftAlone() = runTest {
+        for (isSent in listOf(true, false)) {
+            queries.sending = CompletableDeferred()
+            val viewModel = reopenWhileSending()
+            viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged("ok, Tuesday works"))
+            if (isSent) queries.sending.complete(message("m1")) else queries.sending.completeExceptionally(IllegalStateException())
+            runCurrent()
+            assertEquals("ok, Tuesday works", viewModel.state.value.draftMessage)
+            assertEquals("ok, Tuesday works", openChat("t1").state.value.draftMessage)
+        }
+    }
+
+    @Test
+    fun messageOnItsWaySurvivesClosingTheApp() = runTest {
+        reopenWhileSending().handleIntent(QueriesContract.Intent.OnDraftChanged(""))
+        drafts = null
+        assertEquals("ok", openChat("t1").state.value.draftMessage)
     }
 
     @Test
