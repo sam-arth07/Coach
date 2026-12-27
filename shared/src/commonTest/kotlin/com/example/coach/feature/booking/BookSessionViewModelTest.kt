@@ -66,6 +66,29 @@ class BookSessionViewModelTest {
     }
 
     @Test
+    fun withNothingFreeTheLearnerCanAskToBeTold() = runTest {
+        bookings.freeTimes = emptyList()
+        send(BookSessionContract.Intent.Load("c1"))
+        assertFalse(viewModel.state.value.isAlertOn)
+
+        send(BookSessionContract.Intent.OnAlertClicked)
+        assertTrue(viewModel.state.value.isAlertOn)
+        assertEquals(setOf("c1"), bookings.alerts.toSet())
+
+        bookings.failure = Exception("offline")
+        send(BookSessionContract.Intent.OnAlertClicked)
+        assertTrue(viewModel.state.value.isAlertOn)
+        assertFalse(viewModel.state.value.isSavingAlert)
+
+        // The notification came, and the learner is back on this screen.
+        bookings.failure = null
+        bookings.freeTimes = listOf(FUTURE_MS)
+        send(BookSessionContract.Intent.Load("c1"))
+        assertEquals(listOf(FUTURE_MS), viewModel.state.value.times.freeTimes)
+        assertFalse(viewModel.state.value.canAskForAlert)
+    }
+
+    @Test
     fun bookingNeedsAPlaceWhenTheCoachOffersBoth() = runTest {
         openReview()
         assertFalse(viewModel.state.value.canBook)

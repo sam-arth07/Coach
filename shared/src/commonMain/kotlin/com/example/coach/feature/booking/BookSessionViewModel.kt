@@ -47,11 +47,7 @@ class BookSessionViewModel(
 
     fun handleIntent(intent: BookSessionContract.Intent) {
         when (intent) {
-            is BookSessionContract.Intent.Load -> if (loadedCoachId != intent.coachId) {
-                loadedCoachId = intent.coachId
-                pickedTime = intent.startsAtEpochMs
-                load(intent.coachId)
-            }
+            is BookSessionContract.Intent.Load -> open(intent)
             BookSessionContract.Intent.OnRetryClicked -> loadedCoachId?.let(::load)
             is BookSessionContract.Intent.OnDaySelected ->
                 _state.update { it.copy(times = it.times.withDay(intent.day)) }
@@ -66,6 +62,7 @@ class BookSessionViewModel(
             is BookSessionContract.Intent.OnNoteChanged ->
                 _state.update { it.copy(note = intent.text.take(MAX_NOTE_LENGTH)) }
             BookSessionContract.Intent.OnBookClicked -> book()
+            BookSessionContract.Intent.OnAlertClicked -> toggleAlert()
             BookSessionContract.Intent.OnBackClicked -> goBack()
             BookSessionContract.Intent.OnDiscardConfirmed -> {
                 _state.update { it.copy(isConfirmingDiscard = false) }
@@ -77,6 +74,16 @@ class BookSessionViewModel(
 
     private fun emit(effect: BookSessionContract.Effect) {
         viewModelScope.launch { _effect.send(effect) }
+    }
+
+    private fun open(intent: BookSessionContract.Intent.Load) {
+        if (loadedCoachId == intent.coachId) {
+            refreshIfNothingFree(intent.coachId)
+            return
+        }
+        loadedCoachId = intent.coachId
+        pickedTime = intent.startsAtEpochMs
+        load(intent.coachId)
     }
 
     private fun goBack() {
@@ -106,11 +113,42 @@ class BookSessionViewModel(
                     ).withPickedTime()
                 }
                 loadLaterWeeks()
+                loadAlert(coachId)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load the free times") }
             }
+        }
+    }
+
+    /** Whoever comes back to "No free times" may have just been told that there are some. */
+    private fun refreshIfNothingFree(coachId: String) {
+        val s = _state.value
+        if (s.isLoading || s.coach == null || s.times.freeTimes.isNotEmpty()) return
+        viewModelScope.launch {
+            runCatching { bookingRepository.getFreeTimes(coachId) }.onSuccess { free ->
+                _state.update { it.copy(times = it.times.withFreeTimes(free)) }
+            }
+            loadAlert(coachId)
+        }
+    }
+
+    /** Without an answer it shows as off, and turning it on again does no harm. */
+    private suspend fun loadAlert(coachId: String) {
+        if (_state.value.times.freeTimes.isNotEmpty()) return
+        runCatching { bookingRepository.isAlertOn(coachId) }
+            .onSuccess { isOn -> _state.update { if (it.isSavingAlert) it else it.copy(isAlertOn = isOn) } }
+    }
+
+    private fun toggleAlert() {
+        val s = _state.value
+        val coach = s.coach
+        if (coach == null || s.isSavingAlert) return
+        _state.update { it.copy(isSavingAlert = true) }
+        viewModelScope.launch {
+            val isOn = bookingRepository.trySetAlert(coach, !s.isAlertOn)
+            _state.update { it.copy(isSavingAlert = false, isAlertOn = isOn) }
         }
     }
 
@@ -190,6 +228,7 @@ class BookSessionViewModel(
             runCatching { bookingRepository.getFreeTimes(coachId) }.onSuccess { free ->
                 _state.update { it.copy(times = it.times.withFreeTimes(free)) }
             }
+            loadAlert(coachId)
             return
         }
         if (api?.isLaterTimeTaken == true) loadLaterWeeks()

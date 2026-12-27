@@ -102,7 +102,7 @@ A learner with nothing booked gets `BookAgainCard` on their home screen, with th
 
 My sessions groups what is coming up by day (`byDay`), and the coach's home screen lists the rest of today below the next session.
 
-A learner can ask on a coach's page for a notification once the coach can be booked again (`isAlertOn`, `setAlert`). The backend sends it once.
+A learner can ask on a coach's page, or while booking one with nothing free, for a notification once the coach can be booked again (`FreeTimeAlert`, `trySetAlert`). The backend sends it once.
 
 For two days after a session, `AfterSessionCard` (`feature/aftersession/`) on both home screens asks the learner to rate it and the coach to write the summary and note the payment. It has a ViewModel of its own, and `AfterSessionHost` around each screen connects it.
 
