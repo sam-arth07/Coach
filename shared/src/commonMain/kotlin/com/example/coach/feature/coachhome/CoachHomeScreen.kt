@@ -465,6 +465,8 @@ private fun NextSession(
 ) {
     val next = state.sessions?.firstOrNull()
     val hasHours = state.profile?.sessionDays.orEmpty().isNotEmpty()
+    // The page that the shared message leads to offers no booking otherwise.
+    val canShare = hasHours && state.profile?.listingStatus == ListingStatus.LISTED
     if (next != null) {
         NextSessionCard(
             booking = next,
@@ -477,13 +479,18 @@ private fun NextSession(
             message = when {
                 state.sessions == null && state.sessionsFailed -> "Couldn't load your sessions. Trying again."
                 state.sessions == null -> "Loading your sessions"
-                hasHours -> "Nothing booked. Send people your free times, for example on WhatsApp, and they can book one."
+                canShare -> "Nothing booked. Send people your free times, for example on WhatsApp, and they can book one."
+                hasHours -> "No sessions booked yet."
                 else -> "Set the hours you teach, and coachees can book you right away."
             },
-            action = if (hasHours) "Share my free times" else "Set my hours",
+            action = when {
+                canShare -> "Share my free times"
+                hasHours -> "Change my hours"
+                else -> "Set my hours"
+            },
             onClick = {
                 onIntent(
-                    if (hasHours) {
+                    if (canShare) {
                         CoachHomeContract.Intent.OnFreeTimesClicked
                     } else {
                         CoachHomeContract.Intent.OnSessionHoursClicked

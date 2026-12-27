@@ -63,7 +63,8 @@ class RemoteBookingRepository(
     override suspend fun getHours(): BookingHours = client.get("/me/booking-hours").bodyOrThrow()
 
     override suspend fun saveHours(hours: BookingHours): BookingHours =
-        client.put("/me/booking-hours") { setBody(hours) }.bodyOrThrow()
+        // The sessions have the meeting link and the address too.
+        client.put("/me/booking-hours") { setBody(hours) }.bodyOrThrow<BookingHours>().also { refresh() }
 
     override suspend fun getOwnTimes(): OwnTimes = client.get("/me/session-times").bodyOrThrow()
 
