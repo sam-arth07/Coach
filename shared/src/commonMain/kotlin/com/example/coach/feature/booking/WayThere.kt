@@ -20,9 +20,13 @@ private const val NEAR_IN_PERSON_MS = 180 * MINUTE_MS
  */
 internal data class WayThere(val action: String, val name: String, val link: String)
 
-/** Null when there is nothing to go to, or no link or address yet. The coach knows the way to their own place. */
-internal fun Booking.wayThere(isCoachView: Boolean): WayThere? = when {
-    !upcoming || accountDeleted -> null
+/**
+ * Null when there is nothing to go to, or no link or address yet. The coach knows the way to their own place.
+ * The time counts besides [Booking.upcoming], which may be from a while ago: the coach's link is the same for
+ * everyone, so after the session it can lead into someone else's.
+ */
+internal fun Booking.wayThere(isCoachView: Boolean, nowEpochMs: Long): WayThere? = when {
+    nowEpochMs >= endsAtEpochMs || !upcoming || accountDeleted -> null
     deliveryMode == DeliveryMode.REMOTE ->
         meetingLink.takeIf(::isMeetingLink)?.let { WayThere("Join online", "the meeting link", it) }
     isCoachView || address.isBlank() -> null

@@ -2,6 +2,7 @@ package com.example.coach.feature.booking
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import com.example.coach.designsystem.components.CoachButton
@@ -15,7 +16,8 @@ internal fun JoinSession(
     onIntent: (SessionDetailContract.Intent) -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
-    val way = state.booking?.wayThere(state.isCoachView)
+    val now by currentMinute()
+    val way = state.booking?.wayThere(state.isCoachView, now)
     when {
         way != null -> CoachButton(
             text = way.action,

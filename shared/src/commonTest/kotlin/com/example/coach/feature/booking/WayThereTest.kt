@@ -32,19 +32,22 @@ class WayThereTest {
 
     @Test
     fun bothJoinOnlineButOnlyTheLearnerNeedsDirections() {
-        assertEquals(online.meetingLink, online.wayThere(isCoachView = true)?.link)
-        assertEquals("Join online", online.wayThere(isCoachView = false)?.action)
-        assertEquals("Get directions", inPerson.wayThere(isCoachView = false)?.action)
-        assertNull(inPerson.wayThere(isCoachView = true))
+        assertEquals(online.meetingLink, online.wayThere(isCoachView = true, START_MS)?.link)
+        assertEquals("Join online", online.wayThere(isCoachView = false, START_MS)?.action)
+        assertEquals("Get directions", inPerson.wayThere(isCoachView = false, START_MS)?.action)
+        assertNull(inPerson.wayThere(isCoachView = true, START_MS))
     }
 
     @Test
     fun nothingToOpenWithoutAPlaceOrASession() {
-        assertNull(online.copy(meetingLink = "").wayThere(false))
-        assertNull(online.copy(meetingLink = "javascript:alert(1)").wayThere(false))
-        assertNull(inPerson.copy(address = "").wayThere(false))
-        assertNull(online.copy(upcoming = false).wayThere(false))
-        assertNull(online.copy(accountDeleted = true).wayThere(false))
+        assertNull(online.copy(meetingLink = "").wayThere(false, START_MS))
+        assertNull(online.copy(meetingLink = "javascript:alert(1)").wayThere(false, START_MS))
+        assertNull(inPerson.copy(address = "").wayThere(false, START_MS))
+        assertNull(online.copy(upcoming = false).wayThere(false, START_MS))
+        assertNull(online.copy(accountDeleted = true).wayThere(false, START_MS))
+        // It was still ahead when it was loaded.
+        assertNull(online.wayThere(false, online.endsAtEpochMs))
+        assertNull(inPerson.wayThere(false, inPerson.endsAtEpochMs))
     }
 
     @Test
