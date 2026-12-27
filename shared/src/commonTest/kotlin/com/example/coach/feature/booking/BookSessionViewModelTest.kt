@@ -216,6 +216,20 @@ class BookSessionViewModelTest {
         assertEquals("You paid for them in advance.", prepaid.paymentLabel(sessionCount = 3, prepaidCount = 3))
         assertTrue(prepaid.paymentLabel(sessionCount = 3, prepaidCount = 2).startsWith("The first 2 are prepaid."))
         assertTrue(booking("b1").paymentLabel(sessionCount = 1, prepaidCount = 0).startsWith("You pay "))
+        val unknown = prepaid.paymentLabel(sessionCount = 3, prepaidCount = null)
+        assertFalse("You pay" in unknown, unknown)
+    }
+
+    @Test
+    fun whatWasPrepaidIsCountedOnceItIsBooked() = runTest {
+        bookings.laterWeeks = listOf(FUTURE_MS + WEEK_MS)
+        bookings.prepaid = mapOf("c1" to 1)
+        openReview()
+        send(BookSessionContract.Intent.OnWeekToggled(FUTURE_MS + WEEK_MS))
+        // The coach counts more before it is booked.
+        bookings.prepaid = mapOf("c1" to 10)
+        send(BookSessionContract.Intent.OnModeSelected(DeliveryMode.REMOTE), BookSessionContract.Intent.OnBookClicked)
+        assertEquals(2, viewModel.state.value.bookedPrepaid)
     }
 
     @Test

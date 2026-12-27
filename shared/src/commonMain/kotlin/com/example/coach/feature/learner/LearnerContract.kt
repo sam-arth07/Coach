@@ -5,8 +5,8 @@ import com.example.coach.designsystem.components.CoachSnackbarType
 
 /** What a coach knows about one learner: the sessions so far and their own note. */
 interface LearnerContract {
-    /** The coach is changing the number of prepaid sessions. */
-    data class PrepaidEdit(val sessions: Int, val isSaving: Boolean = false, val error: String? = null)
+    /** The coach is changing the number of prepaid sessions from [was], the one they saw. */
+    data class PrepaidEdit(val was: Int, val sessions: Int = was, val isSaving: Boolean = false, val error: String? = null)
 
     data class State(
         val learner: Learner? = null,

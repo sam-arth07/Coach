@@ -51,7 +51,7 @@ fun BookSessionScreen(
     )
 
     state.booked?.let {
-        SessionBookedScreen(it, state.sessionCount, state.prepaidCount, onIntent, modifier)
+        SessionBookedScreen(it, state.sessionCount, state.bookedPrepaid, onIntent, modifier)
         return
     }
 

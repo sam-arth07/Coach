@@ -62,7 +62,8 @@ class LearnerViewModel(private val learnerRepository: LearnerRepository) : ViewM
                 _state.update { it.copy(prepaidEdit = it.learner?.let { l -> LearnerContract.PrepaidEdit(l.prepaidSessions) }) }
             is LearnerContract.Intent.OnPrepaidChanged -> _state.update {
                 val edit = it.prepaidEdit?.takeUnless { edit -> edit.isSaving }
-                if (edit == null) it else it.copy(prepaidEdit = LearnerContract.PrepaidEdit(intent.sessions.coerceIn(0, MAX_PREPAID)))
+                val sessions = intent.sessions.coerceIn(0, MAX_PREPAID)
+                if (edit == null) it else it.copy(prepaidEdit = edit.copy(sessions = sessions, error = null))
             }
             LearnerContract.Intent.OnPrepaidConfirmed -> savePrepaid()
             LearnerContract.Intent.OnPrepaidDismissed ->
@@ -72,23 +73,22 @@ class LearnerViewModel(private val learnerRepository: LearnerRepository) : ViewM
 
     private fun savePrepaid() {
         val id = threadId
-        val was = _state.value.learner?.prepaidSessions
         val edit = _state.value.prepaidEdit?.takeUnless { it.isSaving }
-        if (id == null || was == null || edit == null) return
-        if (edit.sessions == was) _state.update { it.copy(prepaidEdit = null) } else savePrepaid(id, edit, was)
+        if (id == null || edit == null) return
+        if (edit.sessions == edit.was) _state.update { it.copy(prepaidEdit = null) } else savePrepaid(id, edit)
     }
 
-    private fun savePrepaid(id: String, edit: LearnerContract.PrepaidEdit, was: Int) {
+    private fun savePrepaid(id: String, edit: LearnerContract.PrepaidEdit) {
         _state.update { it.copy(prepaidEdit = edit.copy(isSaving = true, error = null)) }
         viewModelScope.launch {
             try {
-                learnerRepository.setPrepaidSessions(id, edit.sessions, was)
+                learnerRepository.setPrepaidSessions(id, edit.sessions, edit.was)
                 _state.update { it.copy(learner = it.learner?.copy(prepaidSessions = edit.sessions), prepaidEdit = null) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 val now = if ((e as? ApiException)?.isPrepaidChanged == true) prepaidNow(id) else null
-                _state.update { it.withFailedPrepaid(edit.sessions, was, now, e.message ?: "Couldn't save it") }
+                _state.update { it.withFailedPrepaid(edit, now, e.message ?: "Couldn't save it") }
             }
         }
     }
@@ -102,17 +102,18 @@ class LearnerViewModel(private val learnerRepository: LearnerRepository) : ViewM
             null // The coach can try again, which ends here once more.
         }
 
-    /** @param now The number that a booking or a cancellation made of [was] meanwhile. */
-    private fun LearnerContract.State.withFailedPrepaid(sessions: Int, was: Int, now: Int?, message: String) =
+    /** @param now The number that a booking or a cancellation made of the one in [edit] meanwhile. */
+    private fun LearnerContract.State.withFailedPrepaid(edit: LearnerContract.PrepaidEdit, now: Int?, message: String) =
         if (now == null) {
-            copy(prepaidEdit = LearnerContract.PrepaidEdit(sessions, error = message))
+            copy(prepaidEdit = edit.copy(error = message))
         } else {
             copy(
                 learner = learner?.copy(prepaidSessions = now),
                 // The coach wanted to add some or take some off, which still holds.
                 prepaidEdit = LearnerContract.PrepaidEdit(
-                    sessions = (now + sessions - was).coerceIn(0, MAX_PREPAID),
-                    error = "A session was booked or cancelled meanwhile, so it was $now, not $was. Please check the number."
+                    was = now,
+                    sessions = (now + edit.sessions - edit.was).coerceIn(0, MAX_PREPAID),
+                    error = "A session was booked or cancelled meanwhile, so it was $now, not ${edit.was}. Please check the number."
                 )
             )
         }

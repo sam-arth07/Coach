@@ -20,7 +20,7 @@ import kotlinx.datetime.TimeZone
 internal fun SessionBookedScreen(
     booking: Booking,
     sessionCount: Int,
-    prepaidCount: Int,
+    prepaidCount: Int?,
     onIntent: (BookSessionContract.Intent) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -65,7 +65,7 @@ internal fun SessionBookedScreen(
     }
 }
 
-private fun Booking.whatIsNext(sessionCount: Int, prepaidCount: Int, willRemind: Boolean): String =
+private fun Booking.whatIsNext(sessionCount: Int, prepaidCount: Int?, willRemind: Boolean): String =
     listOfNotNull(
         "${placeLabel()}, with ${coachName.ifBlank { "your coach" }}.",
         "The other sessions are on My sessions.".takeIf { sessionCount > 1 },

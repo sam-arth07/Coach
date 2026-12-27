@@ -151,6 +151,12 @@ class CoacheeHomeViewModelTest {
         assertEquals("last", home.state.value.sessionToRepeat?.id)
         assertEquals(mapOf("c1" to 3), home.state.value.prepaid)
 
+        // The coach counts new ones while nothing is booked, and the sessions are asked for again.
+        bookings.prepaid = mapOf("c1" to 10)
+        bookings.all.value = bookings.all.value.reversed()
+        advanceTimeBy(5_000)
+        assertEquals(mapOf("c1" to 10), home.state.value.prepaid)
+
         // The coach has no free time, or paused. Then another one may still have.
         bookings.nextFree.value = mapOf("c2" to NextFree(FUTURE_MS))
         advanceTimeBy(5_000)

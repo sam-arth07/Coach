@@ -117,7 +117,14 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
 
     override suspend fun book(request: CreateBookingRequestBody): Booking {
         requests += request
-        return respond { booking("new", request.startsAtEpochMs).also { new -> all.value += new } }
+        return respond {
+            val left = prepaid[request.coachId] ?: 0
+            val new = (listOf(request.startsAtEpochMs) + request.laterStartsAtEpochMs).mapIndexed { index, time ->
+                booking(if (index == 0) "new" else "new$index", time).copy(coachId = request.coachId, prepaid = index < left)
+            }
+            all.value += new
+            new.first()
+        }
     }
 
     override fun upcoming(asCoach: Boolean): Flow<Result<List<Booking>>> =

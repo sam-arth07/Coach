@@ -22,6 +22,8 @@ interface BookSessionContract {
         val isBooking: Boolean = false,
         /** The session, or the first of them, once it is booked. Then nothing can be changed here any more. */
         val booked: Booking? = null,
+        /** How many of the booked ones turned out to be prepaid. Null while that isn't known. */
+        val bookedPrepaid: Int? = null,
         val isLoading: Boolean = true,
         val error: String? = null,
         val isConfirmingDiscard: Boolean = false,

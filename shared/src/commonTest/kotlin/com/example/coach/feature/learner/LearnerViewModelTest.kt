@@ -107,14 +107,15 @@ class LearnerViewModelTest {
         open()
         send(LearnerContract.Intent.OnPrepaidClicked, LearnerContract.Intent.OnPrepaidChanged(12))
         learners.learner = learners.learner.copy(prepaidSessions = 1)
-        send(LearnerContract.Intent.OnPrepaidConfirmed)
+        // Back from their banking app, which loads the learner again.
+        send(LearnerContract.Intent.Load("t1"), LearnerContract.Intent.OnPrepaidConfirmed)
         val edit = viewModel.state.value.prepaidEdit
         assertEquals(11, edit?.sessions)
         assertTrue(edit?.error.orEmpty().contains("it was 1, not 2"))
 
         learners.failure = IllegalStateException("offline")
         send(LearnerContract.Intent.OnPrepaidConfirmed)
-        assertEquals(LearnerContract.PrepaidEdit(11, error = "offline"), viewModel.state.value.prepaidEdit)
+        assertEquals(LearnerContract.PrepaidEdit(1, 11, error = "offline"), viewModel.state.value.prepaidEdit)
         learners.failure = null
         send(LearnerContract.Intent.OnPrepaidConfirmed)
         assertEquals(11, learners.learner.prepaidSessions)
