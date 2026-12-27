@@ -34,14 +34,16 @@ class EditCoachProfileViewModel(
     val effect = _effect.asSharedFlow()
 
     private var loaded = false
-    private var focusSection: ProfileSection? = null
+
+    /** Steps the coach saved or skipped, which don't come again this time. */
+    private val visited = mutableSetOf<ProfileSection>()
 
     fun handleIntent(intent: EditCoachProfileContract.Intent) {
         when (intent) {
             is EditCoachProfileContract.Intent.Load -> {
                 if (!loaded) {
                     loaded = true
-                    focusSection = intent.section
+                    _state.update { it.copy(section = intent.section) }
                     load()
                 }
             }
@@ -102,6 +104,9 @@ class EditCoachProfileViewModel(
             }
             EditCoachProfileContract.Intent.OnSaveClicked -> {
                 save()
+            }
+            EditCoachProfileContract.Intent.OnSkipClicked -> {
+                goToNextStep()
             }
             EditCoachProfileContract.Intent.OnBackClicked -> {
                 if (_state.value.hasUnsavedChanges) {
@@ -182,47 +187,23 @@ class EditCoachProfileViewModel(
         viewModelScope.launch { _effect.emit(EditCoachProfileContract.Effect.NavigateBack) }
     }
 
-    private fun addPackage() {
+    /** Says what is wrong if it can't be added. */
+    private fun addPackage(): Boolean {
         val s = _state.value
         val name = s.newPackageName.trim()
-        val hourly = s.newPackageHourly.toIntOrNull()
-        val monthly = s.newPackageMonthly.toIntOrNull()
-
-        if (name.isBlank()) {
-            viewModelScope.launch {
-                _effect.emit(
-                    EditCoachProfileContract.Effect.ShowSnackbar(
-                        "Package name cannot be empty",
-                        CoachSnackbarType.Error
-                    )
-                )
-            }
-            return
+        val hourly = s.newPackageHourly.toIntOrNull() ?: 0
+        val monthly = s.newPackageMonthly.toIntOrNull() ?: 0
+        val problem = when {
+            name.isBlank() -> "Package name cannot be empty"
+            hourly <= 0 -> "Enter a valid hourly price"
+            monthly <= 0 -> "Enter a valid monthly price"
+            else -> null
         }
-        if (hourly == null || hourly <= 0) {
-            viewModelScope.launch {
-                _effect.emit(
-                    EditCoachProfileContract.Effect.ShowSnackbar(
-                        "Enter a valid hourly price",
-                        CoachSnackbarType.Error
-                    )
-                )
-            }
-            return
+        if (problem != null) {
+            showProblem(problem)
+            return false
         }
-        if (monthly == null || monthly <= 0) {
-            viewModelScope.launch {
-                _effect.emit(
-                    EditCoachProfileContract.Effect.ShowSnackbar(
-                        "Enter a valid monthly price",
-                        CoachSnackbarType.Error
-                    )
-                )
-            }
-            return
-        }
-
-        val newPkg = SessionPackage(
+        val newPackage = SessionPackage(
             name = name,
             hourlyPrice = hourly,
             monthlyPrice = monthly,
@@ -230,52 +211,73 @@ class EditCoachProfileViewModel(
         )
         _state.update {
             it.copy(
-                packages = it.packages + newPkg,
+                packages = it.packages + newPackage,
                 newPackageName = "",
                 newPackageHourly = "",
                 newPackageMonthly = "",
                 newPackageNote = ""
             )
         }
+        return true
     }
 
-    private fun addCertification() {
+    /** Says what is wrong if it can't be added. */
+    private fun addCertification(): Boolean {
         val s = _state.value
         val name = s.newCertificationName.trim()
         val issuer = s.newCertificationIssuer.trim()
-
-        if (name.isBlank()) {
-            viewModelScope.launch {
-                _effect.emit(
-                    EditCoachProfileContract.Effect.ShowSnackbar(
-                        "Certification name cannot be empty",
-                        CoachSnackbarType.Error
-                    )
-                )
-            }
-            return
+        if (name.isBlank() || issuer.isBlank()) {
+            showProblem(if (name.isBlank()) "Certification name cannot be empty" else "Issuing body cannot be empty")
+            return false
         }
-        if (issuer.isBlank()) {
-            viewModelScope.launch {
-                _effect.emit(
-                    EditCoachProfileContract.Effect.ShowSnackbar(
-                        "Issuing body cannot be empty",
-                        CoachSnackbarType.Error
-                    )
-                )
-            }
-            return
-        }
-
-        val newCertification = Certification(
-            name = name,
-            issuer = issuer
-        )
         _state.update {
             it.copy(
-                certifications = it.certifications + newCertification,
+                certifications = it.certifications + Certification(name = name, issuer = issuer),
                 newCertificationName = "",
                 newCertificationIssuer = ""
+            )
+        }
+        return true
+    }
+
+    private fun showProblem(message: String) {
+        viewModelScope.launch {
+            _effect.emit(EditCoachProfileContract.Effect.ShowSnackbar(message, CoachSnackbarType.Error))
+        }
+    }
+
+    /** Whoever typed one and went on to save meant to keep it. */
+    private fun addDrafts(): Boolean =
+        (!_state.value.hasPackageDraft || addPackage()) && (!_state.value.hasCertificationDraft || addCertification())
+
+    /** Shows the next open step of the saved profile, or leaves after the last. */
+    private fun goToNextStep() {
+        val current = _state.value.section ?: return
+        visited += current
+        val profile = profileRepository.profile.value
+        val next = profile.setupSteps.firstOrNull { it !in visited }
+        if (next != null && next != ProfileSection.SESSION_DAYS) {
+            _state.update {
+                it.copy(
+                    section = next,
+                    steps = profile.checklist(),
+                    saved = it.saved?.copy(section = next, steps = profile.checklist())
+                )
+            }
+            return
+        }
+        viewModelScope.launch {
+            if (profile.isComplete) {
+                _effect.emit(
+                    EditCoachProfileContract.Effect.ShowSnackbar("Your profile is complete", CoachSnackbarType.Success)
+                )
+            }
+            _effect.emit(
+                if (next == null) {
+                    EditCoachProfileContract.Effect.NavigateBack
+                } else {
+                    EditCoachProfileContract.Effect.ContinueWithSessionHours
+                }
             )
         }
     }
@@ -351,7 +353,7 @@ class EditCoachProfileViewModel(
                     priceText = profile.pricePerSession?.toString() ?: "",
                     availabilityEnabled = profile.availabilitySet,
                     allCategories = categories,
-                    focusSection = focusSection,
+                    steps = profile.checklist(),
                     packages = profile.packages,
                     selectedAudienceTypes = profile.audienceTypes.toSet(),
                     selectedBatchTypes = profile.batchTypes.toSet(),
@@ -363,9 +365,10 @@ class EditCoachProfileViewModel(
     }
 
     private fun save() {
-        val current = _state.value
         // The form is only filled in once the profile has loaded.
-        if (current.isLoading || current.error != null || !current.canSave) return
+        val isReady = _state.value.let { !it.isLoading && it.error == null && it.canSave }
+        if (!isReady || !addDrafts()) return
+        val current = _state.value
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true) }
             val existing = profileRepository.profile.value
@@ -392,6 +395,11 @@ class EditCoachProfileViewModel(
                         certifications = current.certifications
                     )
                 )
+                if (current.section != null) {
+                    _state.update { it.copy(isSaving = false, saved = current.copy(saved = null)) }
+                    goToNextStep()
+                    return@launch
+                }
                 _state.update { it.copy(isSaving = false) }
                 _effect.emit(
                     EditCoachProfileContract.Effect.ShowSnackbar(

@@ -110,7 +110,8 @@ sealed interface Routes : NavKey {
     @Serializable
     data object MyReviews : Routes
 
-    // section is ProfileSection.name; kept as String so the route stays @Serializable-simple
+    // With a section, the form goes through what is open one step at a time, starting there.
+    // It is ProfileSection.name; kept as String so the route stays @Serializable-simple
     @Serializable
     data class EditCoachProfile(val section: String? = null) : Routes
 

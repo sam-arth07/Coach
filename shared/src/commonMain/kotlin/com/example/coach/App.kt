@@ -372,7 +372,7 @@ private fun CoachApp() {
                                             // the new root so back can't re-enter onboarding screens.
                                             val home = session.state.value.startStack()
                                             navViewModel.resetTo(
-                                                if (effect.isCoach) home + Routes.EditCoachProfile() else home
+                                                if (effect.isCoach) home + Routes.EditCoachProfile(ProfileSection.PRICING.name) else home
                                             )
                                         }
                                         SelfieCaptureContract.Effect.NavigateBack -> {
@@ -702,6 +702,10 @@ private fun CoachApp() {
                                 editProfileViewModel.effect.collect { effect ->
                                     when (effect) {
                                         EditCoachProfileContract.Effect.NavigateToSessionHours -> {
+                                            navViewModel.navigateTo(Routes.SessionHours())
+                                        }
+                                        EditCoachProfileContract.Effect.ContinueWithSessionHours -> {
+                                            navViewModel.pop()
                                             navViewModel.navigateTo(Routes.SessionHours())
                                         }
                                         EditCoachProfileContract.Effect.NavigateBack -> {
