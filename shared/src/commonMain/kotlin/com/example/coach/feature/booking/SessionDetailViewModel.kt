@@ -87,6 +87,9 @@ class SessionDetailViewModel(
         when (intent) {
             SessionDetailContract.Intent.OnNotesClicked ->
                 leaveFor { SessionDetailContract.Effect.NavigateToLearner(it.threadId, it.coacheeName) }
+            SessionDetailContract.Intent.OnWelcomeClicked -> leaveFor {
+                SessionDetailContract.Effect.NavigateToChat(it.threadId, draft = it.welcome(_state.value.learner?.goal.orEmpty()))
+            }
             SessionDetailContract.Intent.OnSummaryClicked ->
                 leaveFor { SessionDetailContract.Effect.NavigateToSummary(it.id) }
             SessionDetailContract.Intent.OnAddPlaceClicked -> emit(SessionDetailContract.Effect.NavigateToSessionHours)

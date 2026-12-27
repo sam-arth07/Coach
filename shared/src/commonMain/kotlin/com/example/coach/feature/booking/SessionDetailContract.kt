@@ -51,6 +51,10 @@ interface SessionDetailContract {
         val needsLink: Boolean get() = booking?.lacksLink == true
         val needsAddress: Boolean get() = booking?.lacksAddress == true
 
+        /** Someone new, before they meet. */
+        val canWelcome: Boolean
+            get() = isCoachView && canCancel && booking?.accountDeleted == false && learner?.sessionsDone == 0
+
         /** Once it has started, since it is about what they did. */
         val canWriteSummary: Boolean
             get() = isCoachView && booking != null && !booking.accountDeleted &&
@@ -98,6 +102,7 @@ interface SessionDetailContract {
         /** What only the coach can do. */
         sealed interface CoachIntent : Intent
         data object OnNotesClicked : CoachIntent
+        data object OnWelcomeClicked : CoachIntent
         data object OnSummaryClicked : CoachIntent
         data object OnAddPlaceClicked : CoachIntent
         data object OnSuggestTimeClicked : CoachIntent

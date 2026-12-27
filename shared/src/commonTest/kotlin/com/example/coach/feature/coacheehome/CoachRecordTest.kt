@@ -35,5 +35,7 @@ class CoachRecordTest {
 
         assertEquals(listOf("2", "4", "5"), state.shownReviews.map { it.id })
         assertEquals(listOf("2", "4", "5", "1", "3"), state.copy(areAllReviewsShown = true).shownReviews.map { it.id })
+        // One brings them here to read the coach's answer to their own.
+        assertEquals(listOf("3", "2", "4"), state.copy(myReview = reviews[2]).shownReviews.map { it.id })
     }
 }
