@@ -11,6 +11,12 @@ interface CoachProfileRepository {
     val profile: StateFlow<CoachProfile>
 
     /**
+     * The profile as this phone last had it, to show until [profile] has loaded. It may be
+     * out of date, so never build what is saved from it.
+     */
+    fun savedProfile(): CoachProfile? = null
+
+    /**
      * Replaces the whole profile, so build [profile] from a loaded one.
      *
      * @throws com.example.coach.core.session.AccountDataException if the

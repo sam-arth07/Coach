@@ -14,6 +14,7 @@ import com.example.coach.designsystem.components.CoachSnackbarType
  */
 interface CoachHomeContract {
     data class State(
+        /** Until it has loaded, the one this phone had last. */
         val profile: CoachProfile? = null,
         /** Null until they have loaded. */
         val stats: ThreadStats? = null,
@@ -24,7 +25,9 @@ interface CoachHomeContract {
         val progress: Progress? = null,
         /** Conversations with something the coach hasn't read, latest first. */
         val unreadThreads: List<QueryThread> = emptyList(),
+        /** Nothing to show yet, not even a [profile] from earlier. */
         val isLoading: Boolean = true,
+        /** Why the newest [profile] isn't there. */
         val error: String? = null
     )
 

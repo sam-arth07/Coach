@@ -9,6 +9,7 @@ import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.session.AccountDataException
 import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -32,6 +33,7 @@ class CoachHomeViewModel(
     val effect = _effect.asSharedFlow()
 
     init {
+        _state.update { it.copy(profile = profileRepository.savedProfile()) }
         loadProfile()
         viewModelScope.launch {
             queriesRepository.coachStats().collect { stats -> _state.update { it.copy(stats = stats) } }
@@ -61,7 +63,7 @@ class CoachHomeViewModel(
 
     private fun loadProfile() {
         viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+            _state.update { it.copy(isLoading = it.profile == null, error = null) }
             try {
                 profileRepository.ensureLoaded()
             } catch (e: AccountDataException) {
@@ -103,11 +105,16 @@ class CoachHomeViewModel(
     }
 
     private fun toggleAvailability() {
+        // The other way from what the switch shows, which may be from earlier.
+        val shown = _state.value.profile
         viewModelScope.launch {
             try {
                 profileRepository.ensureLoaded()
                 val profile = profileRepository.profile.value
-                profileRepository.update(profile.copy(availabilitySet = !profile.availabilitySet))
+                profileRepository.update(profile.copy(availabilitySet = !(shown ?: profile).availabilitySet))
+                if (_state.value.error != null) loadProfile()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _effect.emit(
                     CoachHomeContract.Effect.ShowSnackbar(

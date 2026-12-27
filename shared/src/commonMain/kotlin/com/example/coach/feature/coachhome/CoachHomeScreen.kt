@@ -58,6 +58,7 @@ import com.example.coach.designsystem.components.CoachSwitch
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.feature.booking.NextSessionCard
 import com.example.coach.feature.booking.currentMinute
+import com.example.coach.feature.home.LoadFailedCard
 import com.example.coach.feature.home.ProgressCard
 import com.example.coach.feature.queries.ThreadCard
 import kotlinx.datetime.TimeZone
@@ -72,7 +73,8 @@ fun CoachHomeScreen(
     val next = state.sessions?.firstOrNull()
     CoachBaseScreen(
         isLoading = state.isLoading,
-        error = state.error,
+        // With a profile from earlier the screen stays, and only says that it may be old.
+        error = state.error.takeIf { state.profile == null },
         onRetry = { onIntent(CoachHomeContract.Intent.Refresh) },
         errorActions = {
             // Keeps sign-out within reach when the profile won't load.
@@ -84,7 +86,7 @@ fun CoachHomeScreen(
         },
         topBar = {
             // It is what people open the app for, so it doesn't wait for the rest.
-            if (next != null && (state.isLoading || state.error != null)) {
+            if (next != null && state.profile == null) {
                 NextSessionCard(
                     booking = next,
                     isCoachView = true,
@@ -116,6 +118,14 @@ fun CoachHomeScreen(
 
             if (state.unreadThreads.isNotEmpty()) {
                 NewMessages(threads = state.unreadThreads, onIntent = onIntent)
+            }
+
+            state.error?.let {
+                LoadFailedCard(
+                    title = "Couldn't load your latest profile",
+                    message = "What you see may have changed. Check your connection and try again.",
+                    onRetry = { onIntent(CoachHomeContract.Intent.Refresh) }
+                )
             }
 
             NextStepCard(
