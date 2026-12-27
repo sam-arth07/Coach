@@ -16,6 +16,7 @@ import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.time.startLabel
+import com.example.coach.core.time.timeRangeLabel
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.theme.CoachTheme
 import kotlinx.datetime.TimeZone
@@ -48,14 +49,20 @@ internal fun BookingStatusLabel(booking: Booking) {
     )
 }
 
-/** One session in a list. Times are in this phone's zone. */
+/**
+ * One session in a list. Times are in this phone's zone.
+ *
+ * @param isUnderDay A heading names the day, and says that these are coming up.
+ */
 @Composable
 internal fun BookingCard(
     booking: Booking,
     isCoachView: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isUnderDay: Boolean = false
 ) {
+    val timeZone = TimeZone.currentSystemDefault()
     CoachCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -65,12 +72,16 @@ internal fun BookingCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = booking.startsAtEpochMs.startLabel(TimeZone.currentSystemDefault()),
+                    text = if (isUnderDay) {
+                        timeRangeLabel(booking.startsAtEpochMs, booking.endsAtEpochMs, timeZone)
+                    } else {
+                        booking.startsAtEpochMs.startLabel(timeZone)
+                    },
                     style = CoachTheme.typography.labelMedium,
                     color = CoachTheme.colors.textPrimary,
                     modifier = Modifier.weight(1f)
                 )
-                BookingStatusLabel(booking)
+                if (!isUnderDay) BookingStatusLabel(booking)
             }
             Spacer(Modifier.height(CoachTheme.spacing.extraSmall))
             Text(

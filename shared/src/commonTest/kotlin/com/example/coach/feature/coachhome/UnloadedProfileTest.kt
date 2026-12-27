@@ -63,16 +63,20 @@ class UnloadedProfileTest {
         val viewModel = CoachHomeViewModel(repository, queries, bookings)
         settle()
         assertNotNull(viewModel.state.value.error)
-        assertNull(viewModel.state.value.profile)
+        // From earlier, and never saved back.
+        assertEquals("From earlier", viewModel.state.value.profile?.name)
 
         viewModel.handleIntent(CoachHomeContract.Intent.OnAvailabilityToggled)
         settle()
         assertEquals(onServer, repository.server)
+        assertEquals(false, viewModel.state.value.profile?.availabilitySet)
 
         repository.isOffline = false
         viewModel.handleIntent(CoachHomeContract.Intent.OnAvailabilityToggled)
         settle()
         assertEquals(onServer.copy(availabilitySet = true), repository.server)
+        assertEquals(repository.server, viewModel.state.value.profile)
+        assertNull(viewModel.state.value.error)
     }
 
     @Test
@@ -104,6 +108,8 @@ private class FakeServerProfileRepository(
 
     private val scoped = AccountScoped(session, UserRole.COACH, CoachProfile(), scope) { respond { server } }
     override val profile = scoped.value
+
+    override fun savedProfile() = CoachProfile(name = "From earlier")
 
     override suspend fun ensureLoaded() = scoped.awaitLoaded()
 

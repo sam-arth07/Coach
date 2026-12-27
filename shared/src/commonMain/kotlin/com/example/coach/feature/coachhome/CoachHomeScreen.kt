@@ -48,6 +48,7 @@ import com.example.coach.core.model.QueryThread
 import com.example.coach.core.model.ThreadStats
 import com.example.coach.core.model.VerificationStatus
 import com.example.coach.core.time.dateIn
+import com.example.coach.core.time.timeRangeLabel
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
@@ -58,6 +59,7 @@ import com.example.coach.designsystem.components.CoachSwitch
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.feature.booking.NextSessionCard
 import com.example.coach.feature.booking.currentMinute
+import com.example.coach.feature.booking.placeLabel
 import com.example.coach.feature.home.LoadFailedCard
 import com.example.coach.feature.home.ProgressCard
 import com.example.coach.feature.queries.ThreadCard
@@ -115,6 +117,11 @@ fun CoachHomeScreen(
             )
 
             NextSession(state = state, onIntent = onIntent)
+
+            LaterToday(
+                sessions = state.sessions.orEmpty(),
+                onClick = { onIntent(CoachHomeContract.Intent.OnSessionClicked(it)) }
+            )
 
             if (state.unreadThreads.isNotEmpty()) {
                 NewMessages(threads = state.unreadThreads, onIntent = onIntent)
@@ -462,6 +469,54 @@ private fun NextSession(
             },
             action = if (hasHours) "Change my hours" else "Set my hours",
             onClick = { onIntent(CoachHomeContract.Intent.OnSessionHoursClicked) }
+        )
+    }
+}
+
+/** The rest of a coach's day at a glance, after the next session. */
+@Composable
+private fun LaterToday(sessions: List<Booking>, onClick: (String) -> Unit) {
+    val now by currentMinute()
+    val timeZone = TimeZone.currentSystemDefault()
+    val later = sessions.drop(1).filter { it.startsAtEpochMs.dateIn(timeZone) == now.dateIn(timeZone) }
+    if (later.isEmpty()) return
+    CoachCard(modifier = Modifier.fillMaxWidth(), variant = CoachCardVariant.Outlined) {
+        Column(modifier = Modifier.padding(vertical = CoachTheme.spacing.small)) {
+            Text(
+                text = "Later today",
+                style = CoachTheme.typography.titleMedium,
+                color = CoachTheme.colors.textPrimary,
+                modifier = Modifier.padding(horizontal = CoachTheme.spacing.medium, vertical = CoachTheme.spacing.small)
+            )
+            later.forEach { booking ->
+                LaterSession(
+                    time = timeRangeLabel(booking.startsAtEpochMs, booking.endsAtEpochMs, timeZone),
+                    who = "${booking.coacheeName.ifBlank { "A coachee" }} · ${booking.placeLabel()}",
+                    onClick = { onClick(booking.id) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LaterSession(time: String, who: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = CoachTheme.spacing.medium, vertical = CoachTheme.spacing.small),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = time, style = CoachTheme.typography.bodyLarge, color = CoachTheme.colors.textPrimary)
+            Text(text = who, style = CoachTheme.typography.bodyMedium, color = CoachTheme.colors.textSecondary)
+        }
+        Icon(
+            imageVector = Lucide.ChevronRight,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = CoachTheme.colors.textSecondary
         )
     }
 }

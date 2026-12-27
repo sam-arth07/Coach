@@ -76,9 +76,37 @@ class CoachHomeViewModelTest {
     }
 
     @Test
+    fun aProfileThatAnotherScreenLoadedReplacesTheOneFromEarlier() = runTest {
+        val profiles = KeptProfile()
+        val home = CoachHomeViewModel(profiles, MockQueriesRepository(), FakeBookings())
+        runCurrent()
+        assertNotNull(home.state.value.error)
+
+        profiles.update(CoachProfile(name = "Newest"))
+        runCurrent()
+        assertEquals("Newest", home.state.value.profile?.name)
+        assertNull(home.state.value.error)
+    }
+
+    @Test
+    fun theSwitchMovesAtOnceAndTheLastMoveCounts() = runTest {
+        val home = CoachHomeViewModel(MockCoachProfileRepository(), MockQueriesRepository(), FakeBookings())
+        runCurrent()
+        fun isOn() = home.state.value.profile?.availabilitySet
+
+        home.handleIntent(CoachHomeContract.Intent.OnAvailabilityToggled)
+        assertEquals(true, isOn())
+        runCurrent()
+        // While the first move is being saved.
+        home.handleIntent(CoachHomeContract.Intent.OnAvailabilityToggled)
+        assertEquals(false, isOn())
+        advanceTimeBy(5_000)
+        assertEquals(false, isOn())
+    }
+
+    @Test
     fun theSwitchGoesTheOtherWayFromWhatItShows() = runTest {
         val profiles = KeptProfile()
-        profiles.update(CoachProfile(name = "Newest", availabilitySet = false))
         val home = CoachHomeViewModel(profiles, MockQueriesRepository(), FakeBookings())
         runCurrent()
 
@@ -86,7 +114,7 @@ class CoachHomeViewModelTest {
         profiles.isOffline = false
         home.handleIntent(CoachHomeContract.Intent.OnAvailabilityToggled)
         advanceTimeBy(5_000)
-        assertEquals(CoachProfile(name = "Newest", availabilitySet = false), profiles.profile.value)
+        assertFalse(profiles.profile.value.availabilitySet)
         assertEquals(profiles.profile.value, home.state.value.profile)
     }
 
