@@ -42,24 +42,32 @@ fun Long.timeLabel(timeZone: TimeZone): String = minuteLabel(inZone(timeZone).mi
 fun Long.startLabel(timeZone: TimeZone): String = "${dateIn(timeZone).dateLabel()}, ${timeLabel(timeZone)}"
 
 /** "Mon 28 Dec, 8:00 to 9:00 AM" */
-fun rangeLabel(startEpochMs: Long, endEpochMs: Long, timeZone: TimeZone): String {
+fun rangeLabel(startEpochMs: Long, endEpochMs: Long, timeZone: TimeZone): String =
+    "${startEpochMs.dateIn(timeZone).dateLabel()}, ${timeRangeLabel(startEpochMs, endEpochMs, timeZone)}"
+
+/** "8:00 to 9:00 AM" */
+fun timeRangeLabel(startEpochMs: Long, endEpochMs: Long, timeZone: TimeZone): String {
     val start = startEpochMs.inZone(timeZone)
     val end = endEpochMs.inZone(timeZone).minuteOfDay
     val from = if (amPm(start.minuteOfDay) == amPm(end)) clock(start.minuteOfDay) else minuteLabel(start.minuteOfDay)
-    return "${start.date.dateLabel()}, $from to ${minuteLabel(end)}"
+    return "$from to ${minuteLabel(end)}"
 }
 
 private const val MINUTE_MS = 60_000L
 
-/** "Today, 5:00 PM", "Tomorrow, 5:00 PM" or "Mon 28 Dec, 5:00 PM" */
-fun Long.nearStartLabel(nowEpochMs: Long, timeZone: TimeZone): String {
-    val today = nowEpochMs.dateIn(timeZone)
-    return when (dateIn(timeZone)) {
-        today -> "Today, ${timeLabel(timeZone)}"
-        today.plus(1, DateTimeUnit.DAY) -> "Tomorrow, ${timeLabel(timeZone)}"
-        else -> startLabel(timeZone)
-    }
+/** "Today", "Tomorrow" or "Mon 28 Dec" */
+fun LocalDate.nearDateLabel(today: LocalDate): String = when (this) {
+    today -> "Today"
+    today.plus(1, DateTimeUnit.DAY) -> "Tomorrow"
+    else -> dateLabel()
 }
+
+/** "Today, 5:00 PM", "Tomorrow, 5:00 PM" or "Mon 28 Dec, 5:00 PM" */
+fun Long.nearStartLabel(nowEpochMs: Long, timeZone: TimeZone): String =
+    "${dateIn(timeZone).nearDateLabel(nowEpochMs.dateIn(timeZone))}, ${timeLabel(timeZone)}"
+
+/** The day each session starts on, with its sessions, in the order they are in. */
+fun List<Booking>.byDay(timeZone: TimeZone): Map<LocalDate, List<Booking>> = groupBy { it.startsAtEpochMs.dateIn(timeZone) }
 
 /** "Happening now", "In 25 minutes", "Today, 5:00 PM", "Tomorrow, 5:00 PM" or "Mon 28 Dec, 5:00 PM" */
 fun Booking.untilStartLabel(nowEpochMs: Long, timeZone: TimeZone): String {

@@ -10,18 +10,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Lucide
+import com.example.coach.core.model.Booking
+import com.example.coach.core.time.byDay
+import com.example.coach.core.time.dateIn
+import com.example.coach.core.time.nearDateLabel
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachEmptyState
 import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 @Composable
 fun SessionsScreen(
@@ -57,32 +64,24 @@ fun SessionsScreen(
             NoSessions(state.isCoachView, onIntent)
             return@CoachBaseScreen
         }
+        val now by currentMinute()
+        val timeZone = TimeZone.currentSystemDefault()
+        val today = now.dateIn(timeZone)
+        val days = remember(upcoming, timeZone) { upcoming.byDay(timeZone) }
         LazyColumn(
             modifier = Modifier.fillMaxSize().navigationBarsPadding(),
             contentPadding = padding,
             verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
         ) {
             if (state.isOutOfDate) item { OutOfDateText() }
-            item { BookingSectionTitle("Upcoming") }
-            if (upcoming.isEmpty()) {
-                item {
-                    Text(
-                        text = "Nothing booked right now",
-                        style = CoachTheme.typography.bodyMedium,
-                        color = CoachTheme.colors.textSecondary
-                    )
-                }
-            }
             if (state.isCoachView) {
                 item { CoachShortcuts(onIntent) }
             }
-            items(upcoming, key = { "upcoming-${it.id}" }) { booking ->
-                BookingCard(
-                    booking = booking,
-                    isCoachView = state.isCoachView,
-                    onClick = { onIntent(SessionsContract.Intent.OnSessionClicked(booking.id)) }
-                )
+            if (upcoming.isEmpty()) {
+                item { BookingSectionTitle("Upcoming") }
+                item { SecondaryText("Nothing booked right now") }
             }
+            upcomingDays(days, today, state.isCoachView, onIntent)
             if (state.past == null && !state.isOutOfDate) item { SecondaryText("Loading your past sessions") }
             pastHeader(state, onIntent)
             items(past, key = { "past-${it.id}" }) { booking ->
@@ -104,6 +103,34 @@ fun SessionsScreen(
                 }
             }
         }
+    }
+}
+
+private fun LazyListScope.upcomingDays(
+    days: Map<LocalDate, List<Booking>>,
+    today: LocalDate,
+    isCoachView: Boolean,
+    onIntent: (SessionsContract.Intent) -> Unit
+) {
+    days.forEach { (day, sessions) ->
+        item { DayTitle(day.nearDateLabel(today), sessions.size) }
+        items(sessions, key = { "upcoming-${it.id}" }) { booking ->
+            BookingCard(
+                booking = booking,
+                isCoachView = isCoachView,
+                onClick = { onIntent(SessionsContract.Intent.OnSessionClicked(booking.id)) },
+                isUnderDay = true
+            )
+        }
+    }
+}
+
+/** How full the day is matters once there is more than one. */
+@Composable
+private fun DayTitle(day: String, sessions: Int, modifier: Modifier = Modifier) {
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+        BookingSectionTitle(day, Modifier.weight(1f))
+        if (sessions > 1) SecondaryText("$sessions sessions")
     }
 }
 
