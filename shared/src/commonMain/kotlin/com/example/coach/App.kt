@@ -931,6 +931,12 @@ private fun CoachApp() {
                             val sessionsViewModel: SessionsViewModel = koinViewModel()
                             val state by sessionsViewModel.state.collectAsState()
 
+                            val isAppVisible by visibility.isVisible.collectAsState()
+
+                            LaunchedEffect(sessionsViewModel, isAppVisible) {
+                                if (isAppVisible) sessionsViewModel.handleIntent(SessionsContract.Intent.OnShown)
+                            }
+
                             LaunchedEffect(sessionsViewModel) {
                                 sessionsViewModel.effect.collect { effect ->
                                     when (effect) {
