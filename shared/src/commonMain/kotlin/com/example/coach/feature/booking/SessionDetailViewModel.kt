@@ -68,6 +68,8 @@ class SessionDetailViewModel(
     private fun handleLeaveIntent(intent: SessionDetailContract.Intent.LeaveIntent) = leaveFor {
         when (intent) {
             SessionDetailContract.Intent.OnMessageClicked -> chat(it, rate = false)
+            SessionDetailContract.Intent.OnRunningLateClicked ->
+                SessionDetailContract.Effect.NavigateToChat(it.threadId, draft = it.runningLate(_state.value.isCoachView))
             SessionDetailContract.Intent.OnRateClicked -> chat(it, rate = true)
             SessionDetailContract.Intent.OnPracticeClicked -> SessionDetailContract.Effect.NavigateToPractice(it.threadId)
             SessionDetailContract.Intent.OnChangeTimeClicked -> SessionDetailContract.Effect.NavigateToMoveSession(it.id)

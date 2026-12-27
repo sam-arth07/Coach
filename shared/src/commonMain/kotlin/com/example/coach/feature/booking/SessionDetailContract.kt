@@ -80,6 +80,7 @@ interface SessionDetailContract {
         /** What opens another screen about this session or the other person. */
         sealed interface LeaveIntent : Intent
         data object OnMessageClicked : LeaveIntent
+        data object OnRunningLateClicked : LeaveIntent
         data object OnRateClicked : LeaveIntent
         data object OnPracticeClicked : LeaveIntent
         data object OnChangeTimeClicked : LeaveIntent
