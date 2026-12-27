@@ -52,6 +52,8 @@ class MockCoachRepository(
                 SessionPackage("Songwriting intensive", hourlyPrice = 1200, monthlyPrice = 13500)
             ),
             interestedCount = 6,
+            sessionsDone = 42,
+            peopleCoached = 9,
             responsiveTier = ResponsiveTier.RESPONSIVE
         ),
         Coach(
@@ -67,6 +69,8 @@ class MockCoachRepository(
                 SessionPackage("Classical foundation", hourlyPrice = 1000, monthlyPrice = 11000, note = "Riyaz discipline expected between sessions.")
             ),
             interestedCount = 3,
+            sessionsDone = 18,
+            peopleCoached = 5,
             verificationStatus = VerificationStatus.VERIFIED
         ),
         Coach(

@@ -964,6 +964,13 @@ private fun CoachApp() {
                                         SuggestTimeContract.Effect.NavigateBack -> {
                                             navViewModel.pop()
                                         }
+                                        SuggestTimeContract.Effect.Sent -> {
+                                            navViewModel.pop()
+                                            // The chat shows it. It isn't below when this was opened from a session.
+                                            if (navViewModel.backStack.last() !is Routes.Queries) {
+                                                navViewModel.navigateTo(Routes.Queries(key.threadId))
+                                            }
+                                        }
                                         SuggestTimeContract.Effect.NavigateToHours -> {
                                             navViewModel.navigateTo(Routes.SessionHours())
                                         }
@@ -1052,8 +1059,6 @@ private fun CoachApp() {
                                             navViewModel.navigateTo(Routes.SessionHours(atPlace = true))
                                         }
                                         is SessionDetailContract.Effect.NavigateToSuggestTime -> {
-                                            // The chat below shows the suggestion once it is sent.
-                                            navViewModel.navigateTo(Routes.Queries(effect.threadId))
                                             navViewModel.navigateTo(Routes.SuggestTime(effect.threadId, effect.coachId, effect.name))
                                         }
                                         is SessionDetailContract.Effect.NavigateToMoveSession -> {

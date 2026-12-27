@@ -27,6 +27,7 @@ interface SuggestTimeContract {
 
     sealed interface Effect {
         data object NavigateBack : Effect
+        data object Sent : Effect
         data object NavigateToHours : Effect
         data class ShowSnackbar(
             val message: String,

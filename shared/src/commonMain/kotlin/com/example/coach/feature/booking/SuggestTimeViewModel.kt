@@ -80,8 +80,7 @@ class SuggestTimeViewModel(
             try {
                 queriesRepository.suggestTime(chat.threadId, time, requestId)
                 requestIds.confirm(requestId)
-                // The chat shows it, so there is nothing to add here.
-                _effect.send(SuggestTimeContract.Effect.NavigateBack)
+                _effect.send(SuggestTimeContract.Effect.Sent)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

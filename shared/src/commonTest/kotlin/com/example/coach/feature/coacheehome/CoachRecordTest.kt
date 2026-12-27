@@ -1,0 +1,39 @@
+package com.example.coach.feature.coacheehome
+
+import com.example.coach.core.model.Coach
+import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.Review
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class CoachRecordTest {
+    private val coach =
+        Coach(
+            id = "c1",
+            name = "Asha",
+            categoryIds = emptyList(),
+            deliveryMode = DeliveryMode.REMOTE,
+            pricePerSession = 500,
+            experienceYears = 1,
+            bio = ""
+        )
+
+    private fun review(id: String, comment: String) = Review(id, "c1", "Ravi", 5, comment, 0)
+
+    @Test
+    fun saysHowManySessionsTookPlace() {
+        assertNull(coach.recordLabel())
+        assertEquals("1 session with 1 person", coach.copy(sessionsDone = 1, peopleCoached = 1).recordLabel())
+        assertEquals("12 sessions with 5 people", coach.copy(sessionsDone = 12, peopleCoached = 5).recordLabel())
+    }
+
+    @Test
+    fun aFewReviewsAreShownFirst() {
+        val reviews = listOf(review("1", ""), review("2", "Good"), review("3", ""), review("4", "Patient"), review("5", "Clear"))
+        val state = CoachDetailContract.State(reviews = reviews)
+
+        assertEquals(listOf("2", "4", "5"), state.shownReviews.map { it.id })
+        assertEquals(listOf("2", "4", "5", "1", "3"), state.copy(areAllReviewsShown = true).shownReviews.map { it.id })
+    }
+}

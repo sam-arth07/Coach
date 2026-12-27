@@ -4,6 +4,8 @@ import com.example.coach.core.model.Coach
 import com.example.coach.core.model.Review
 import com.example.coach.designsystem.components.CoachSnackbarType
 
+private const val FIRST_REVIEWS = 3
+
 /**
  * MVI Contract for the Coach Detail Screen (Playo-style revamp).
  */
@@ -25,10 +27,16 @@ interface CoachDetailContract {
         val isLoading: Boolean = false,
         val error: String? = null,
         val reviews: List<Review> = emptyList(),
+        val areAllReviewsShown: Boolean = false,
         val heroPage: Int = 0,
         val isShareSheetOpen: Boolean = false
     ) {
         val isSaved: Boolean get() = coach?.id in savedIds
+
+        /** A few at first, so that the rest of the page stays within reach. The ones that say something go first. */
+        val shownReviews: List<Review>
+            get() = reviews.sortedByDescending { it.comment.isNotBlank() }
+                .let { if (areAllReviewsShown) it else it.take(FIRST_REVIEWS) }
 
         val canBook: Boolean get() = coach?.acceptingRequests == true && freeTimes.isNotEmpty()
 
@@ -48,6 +56,7 @@ interface CoachDetailContract {
         data object OnMessageClicked : Intent
         data object OnAlertClicked : Intent
         data object OnSaveClicked : Intent
+        data object OnAllReviewsClicked : Intent
         data class OnHeroPageChanged(val page: Int) : Intent
 
         sealed interface ShareIntent : Intent

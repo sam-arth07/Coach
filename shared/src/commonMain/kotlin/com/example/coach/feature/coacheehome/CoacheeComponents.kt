@@ -37,7 +37,6 @@ import com.example.coach.core.model.DeliveryMode
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachProfileAvatar
-import com.example.coach.designsystem.components.CoachRatingStars
 import com.example.coach.designsystem.theme.CoachTheme
 
 fun categoryIcon(categoryId: String): ImageVector = when (categoryId) {
@@ -115,10 +114,7 @@ fun CoachListItem(
                 }
                 NextFreeText(nextFreeEpochMs)
                 Spacer(Modifier.height(CoachTheme.spacing.extraSmall))
-                CoachRatingStars(
-                    rating = coach.rating,
-                    ratingCount = coach.ratingCount
-                )
+                CoachRecord(coach)
             }
             Spacer(Modifier.width(CoachTheme.spacing.small))
             Column(horizontalAlignment = Alignment.End) {
