@@ -46,8 +46,8 @@ fun SessionDetailScreen(
         topBar = { CoachTopBar("Session", onBack = { onIntent(SessionDetailContract.Intent.OnBackClicked) }) }
     ) { padding ->
         val booking = state.booking ?: return@CoachBaseScreen
-        val otherName = booking.otherName(state.isCoachView).ifBlank { "Coachee" }
-        val otherFirstName = otherName.substringBefore(' ')
+        val otherName = booking.otherName(state.isCoachView).ifBlank { if (state.isCoachView) "Coachee" else "Your coach" }
+        val otherFirstName = if (state.isCoachView) otherName.substringBefore(' ') else booking.coachFirstName
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -79,7 +79,7 @@ fun SessionDetailScreen(
             val start = booking.startsAtEpochMs.startLabel(TimeZone.currentSystemDefault())
             CoachConfirmDialog(
                 title = "Cancel this session?",
-                message = "$otherFirstName will get a message, and $start will be free again.",
+                message = "${otherFirstName.capitalized()} will get a message, and $start will be free again.",
                 confirmText = "Cancel session",
                 dismissText = "Keep session",
                 onConfirm = { onIntent(SessionDetailContract.Intent.OnCancelConfirmed) },
@@ -127,7 +127,7 @@ private fun NoteDialog(
 ) {
     CoachConfirmDialog(
         title = "Your note",
-        message = "$coachFirstName sees it on the session and gets a notification.",
+        message = "${coachFirstName.capitalized()} sees it on the session and gets a notification.",
         confirmText = "Save",
         dismissText = "Not now",
         onConfirm = { onIntent(SessionDetailContract.Intent.OnNoteSaved) },
@@ -136,6 +136,7 @@ private fun NoteDialog(
     ) {
         CoachCounterTextField(
             value = state.noteText,
+            enabled = !state.isSavingNote,
             onValueChange = { onIntent(SessionDetailContract.Intent.OnNoteChanged(it)) },
             maxLength = MAX_NOTE_LENGTH,
             placeholder = "For example, your level or a goal",
@@ -222,7 +223,7 @@ private fun BookingSummary(booking: Booking, isCoachView: Boolean, otherName: St
                     !isCoachView && booking.paid -> "₹${booking.price}, paid"
                     isCoachView -> "₹${booking.price}, paid to you directly"
                     booking.accountDeleted -> "₹${booking.price}, paid to the coach directly"
-                    else -> "₹${booking.price}, paid to ${booking.coachName.substringBefore(' ')} directly"
+                    else -> "₹${booking.price}, paid to ${booking.coachFirstName} directly"
                 },
                 style = CoachTheme.typography.bodyMedium,
                 color = CoachTheme.colors.textSecondary

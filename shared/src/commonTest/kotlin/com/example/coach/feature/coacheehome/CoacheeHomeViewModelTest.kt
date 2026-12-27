@@ -6,6 +6,8 @@ import com.example.coach.core.data.MockCoachRepository
 import com.example.coach.core.data.MockCoacheeProfileRepository
 import com.example.coach.core.data.MockQueriesRepository
 import com.example.coach.core.data.MockSavedCoachRepository
+import com.example.coach.core.model.Booking
+import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.QueryThread
@@ -14,7 +16,11 @@ import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.InMemorySessionStore
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
+import com.example.coach.feature.booking.FUTURE_MS
 import com.example.coach.feature.booking.FakeBookings
+import com.example.coach.feature.booking.HOUR_MS
+import com.example.coach.feature.booking.booking
+import com.example.coach.feature.booking.lastToRepeat
 import com.example.coach.feature.booking.signedInAs
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -23,6 +29,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -73,14 +81,15 @@ class CoacheeHomeViewModelTest {
     private val savedCoaches = MockSavedCoachRepository()
 
     private fun TestScope.loadedHome(
-        session: SessionManager = SessionManager(FakeAuthClient(), FakeUserRepository(), InMemorySessionStore(), backgroundScope)
+        session: SessionManager = SessionManager(FakeAuthClient(), FakeUserRepository(), InMemorySessionStore(), backgroundScope),
+        bookings: FakeBookings = FakeBookings()
     ): CoacheeHomeViewModel {
         val home = CoacheeHomeViewModel(
             repository,
             session,
             MockCoacheeProfileRepository(),
             MockQueriesRepository(),
-            FakeBookings(),
+            bookings,
             savedCoaches
         )
         advanceTimeBy(5_000)
@@ -120,6 +129,41 @@ class CoacheeHomeViewModelTest {
         assertEquals(repository.coaches.map { it.id }, home.shownIds())
         assertNull(home.state.value.error)
         assertFalse(home.state.value.isSaved)
+    }
+
+    @Test
+    fun aLearnerWithNothingBookedIsOfferedAnotherSession() = runTest {
+        val yesterday = Clock.System.now().toEpochMilliseconds() - 24 * HOUR_MS
+        val bookings = FakeBookings(
+            booking("next"),
+            booking("last", yesterday, upcoming = false)
+        )
+        val home = loadedHome(signedInAs(UserRole.COACHEE), bookings)
+        assertNull(home.state.value.sessionToRepeat)
+
+        bookings.cancel("next", "")
+        advanceTimeBy(5_000)
+        assertEquals("last", home.state.value.sessionToRepeat?.id)
+
+        // The coach has no free time, or paused.
+        bookings.nextFree.value = mapOf("c2" to FUTURE_MS)
+        advanceTimeBy(5_000)
+        assertNull(home.state.value.sessionToRepeat)
+        bookings.nextFree.value = mapOf("c1" to FUTURE_MS)
+        advanceTimeBy(5_000)
+        assertEquals("last", home.state.value.sessionToRepeat?.id)
+    }
+
+    @Test
+    fun onlyARecentSessionThatTookPlaceIsOfferedAgain() {
+        val now = Instant.fromEpochMilliseconds(FUTURE_MS)
+        fun session(daysAgo: Int) = booking("$daysAgo", FUTURE_MS - daysAgo * 24 * HOUR_MS, upcoming = false)
+
+        assertEquals("7", listOf(session(14), session(7)).lastToRepeat(now)?.id)
+        assertEquals("7", listOf(session(1).copy(accountDeleted = true), session(7)).lastToRepeat(now)?.id)
+        assertEquals("7", listOf(session(1).copy(status = BookingStatus.CANCELLED), session(7)).lastToRepeat(now)?.id)
+        assertNull(listOf(session(40)).lastToRepeat(now))
+        assertNull(emptyList<Booking>().lastToRepeat(now))
     }
 
     @Test

@@ -413,6 +413,9 @@ private fun CoachApp() {
                                         is CoacheeHomeContract.Effect.ShowSnackbar -> {
                                             CoachSnackbarManager.show(effect.message, effect.type)
                                         }
+                                        is CoacheeHomeContract.Effect.NavigateToBookSession -> {
+                                            navViewModel.navigateTo(Routes.BookSession(effect.coachId, effect.startsAtEpochMs))
+                                        }
                                         CoacheeHomeContract.Effect.NavigateToWelcome -> {
                                             navViewModel.navigateTo(Routes.Welcome)
                                         }

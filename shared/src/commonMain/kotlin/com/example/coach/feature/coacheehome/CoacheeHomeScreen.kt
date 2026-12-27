@@ -395,13 +395,14 @@ private fun NoCoaches(state: CoacheeHomeContract.State, modifier: Modifier = Mod
 // What matters now
 // ---------------------------------------------------------------------------
 
-/** The learner's next session, or what a guest gets by signing up. */
+/** The learner's next session, a way to book it, or what a guest gets by signing up. */
 @Composable
 private fun TopCard(
     state: CoacheeHomeContract.State,
     onIntent: (CoacheeHomeContract.Intent) -> Unit
 ) {
     val nextSession = state.nextSession
+    val sessionToRepeat = state.sessionToRepeat
     if (nextSession != null) {
         NextSessionCard(
             booking = nextSession,
@@ -409,6 +410,12 @@ private fun TopCard(
             onClick = { onIntent(CoacheeHomeContract.Intent.OnSessionClicked(nextSession.id)) },
             modifier = Modifier.padding(bottom = CoachTheme.spacing.medium),
             isOutOfDate = state.sessionsFailed
+        )
+    } else if (sessionToRepeat != null) {
+        BookAgainCard(
+            last = sessionToRepeat,
+            onBook = { time -> onIntent(CoacheeHomeContract.Intent.OnBookAgainClicked(sessionToRepeat.coachId, time)) },
+            modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
         )
     } else if (state.isGuest) {
         SignUpCard(

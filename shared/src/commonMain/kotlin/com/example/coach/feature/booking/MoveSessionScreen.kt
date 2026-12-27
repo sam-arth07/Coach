@@ -51,7 +51,7 @@ fun MoveSessionScreen(
     ) { padding ->
         val booking = state.booking ?: return@CoachBaseScreen
         val times = state.times
-        val firstName = booking.coachName.substringBefore(' ')
+        val firstName = booking.coachFirstName.capitalized()
         if (times.freeTimes.isEmpty()) {
             CoachEmptyState(
                 modifier = Modifier.fillMaxSize(),
