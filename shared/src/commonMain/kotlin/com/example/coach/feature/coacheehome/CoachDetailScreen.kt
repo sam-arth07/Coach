@@ -360,6 +360,13 @@ private fun CoachDetailContent(
                             style = CoachTheme.typography.bodyMedium,
                             color = CoachTheme.colors.textSecondary
                         )
+                        coach.recordLabel()?.let {
+                            Text(
+                                text = it,
+                                style = CoachTheme.typography.labelMedium,
+                                color = CoachTheme.colors.textPrimary
+                            )
+                        }
                         CoachDivider(modifier = Modifier.padding(vertical = sp.extraSmall))
                         KeyFacts(coach)
                     }
@@ -411,6 +418,13 @@ private fun CoachDetailContent(
             }
 
             Spacer(Modifier.height(sp.medium))
+
+            if (state.reviews.isNotEmpty()) {
+                SectionCard(title = "Reviews", modifier = Modifier.padding(horizontal = sp.medium)) {
+                    Reviews(state, coach.name, onIntent)
+                }
+                Spacer(Modifier.height(sp.medium))
+            }
 
             // ④ About the Sessions
             val sessionRows: List<Pair<ImageVector, String>> = buildList {
@@ -521,22 +535,6 @@ private fun CoachDetailContent(
             }
 
             Spacer(Modifier.height(sp.medium))
-
-            // ⑦ Reviews (only when non-empty)
-            if (state.reviews.isNotEmpty()) {
-                SectionCard(
-                    title = "Reviews",
-                    modifier = Modifier.padding(horizontal = sp.medium)
-                ) {
-                    state.reviews.forEachIndexed { index, review ->
-                        if (index > 0) {
-                            CoachDivider(modifier = Modifier.padding(vertical = sp.small))
-                        }
-                        ReviewItem(review, replyTitle = "${coach.name}'s answer")
-                    }
-                }
-                Spacer(Modifier.height(sp.medium))
-            }
         }
 
         // ── ⑧ Sticky bottom bar — always visible, content scrolls behind it ──
@@ -617,6 +615,24 @@ private fun CoachDetailContent(
 }
 
 // ── Private composable helpers ────────────────────────────────────────────────
+
+@Composable
+private fun Reviews(
+    state: CoachDetailContract.State,
+    coachName: String,
+    onIntent: (CoachDetailContract.Intent) -> Unit
+) {
+    state.shownReviews.forEachIndexed { index, review ->
+        if (index > 0) CoachDivider(modifier = Modifier.padding(vertical = CoachTheme.spacing.small))
+        ReviewItem(review, replyTitle = "$coachName's answer")
+    }
+    if (state.shownReviews.size < state.reviews.size) {
+        CoachInlineButton(
+            text = "See more reviews",
+            onClick = { onIntent(CoachDetailContract.Intent.OnAllReviewsClicked) }
+        )
+    }
+}
 
 /** What people compare coaches by. */
 @Composable

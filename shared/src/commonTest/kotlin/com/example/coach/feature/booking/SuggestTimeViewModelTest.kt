@@ -67,7 +67,7 @@ class SuggestTimeViewModelTest {
         send(SuggestTimeContract.Intent.OnTimeSelected(later), SuggestTimeContract.Intent.OnSendClicked)
 
         assertEquals(listOf(later), chat.suggested)
-        assertEquals(listOf<SuggestTimeContract.Effect>(SuggestTimeContract.Effect.NavigateBack), effects)
+        assertEquals(listOf<SuggestTimeContract.Effect>(SuggestTimeContract.Effect.Sent), effects)
     }
 
     @Test

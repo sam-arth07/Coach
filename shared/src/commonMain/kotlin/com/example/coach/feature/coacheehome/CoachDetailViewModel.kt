@@ -84,6 +84,7 @@ class CoachDetailViewModel(
             is CoachDetailContract.Intent.OnHeroPageChanged -> {
                 _state.update { it.copy(heroPage = intent.page) }
             }
+            CoachDetailContract.Intent.OnAllReviewsClicked -> _state.update { it.copy(areAllReviewsShown = true) }
             is CoachDetailContract.Intent.ShareIntent -> handleShareIntent(intent)
             CoachDetailContract.Intent.OnBackClicked -> {
                 viewModelScope.launch {

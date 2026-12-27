@@ -31,7 +31,6 @@ import com.example.coach.core.model.VerificationStatus
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachPhoto
-import com.example.coach.designsystem.components.CoachRatingStars
 import com.example.coach.designsystem.components.InitialsAvatar
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.feature.booking.placeLabel
@@ -52,8 +51,7 @@ import com.example.coach.feature.booking.placeLabel
  *   │ [RESPONSIVE]        │  ← only if responsiveTier == RESPONSIVE
  *   └─────────────────────┘
  *
- * [CoachRatingStars] is always rendered; the parallel-agent component shows
- * "--" when [Coach.rating] is null.
+ * A coach without a rating shows their sessions so far there, or "--" before the first one.
  */
 @Composable
 fun DiscoveryCoachCard(
@@ -202,11 +200,7 @@ fun DiscoveryCoachCard(
 
                 Spacer(Modifier.height(CoachTheme.spacing.small))
 
-                // Rating stars — always rendered; shows "--" placeholder when null
-                CoachRatingStars(
-                    rating = coach.rating,
-                    ratingCount = coach.ratingCount
-                )
+                CoachRecord(coach, isNarrow = true)
 
                 // Responsive tier badge — same pill language as NEW above
                 if (coach.responsiveTier == ResponsiveTier.RESPONSIVE) {

@@ -32,6 +32,9 @@ data class Coach(
     val sessionDays: List<@Serializable(with = DayOfWeekSerializer::class) DayOfWeek> = emptyList(),
     val packages: List<SessionPackage> = emptyList(),
     val interestedCount: Int = 0,
+    /** Booked sessions that took place, and with how many different people. */
+    val sessionsDone: Int = 0,
+    val peopleCoached: Int = 0,
     val certifications: List<Certification> = emptyList(),
     val verificationStatus: VerificationStatus = VerificationStatus.NONE,
     val responsiveTier: ResponsiveTier = ResponsiveTier.STANDARD,
