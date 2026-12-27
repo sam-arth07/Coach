@@ -35,6 +35,13 @@ internal fun ListedLearner.unpaidLabel(): String? = when (unpaidSessions) {
     else -> "$unpaidSessions sessions not paid yet"
 }
 
+/** "3 prepaid sessions left". */
+internal fun prepaidLabel(sessions: Int): String = when (sessions) {
+    0 -> "No prepaid sessions left"
+    1 -> "1 prepaid session left"
+    else -> "$sessions prepaid sessions left"
+}
+
 internal fun ListedLearner.goalLabel(): String? = "Goal: $goal".takeIf { goal.isNotBlank() }
 
 /** How the practice between sessions goes. Null if there is nothing to say. */

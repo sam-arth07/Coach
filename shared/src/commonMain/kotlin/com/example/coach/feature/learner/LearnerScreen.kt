@@ -37,7 +37,7 @@ fun LearnerScreen(
     state: LearnerContract.State,
     onIntent: (LearnerContract.Intent) -> Unit,
     modifier: Modifier = Modifier,
-    canPractise: Boolean = true
+    isAccountDeleted: Boolean = false
 ) {
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -68,7 +68,8 @@ fun LearnerScreen(
             ) {
                 if (learner.goal.isNotEmpty()) Goal(learner.goal)
                 SessionsSoFar(learner)
-                if (canPractise) {
+                if (!isAccountDeleted) {
+                    PrepaidCard(learner.prepaidSessions, { onIntent(LearnerContract.Intent.OnPrepaidClicked) }, enabled = !state.isSaving)
                     Practice(learner, onClick = { onIntent(LearnerContract.Intent.OnPracticeClicked) }, enabled = !state.isSaving)
                 }
                 CoachCounterTextField(
@@ -99,6 +100,7 @@ fun LearnerScreen(
         }
     }
 
+    state.prepaidEdit?.let { PrepaidDialog(it, name, onIntent) }
     if (state.isConfirmingDiscard) {
         CoachConfirmDialog(
             title = "Discard changes?",

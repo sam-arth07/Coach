@@ -196,6 +196,29 @@ class BookSessionViewModelTest {
     }
 
     @Test
+    fun prepaidSessionsAreNotPaidAgain() {
+        fun state(prepaid: Int, sessions: Int) = BookSessionContract.State(pickedWeeks = (1L until sessions).toSet(), prepaid = prepaid)
+
+        assertEquals(
+            listOf("₹800", "Prepaid", "₹800 each, ₹2,400 in all", "2 prepaid, ₹800 for the rest", "Prepaid"),
+            listOf(state(0, 1), state(3, 1), state(0, 3), state(2, 3), state(3, 3)).map { it.costLabel(800) }
+        )
+        assertEquals(
+            listOf(
+                "You pay Priya directly. Nothing is charged in the app.",
+                "You paid Priya in advance. You'll have no prepaid sessions left after this.",
+                "You paid Priya in advance. You'll have 2 left after this."
+            ),
+            listOf(state(2, 3), state(1, 1), state(3, 1)).map { it.paymentHint("Priya") }
+        )
+        val prepaid = booking("b1").copy(paid = true, prepaid = true)
+        assertEquals("You paid for it in advance.", prepaid.paymentLabel(sessionCount = 1, prepaidCount = 0))
+        assertEquals("You paid for them in advance.", prepaid.paymentLabel(sessionCount = 3, prepaidCount = 3))
+        assertTrue(prepaid.paymentLabel(sessionCount = 3, prepaidCount = 2).startsWith("The first 2 are prepaid."))
+        assertTrue(booking("b1").paymentLabel(sessionCount = 1, prepaidCount = 0).startsWith("You pay "))
+    }
+
+    @Test
     fun anotherTimeForgetsTheLaterWeeks() = runTest {
         bookings.laterWeeks = listOf(FUTURE_MS + WEEK_MS)
         openReview()

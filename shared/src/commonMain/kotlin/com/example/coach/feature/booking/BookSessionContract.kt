@@ -29,9 +29,14 @@ interface BookSessionContract {
         val isAlertOn: Boolean = false,
         val isSavingAlert: Boolean = false,
         /** The learner's conversation with this coach, null if they have none. */
-        val threadId: String? = null
+        val threadId: String? = null,
+        /** How many sessions with this coach the learner has paid for in advance. 0 as well if that couldn't be loaded. */
+        val prepaid: Int = 0
     ) {
         val sessionCount: Int get() = 1 + pickedWeeks.size
+
+        /** How many of [sessionCount] are paid for already. */
+        val prepaidCount: Int get() = minOf(prepaid, sessionCount)
 
         val hasToPickMode: Boolean get() = coach?.deliveryMode == DeliveryMode.BOTH
 

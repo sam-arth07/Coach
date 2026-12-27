@@ -1160,7 +1160,7 @@ private fun CoachApp() {
                             LearnerScreen(
                                 name = key.name,
                                 state = state,
-                                canPractise = !key.accountDeleted,
+                                isAccountDeleted = key.accountDeleted,
                                 onIntent = { intent ->
                                     learnerViewModel.handleIntent(intent)
                                 }

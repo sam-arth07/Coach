@@ -347,7 +347,7 @@ class QueriesViewModelTest {
     fun aSuggestedTimeIsTakenBackOnceTheCoachConfirms() = runTest {
         val viewModel = viewModel()
         viewModel.handleIntent(QueriesContract.Intent.OnThreadClicked(thread("t1")))
-        viewModel.handleIntent(QueriesContract.Intent.OnTakeBackClicked(FUTURE_MS))
+        viewModel.handleIntent(QueriesContract.Intent.OnTakeBackClicked(FUTURE_MS, "m1"))
         viewModel.handleIntent(QueriesContract.Intent.OnTakeBackDismissed)
         viewModel.handleIntent(QueriesContract.Intent.OnTakeBackConfirmed)
         runCurrent()
@@ -356,7 +356,7 @@ class QueriesViewModelTest {
         // A failure closes the question, and another try is the same request.
         queries.takeBackFailure = ApiException("offline")
         repeat(2) {
-            viewModel.handleIntent(QueriesContract.Intent.OnTakeBackClicked(FUTURE_MS))
+            viewModel.handleIntent(QueriesContract.Intent.OnTakeBackClicked(FUTURE_MS, "m1"))
             viewModel.handleIntent(QueriesContract.Intent.OnTakeBackConfirmed)
             runCurrent()
             assertNull(viewModel.state.value.takingBack)
@@ -365,6 +365,13 @@ class QueriesViewModelTest {
         assertEquals(listOf(FUTURE_MS), queries.takenBack)
         assertEquals(1, queries.takeBackRequestIds.distinct().size)
         assertEquals("back", viewModel.shownIds().last())
+
+        queries.takeBackFailure = ApiException("gone", code = "NOT_SUGGESTED", httpStatus = 409)
+        viewModel.handleIntent(QueriesContract.Intent.OnTakeBackClicked(FUTURE_MS, "m9"))
+        viewModel.handleIntent(QueriesContract.Intent.OnTakeBackConfirmed)
+        runCurrent()
+        assertEquals(setOf("m9"), viewModel.state.value.closedSuggestions)
+        assertEquals(2, queries.takeBackRequestIds.distinct().size)
     }
 
     @Test

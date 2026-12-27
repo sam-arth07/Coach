@@ -59,6 +59,8 @@ interface CoacheeHomeContract {
         val sessionsFailed: Boolean = false,
         /** Their latest ones that weren't long ago. Only loaded while they have no next one. */
         val sessionsToRepeat: List<Booking> = emptyList(),
+        /** What they have paid for in advance, by the coach's id. Loaded along with [sessionsToRepeat]. */
+        val prepaid: Map<String, Int> = emptyMap(),
         /** Null until it has loaded, and before the first session. */
         val progress: Progress? = null,
         /** Everyone the learner has a conversation with, latest first. */

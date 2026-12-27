@@ -158,7 +158,15 @@ class CoacheeHomeViewModel(
         viewModelScope.launch {
             session.userIdAs(UserRole.COACHEE).collectLatest { userId ->
                 val saved = bookingRepository.savedUpcoming(asCoach = false).firstOrNull()
-                _state.update { it.copy(nextSession = saved, sessionsFailed = false, progress = null, sessionsToRepeat = emptyList()) }
+                _state.update {
+                    it.copy(
+                        nextSession = saved,
+                        sessionsFailed = false,
+                        progress = null,
+                        sessionsToRepeat = emptyList(),
+                        prepaid = emptyMap()
+                    )
+                }
                 if (userId == null) return@collectLatest
                 launch {
                     // Nothing depends on it, so a failure isn't shown.
@@ -189,10 +197,12 @@ class CoacheeHomeViewModel(
     }
 
     /** Gives whether it worked. Nothing depends on it, so a failure isn't shown. */
-    private suspend fun loadLastSession(): Boolean =
-        runCatching { bookingRepository.getPast(asCoach = false, offset = 0) }
-            .onSuccess { page -> _state.update { it.copy(sessionsToRepeat = page.items.toRepeat(Clock.System.now())) } }
+    private suspend fun loadLastSession(): Boolean {
+        val prepaid = runCatching { bookingRepository.getPrepaidSessions() }.getOrDefault(emptyMap())
+        return runCatching { bookingRepository.getPast(asCoach = false, offset = 0) }
+            .onSuccess { page -> _state.update { it.copy(sessionsToRepeat = page.items.toRepeat(Clock.System.now()), prepaid = prepaid) } }
             .isSuccess
+    }
 
     private fun loadHome() {
         viewModelScope.launch { savedCoachRepository.tryRefresh() }

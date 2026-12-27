@@ -18,7 +18,7 @@ interface QueriesContract {
     class PhotoDraft(val jpeg: ByteArray)
 
     /** The suggested time that the coach is about to take back. */
-    data class TakingBack(val startsAtEpochMs: Long, val isSending: Boolean = false)
+    data class TakingBack(val startsAtEpochMs: Long, val messageId: String, val isSending: Boolean = false)
 
     data class State(
         val isCoachView: Boolean = false,
@@ -41,6 +41,8 @@ interface QueriesContract {
         val isChatLoading: Boolean = false,
         /** When the coming sessions of these two start, to not offer them again. */
         val bookedTimes: Set<Long> = emptySet(),
+        /** The messages whose suggested time the backend says is no longer open. */
+        val closedSuggestions: Set<String> = emptySet(),
         val takingBack: TakingBack? = null,
         val draftMessage: String = "",
         /** What was typed in each chat and not sent, by its id. */
@@ -101,7 +103,7 @@ interface QueriesContract {
 
         /** The coach takes back a time they suggested. */
         sealed interface TakeBackIntent : Intent
-        data class OnTakeBackClicked(val startsAtEpochMs: Long) : TakeBackIntent
+        data class OnTakeBackClicked(val startsAtEpochMs: Long, val messageId: String) : TakeBackIntent
         data object OnTakeBackConfirmed : TakeBackIntent
         data object OnTakeBackDismissed : TakeBackIntent
 

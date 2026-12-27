@@ -21,7 +21,6 @@ import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Lucide
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
-import com.example.coach.core.model.inRupees
 import com.example.coach.core.time.dateIn
 import com.example.coach.core.time.dateLabel
 import com.example.coach.core.time.rangeLabel
@@ -52,7 +51,7 @@ fun BookSessionScreen(
     )
 
     state.booked?.let {
-        SessionBookedScreen(it, state.sessionCount, onIntent, modifier)
+        SessionBookedScreen(it, state.sessionCount, state.prepaidCount, onIntent, modifier)
         return
     }
 
@@ -193,11 +192,8 @@ private fun ColumnScope.ReviewStep(
                 style = CoachTheme.typography.titleLarge,
                 color = CoachTheme.colors.textPrimary
             )
-            SecondaryText("${coach.name} · ${coach.pricePerSession.toLong().inRupees()}")
-            if (state.sessionCount > 1) {
-                val total = (state.sessionCount * coach.pricePerSession.toLong()).inRupees()
-                SecondaryText("${state.sessionCount} sessions in all, $total")
-            }
+            SecondaryText("${coach.name} · ${state.costLabel(coach.pricePerSession)}")
+            if (state.sessionCount > 1) SecondaryText("${state.sessionCount} sessions")
             if (!state.hasToPickMode) SecondaryText(coach.deliveryMode.placeLabel())
         }
     }
@@ -223,7 +219,7 @@ private fun ColumnScope.ReviewStep(
         minLines = 3,
         modifier = Modifier.fillMaxWidth()
     )
-    SecondaryText("You pay $firstName directly. Nothing is charged in the app.")
+    SecondaryText(state.paymentHint(firstName))
 }
 
 /** Most people meet weekly, so the same time in the next weeks is one tap each. */

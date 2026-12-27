@@ -7,6 +7,7 @@ import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.NextFree
 import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.model.PastSummary
+import com.example.coach.core.model.PrepaidWith
 import com.example.coach.core.model.Progress
 import com.example.coach.core.network.CancelBookingRequestBody
 import com.example.coach.core.network.CreateBookingRequestBody
@@ -75,6 +76,9 @@ class RemoteBookingRepository(
 
     override suspend fun getSuggestedTimes(coachId: String): FreeTimes =
         client.get("/coaches/$coachId/suggested-slots").bodyOrThrow()
+
+    override suspend fun getPrepaidSessions(): Map<String, Int> =
+        client.get("/me/prepaid-sessions").bodyOrThrow<List<PrepaidWith>>().associate { it.coachId to it.sessions }
 
     override fun nextFreeTimes(): Flow<Result<Map<String, NextFree>>> = polled(NEXT_FREE_POLL_MS) {
         client.get("/coaches/next-free") { parameter("timeZone", TimeZone.currentSystemDefault().id) }

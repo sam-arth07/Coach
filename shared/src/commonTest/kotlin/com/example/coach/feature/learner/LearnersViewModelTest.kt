@@ -44,6 +44,8 @@ class LearnersViewModelTest {
         override suspend fun get(threadId: String) = Learner()
 
         override suspend fun saveNote(threadId: String, text: String) = Learner()
+
+        override suspend fun setPrepaidSessions(threadId: String, sessions: Int, was: Int) = Unit
     }
 
     private val learners = FakeLearners()

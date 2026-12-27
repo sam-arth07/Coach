@@ -135,6 +135,7 @@ class BookSessionViewModel(
                     ).withPickedTime()
                 }
                 loadLaterWeeks()
+                loadPrepaid(coachId)
                 loadAlert(coachId)
             } catch (e: CancellationException) {
                 throw e
@@ -142,6 +143,12 @@ class BookSessionViewModel(
                 _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load the free times") }
             }
         }
+    }
+
+    /** Without an answer the form shows the price. The backend counts them either way. */
+    private suspend fun loadPrepaid(coachId: String) {
+        runCatching { bookingRepository.getPrepaidSessions() }
+            .onSuccess { prepaid -> _state.update { it.copy(prepaid = prepaid[coachId] ?: 0) } }
     }
 
     /** With the times that the coach suggested only to this learner. */

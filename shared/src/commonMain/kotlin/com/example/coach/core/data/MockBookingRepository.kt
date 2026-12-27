@@ -96,6 +96,8 @@ class MockBookingRepository(
 
     override suspend fun getSuggestedTimes(coachId: String): FreeTimes = FreeTimes()
 
+    override suspend fun getPrepaidSessions(): Map<String, Int> = emptyMap()
+
     override fun nextFreeTimes(): Flow<Result<Map<String, NextFree>>> = bookings.map {
         Result.success(
             coachRepository.getAllCoaches().mapNotNull { coach ->

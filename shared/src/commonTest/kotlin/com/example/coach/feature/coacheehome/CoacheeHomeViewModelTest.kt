@@ -141,6 +141,7 @@ class CoacheeHomeViewModelTest {
             // Last, because the fake has two on a page.
             booking("next")
         )
+        bookings.prepaid = mapOf("c1" to 3)
         val home = loadedHome(signedInAs(UserRole.COACHEE), bookings)
         assertNull(home.state.value.sessionToRepeat)
 
@@ -148,6 +149,7 @@ class CoacheeHomeViewModelTest {
         bookings.cancel("next", "")
         advanceTimeBy(5_000)
         assertEquals("last", home.state.value.sessionToRepeat?.id)
+        assertEquals(mapOf("c1" to 3), home.state.value.prepaid)
 
         // The coach has no free time, or paused. Then another one may still have.
         bookings.nextFree.value = mapOf("c2" to NextFree(FUTURE_MS))

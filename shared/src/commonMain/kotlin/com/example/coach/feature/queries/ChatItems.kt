@@ -55,14 +55,23 @@ internal fun isLastMessageSeen(messages: List<QueryMessage>, isCoachView: Boolea
 }
 
 /** What became of a time that the coach suggested. */
-internal enum class Suggestion { OPEN, BOOKED, TAKEN_BACK }
+internal enum class Suggestion { OPEN, BOOKED, TAKEN_BACK, CLOSED }
 
-/** @param index Of a message that suggests a time. Only what comes after it can take it back. */
-internal fun suggestionAt(index: Int, messages: List<QueryMessage>, bookedTimes: Set<Long>): Suggestion {
+/**
+ * @param index Of a message that suggests a time. Only what comes after it can take it back.
+ * @param closed The messages whose time isn't open for a reason that the chat doesn't show.
+ */
+internal fun suggestionAt(
+    index: Int,
+    messages: List<QueryMessage>,
+    bookedTimes: Set<Long>,
+    closed: Set<String> = emptySet()
+): Suggestion {
     val time = messages[index].suggestedStartsAtEpochMs
     return when {
         time in bookedTimes -> Suggestion.BOOKED
         messages.drop(index + 1).any { it.withdrawnStartsAtEpochMs == time } -> Suggestion.TAKEN_BACK
+        messages[index].id in closed -> Suggestion.CLOSED
         else -> Suggestion.OPEN
     }
 }

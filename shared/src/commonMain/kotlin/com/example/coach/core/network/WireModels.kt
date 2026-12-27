@@ -131,5 +131,9 @@ data class TaskDoneRequestBody(val done: Boolean)
 @Serializable
 data class SaveNoteRequestBody(val text: String)
 
+/** @param was The number the coach saw, so that a session booked meanwhile isn't overlooked. */
+@Serializable
+data class PrepaidSessionsRequestBody(val sessions: Int, val was: Int)
+
 @Serializable
 data class CancelBookingRequestBody(val reason: String)
