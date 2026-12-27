@@ -419,7 +419,7 @@ private fun CoachDetailContent(
 
             Spacer(Modifier.height(sp.medium))
 
-            if (state.reviews.isNotEmpty()) {
+            if (state.shownReviews.isNotEmpty()) {
                 SectionCard(title = "Reviews", modifier = Modifier.padding(horizontal = sp.medium)) {
                     Reviews(state, coach.name, onIntent)
                 }
@@ -626,7 +626,7 @@ private fun Reviews(
         if (index > 0) CoachDivider(modifier = Modifier.padding(vertical = CoachTheme.spacing.small))
         ReviewItem(review, replyTitle = "$coachName's answer")
     }
-    if (state.shownReviews.size < state.reviews.size) {
+    if (state.hasMoreReviews) {
         CoachInlineButton(
             text = "See more reviews",
             onClick = { onIntent(CoachDetailContract.Intent.OnAllReviewsClicked) }

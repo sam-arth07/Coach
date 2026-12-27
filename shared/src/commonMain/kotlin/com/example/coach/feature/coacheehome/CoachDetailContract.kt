@@ -27,16 +27,23 @@ interface CoachDetailContract {
         val isLoading: Boolean = false,
         val error: String? = null,
         val reviews: List<Review> = emptyList(),
+        /** What the learner wrote about this coach, if anything. */
+        val myReview: Review? = null,
         val areAllReviewsShown: Boolean = false,
         val heroPage: Int = 0,
         val isShareSheetOpen: Boolean = false
     ) {
         val isSaved: Boolean get() = coach?.id in savedIds
 
-        /** A few at first, so that the rest of the page stays within reach. The ones that say something go first. */
+        /** The learner's own goes first, since a notification brings them here for the answer to it. Then the ones that say something. */
+        private val sortedReviews: List<Review>
+            get() = listOfNotNull(myReview) +
+                reviews.filter { it.id != myReview?.id }.sortedByDescending { it.comment.isNotBlank() }
+
+        /** A few at first, so that the rest of the page stays within reach. */
         val shownReviews: List<Review>
-            get() = reviews.sortedByDescending { it.comment.isNotBlank() }
-                .let { if (areAllReviewsShown) it else it.take(FIRST_REVIEWS) }
+            get() = if (areAllReviewsShown) sortedReviews else sortedReviews.take(FIRST_REVIEWS)
+        val hasMoreReviews: Boolean get() = shownReviews.size < sortedReviews.size
 
         val canBook: Boolean get() = coach?.acceptingRequests == true && freeTimes.isNotEmpty()
 

@@ -135,6 +135,13 @@ class CoachDetailViewModel(
         savedCoachRepository.trySetSaved(coach, isSaved = !s.isSaved)
     }
 
+    /** Without it, their review is among the others. */
+    private suspend fun loadMyReview(coachId: String) {
+        if (session.account == null || _state.value.viewer != CoachDetailContract.Viewer.LEARNER) return
+        runCatching { reviewRepository.getMyReview(coachId) }
+            .onSuccess { review -> _state.update { it.copy(myReview = review) } }
+    }
+
     /** Without an answer it shows as off, and turning it on again does no harm. */
     private suspend fun loadAlert(coachId: String) {
         if (session.account == null) return
@@ -198,6 +205,7 @@ class CoachDetailViewModel(
         viewModelScope.launch {
             runCatching { reviewRepository.getReviewsForCoach(coachId) }
                 .onSuccess { reviews -> _state.update { it.copy(reviews = reviews) } }
+            loadMyReview(coachId)
         }
         viewModelScope.launch {
             runCatching { bookingRepository.getFreeTimes(coachId) }
@@ -234,6 +242,7 @@ class CoachDetailViewModel(
                         error = if (coach == null) "Coach not found" else null
                     ).with(free)
                 }
+                loadMyReview(coachId)
                 loadAlert(coachId)
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load this coach") }
