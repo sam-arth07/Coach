@@ -31,7 +31,7 @@ internal fun ColumnScope.SummaryOfSession(
                 state.isCoachView && booking.accountDeleted -> "Your summary"
                 state.isCoachView -> "Your summary for $otherFirstName"
                 booking.accountDeleted || booking.coachName.isBlank() -> "Your coach's summary"
-                else -> "$otherFirstName's summary"
+                else -> "${otherFirstName.capitalized()}'s summary"
             }
         )
         Text(text = booking.summary, style = CoachTheme.typography.bodyLarge, color = CoachTheme.colors.textPrimary)

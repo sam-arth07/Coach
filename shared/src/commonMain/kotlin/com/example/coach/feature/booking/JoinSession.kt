@@ -32,13 +32,13 @@ internal fun JoinSession(
             action = "Add your meeting link",
             onIntent = onIntent
         )
-        state.needsLink -> SecondaryText("$otherFirstName hasn't added a link to join yet. You can ask for it in the chat.")
+        state.needsLink -> SecondaryText("${otherFirstName.capitalized()} hasn't added a link to join yet. You can ask for it in the chat.")
         state.needsAddress && state.isCoachView -> AddPlace(
             reason = "$otherFirstName only sees your area. Add your address and it shows on all your sessions in person.",
             action = "Add your address",
             onIntent = onIntent
         )
-        state.needsAddress -> SecondaryText("$otherFirstName hasn't added the address yet. You can ask for it in the chat.")
+        state.needsAddress -> SecondaryText("${otherFirstName.capitalized()} hasn't added the address yet. You can ask for it in the chat.")
     }
 }
 
