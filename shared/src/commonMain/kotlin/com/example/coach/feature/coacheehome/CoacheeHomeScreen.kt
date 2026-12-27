@@ -73,7 +73,8 @@ fun CoacheeHomeScreen(
                     booking = next,
                     isCoachView = false,
                     onClick = { onIntent(CoacheeHomeContract.Intent.OnSessionClicked(next.id)) },
-                    modifier = Modifier.padding(CoachTheme.spacing.medium)
+                    modifier = Modifier.padding(CoachTheme.spacing.medium),
+                    isOutOfDate = state.sessionsFailed
                 )
             }
         }
@@ -416,7 +417,8 @@ private fun TopCard(
             booking = nextSession,
             isCoachView = false,
             onClick = { onIntent(CoacheeHomeContract.Intent.OnSessionClicked(nextSession.id)) },
-            modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
+            modifier = Modifier.padding(bottom = CoachTheme.spacing.medium),
+            isOutOfDate = state.sessionsFailed
         )
     } else if (state.isGuest) {
         SignUpCard(

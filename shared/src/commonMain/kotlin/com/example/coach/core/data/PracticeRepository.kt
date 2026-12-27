@@ -19,6 +19,7 @@ import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 
 /** The most the backend sends at once. Up to 20 can be left to do with one coach, so the rest are the last ones done. */
@@ -27,9 +28,11 @@ private const val TASKS_SIZE = 100
 /** A notification tells the learner about new ones. */
 private const val OPEN_TASKS_POLL_MS = 5 * 60_000L
 
+private const val OPEN_TASKS = "practice"
+
 /** What coaches give their learners to do between sessions. */
 interface PracticeRepository {
-    /** What the signed-in learner has left to do for all their coaches, the oldest first. */
+    /** What the signed-in learner has left to do for all their coaches, the oldest first. Begins with what the phone kept. */
     fun open(): Flow<Result<List<OwnPracticeTask>>>
 
     /** Makes [open] fetch again now. */
@@ -48,10 +51,11 @@ interface PracticeRepository {
     suspend fun setDone(taskId: String, isDone: Boolean): PracticeTask
 }
 
-/** 🔒. Nothing is kept here, so nothing carries over from one account to the next. */
+/** 🔒. Nothing is kept here, so nothing carries over from one account to the next, and [AccountCache] knows whose it is. */
 class RemotePracticeRepository(
     private val client: HttpClient,
-    private val visibility: AppVisibility
+    private val visibility: AppVisibility,
+    private val cache: AccountCache
 ) : PracticeRepository {
 
     /** Goes up when [open] should fetch again. */
@@ -60,8 +64,10 @@ class RemotePracticeRepository(
     override fun refresh() = changes.update { it + 1 }
 
     override fun open(): Flow<Result<List<OwnPracticeTask>>> = visibility.polled(changes, OPEN_TASKS_POLL_MS) {
-        client.get("/me/practice-tasks") { parameter("limit", TASKS_SIZE) }.bodyOrThrow<PagedResponse<OwnPracticeTask>>().items
-    }
+        cache.saving(OPEN_TASKS) {
+            client.get("/me/practice-tasks") { parameter("limit", TASKS_SIZE) }.bodyOrThrow<PagedResponse<OwnPracticeTask>>().items
+        }
+    }.onStart { cache.load<List<OwnPracticeTask>>(OPEN_TASKS)?.let { emit(Result.success(it)) } }
 
     override suspend fun tasks(threadId: String): List<PracticeTask> =
         client.get("/threads/$threadId/practice-tasks") { parameter("limit", TASKS_SIZE) }

@@ -46,12 +46,14 @@ private const val CHAT_POLL_MS = 3_000L
  * collects it. All screens share one inbox poll per role. An open chat has its
  * own, which asks only for messages after the last one it has. The inbox is
  * dropped when nobody watches it and restarted per signed-in person, so it
- * never carries over from one account to the next.
+ * never carries over from one account to the next. Until it loads, it holds the
+ * chats that [AccountCache] kept.
  */
 class RemoteQueriesRepository(
     private val client: HttpClient,
     private val session: SessionManager,
     private val visibility: AppVisibility,
+    private val cache: AccountCache,
     private val scope: CoroutineScope
 ) : QueriesRepository {
 
@@ -73,17 +75,27 @@ class RemoteQueriesRepository(
 
     private fun pollInbox(asCoach: Boolean): Flow<Inbox> = channelFlow {
         var hasLoaded = false
+        val key = if (asCoach) "chats.coach" else "chats.coachee"
+        val saved = cache.load<List<QueryThread>>(key).orEmpty()
         combine(visibility.isVisible, inboxChanges) { isVisible, _ -> isVisible }.collectLatest { isVisible ->
-            if (!hasLoaded) send(Inbox.Loading)
+            if (!hasLoaded) send(if (saved.isEmpty()) Inbox.Loading else Inbox.Loaded(saved))
             while (isVisible) {
                 try {
-                    send(Inbox.Loaded(fetchInbox(asCoach)))
+                    send(Inbox.Loaded(cache.saving(key) { fetchInbox(asCoach) }))
                     hasLoaded = true
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     // An inbox that did load stays on screen. The next poll tries again either way.
-                    if (!hasLoaded) send(Inbox.Failed(e.message ?: "Couldn't load your conversations"))
+                    if (!hasLoaded) {
+                        send(
+                            if (saved.isEmpty()) {
+                                Inbox.Failed(e.message ?: "Couldn't load your conversations")
+                            } else {
+                                Inbox.Loaded(saved, isOutOfDate = true)
+                            }
+                        )
+                    }
                 }
                 delay(INBOX_POLL_MS)
             }

@@ -34,7 +34,9 @@ internal fun NextSessionCard(
     booking: Booking,
     isCoachView: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** It is from earlier, and the newest version couldn't be loaded. */
+    isOutOfDate: Boolean = false
 ) {
     val now by currentMinute()
     val onCard = CoachTheme.colors.textOnPrimary
@@ -67,6 +69,13 @@ internal fun NextSessionCard(
                 style = CoachTheme.typography.bodyMedium,
                 color = onCard.copy(alpha = 0.75f)
             )
+            if (isOutOfDate) {
+                Text(
+                    text = "Couldn't load the latest, so it may have changed",
+                    style = CoachTheme.typography.labelSmall,
+                    color = onCard
+                )
+            }
         }
         Icon(
             imageVector = Lucide.ChevronRight,

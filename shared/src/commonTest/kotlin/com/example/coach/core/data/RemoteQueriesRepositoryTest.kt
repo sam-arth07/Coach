@@ -73,6 +73,7 @@ class RemoteQueriesRepositoryTest {
     }
 
     private val backend = Backend()
+    private val store = InMemorySessionStore()
     private val visibility = AppVisibility().apply { onShown() }
 
     private fun TestScope.repository(
@@ -107,11 +108,11 @@ class RemoteQueriesRepositoryTest {
         val session = SessionManager(
             FakeAuthClient(auth),
             FakeUserRepository(listOf(role), setOf(role)),
-            InMemorySessionStore(),
+            store,
             backgroundScope
         )
         val client = HttpClient(MockEngine(config)) { configureCoachClient(NoOpAuthTokenProvider()) }
-        return RemoteQueriesRepository(client, session, visibility, backgroundScope)
+        return RemoteQueriesRepository(client, session, visibility, AccountCache(store, session), backgroundScope)
     }
 
     /** Opens the chat and returns what it shows, kept up to date. */
@@ -252,6 +253,26 @@ class RemoteQueriesRepositoryTest {
         repository.refreshInbox()
         runCurrent()
         assertEquals("t1", inbox.threads().single().id)
+    }
+
+    @Test
+    fun chatsFromEarlierShowUntilTheNewestLoad() = runTest {
+        backgroundScope.launch { repository().inbox(asCoach = false).collect {} }
+        runCurrent()
+
+        // The app starts again without a connection.
+        backend.isDown = true
+        val repository = repository()
+        val inbox = repository.inbox(asCoach = false)
+        backgroundScope.launch { inbox.collect {} }
+        runCurrent()
+        assertEquals("t1", inbox.threads().single().id)
+        assertTrue((inbox.value as Inbox.Loaded).isOutOfDate)
+
+        backend.isDown = false
+        repository.refreshInbox()
+        runCurrent()
+        assertFalse((inbox.value as Inbox.Loaded).isOutOfDate)
     }
 
     @Test

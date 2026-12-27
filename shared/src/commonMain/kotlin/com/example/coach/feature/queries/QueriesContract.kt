@@ -26,6 +26,8 @@ interface QueriesContract {
         val found: List<QueryThread> = emptyList(),
         val isSearching: Boolean = false,
         val isLoading: Boolean = true,
+        /** [threads] are from earlier, and the newest couldn't be loaded. */
+        val isOutOfDate: Boolean = false,
         val error: String? = null,
         val selectedThread: QueryThread? = null,
         val messages: List<QueryMessage> = emptyList(),

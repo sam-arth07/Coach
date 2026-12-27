@@ -42,6 +42,7 @@ import com.example.coach.designsystem.components.CoachSearchField
 import com.example.coach.designsystem.components.CoachShimmerBox
 import com.example.coach.designsystem.components.CoachTopBar
 import com.example.coach.designsystem.theme.CoachTheme
+import com.example.coach.feature.booking.OutOfDateText
 import com.example.coach.feature.booking.currentMinute
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant
@@ -98,6 +99,8 @@ private fun ThreadList(
                     modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
                 )
             }
+            // Not in the list, which keeps its first chat on top when something is added above it.
+            if (state.isOutOfDate) OutOfDateText(Modifier.padding(bottom = CoachTheme.spacing.small))
             // Thread list / loading / empty state
             Box(modifier = Modifier.weight(1f)) {
                 when {
