@@ -19,6 +19,7 @@ import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.InMemorySessionStore
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
+import com.example.coach.core.time.dateIn
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +28,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 internal const val HOUR_MS = 3_600_000L
 
@@ -145,6 +148,17 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
 
     /** Noting a payment takes until this completes. */
     var paidPending: Job? = null
+
+    val daysOff = mutableListOf<LocalDate>()
+
+    override suspend fun takeDayOff(day: LocalDate, reason: String): Int = respond {
+        daysOff += day
+        cancelReason = reason
+        val zone = TimeZone.of(hours.timeZone ?: "UTC")
+        val (off, kept) = all.value.partition { it.upcoming && it.startsAtEpochMs.dateIn(zone) == day }
+        all.value = kept + off.map { it.copy(status = BookingStatus.CANCELLED, upcoming = false) }
+        off.size
+    }
 
     var noteFailure: Exception? = null
 

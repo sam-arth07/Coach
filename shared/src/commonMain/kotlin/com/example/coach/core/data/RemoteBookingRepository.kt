@@ -9,6 +9,8 @@ import com.example.coach.core.model.PastSummary
 import com.example.coach.core.model.Progress
 import com.example.coach.core.network.CancelBookingRequestBody
 import com.example.coach.core.network.CreateBookingRequestBody
+import com.example.coach.core.network.DayOffRequestBody
+import com.example.coach.core.network.DayOffResponse
 import com.example.coach.core.network.FreeTimeAlertBody
 import com.example.coach.core.network.MoveBookingRequestBody
 import com.example.coach.core.network.NextFreeResponse
@@ -30,6 +32,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 private const val BOOKINGS_POLL_MS = 30_000L
@@ -124,6 +127,10 @@ class RemoteBookingRepository(
 
     private val _edits = MutableSharedFlow<Booking>()
     override val edits = _edits.asSharedFlow()
+
+    override suspend fun takeDayOff(day: LocalDate, reason: String): Int =
+        client.put("/me/days-off/$day") { setBody(DayOffRequestBody(reason)) }
+            .bodyOrThrow<DayOffResponse>().cancelledSessions.also { refresh() }
 
     override suspend fun setNote(id: String, note: String): Booking =
         client.put("/bookings/$id/note") { setBody(NoteRequestBody(note)) }

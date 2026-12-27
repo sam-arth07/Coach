@@ -141,12 +141,13 @@ class CoacheeHomeViewModelTest {
         val home = loadedHome(signedInAs(UserRole.COACHEE), bookings)
         assertNull(home.state.value.sessionToRepeat)
 
+        bookings.nextFree.value = mapOf("c1" to FUTURE_MS)
         bookings.cancel("next", "")
         advanceTimeBy(5_000)
         assertEquals("last", home.state.value.sessionToRepeat?.id)
 
-        // The coach has no free time, or paused.
-        bookings.nextFree.value = mapOf("c2" to FUTURE_MS)
+        // The coach has no free time, or paused, and there is no other coach.
+        bookings.nextFree.value = emptyMap()
         advanceTimeBy(5_000)
         assertNull(home.state.value.sessionToRepeat)
         bookings.nextFree.value = mapOf("c1" to FUTURE_MS)

@@ -91,5 +91,3 @@ internal fun PastFilter(state: SessionsContract.State, onIntent: (SessionsContra
         )
     }
 }
-
-private fun sessionCount(count: Int) = if (count == 1) "1 session" else "$count sessions"

@@ -3,9 +3,14 @@ package com.example.coach.feature.booking
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.Earnings
 import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /** Everyone's own sessions. The same screen serves the coach and the learner. */
 interface SessionsContract {
+    /** A day the coach is about to take off, and how many sessions that cancels. */
+    data class DayOff(val day: LocalDate, val sessions: Int, val isSaving: Boolean = false)
+
     data class State(
         val isCoachView: Boolean = false,
         /** Null until they have loaded. */
@@ -20,7 +25,11 @@ interface SessionsContract {
         val isLoadingMore: Boolean = false,
         /** Some of it couldn't be loaded, and [upcoming] may be from earlier. */
         val isOutOfDate: Boolean = false,
-        val error: String? = null
+        val error: String? = null,
+        /** The zone of the coach's hours, in which their days off are. Null for a learner, and until it has loaded. */
+        val hoursTimeZone: TimeZone? = null,
+        val dayOff: DayOff? = null,
+        val dayOffReason: String = ""
     ) {
         /** Upcoming ones are worth showing before the past ones are there. */
         val isLoading: Boolean get() = error == null && (upcoming == null || (past == null && upcoming.isEmpty()))
@@ -42,6 +51,15 @@ interface SessionsContract {
         data object OnHoursClicked : Intent
         data object OnLearnersClicked : Intent
         data object OnCloseTimeClicked : Intent
+
+        /** What a coach does who is ill. */
+        sealed interface DayOffIntent : Intent
+
+        /** @param startsAtEpochMs A session on that day. */
+        data class OnTakeDayOffClicked(val startsAtEpochMs: Long) : DayOffIntent
+        data class OnDayOffReasonChanged(val text: String) : DayOffIntent
+        data object OnDayOffConfirmed : DayOffIntent
+        data object OnDayOffDismissed : DayOffIntent
         data object OnBackClicked : Intent
     }
 

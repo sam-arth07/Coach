@@ -11,6 +11,7 @@ import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.PagedResponse
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.datetime.LocalDate
 
 /**
  * Sessions between coaches and learners. A learner books a free time and has it
@@ -68,6 +69,12 @@ interface BookingRepository {
 
     /** The other side gets the [reason], which may be empty, in the chat. */
     suspend fun cancel(id: String, reason: String): Booking
+
+    /**
+     * Makes [day] one of the coach's days off and cancels its sessions that haven't started, all with the same
+     * [reason], which may be empty. The day is in the zone of the hours. Gives how many were cancelled.
+     */
+    suspend fun takeDayOff(day: LocalDate, reason: String): Int
 
     /** The learner changes what they want the coach to know, until the session starts. An empty text removes it. */
     suspend fun setNote(id: String, note: String): Booking

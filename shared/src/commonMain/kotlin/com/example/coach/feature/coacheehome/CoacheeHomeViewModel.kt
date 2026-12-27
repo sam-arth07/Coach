@@ -77,7 +77,7 @@ class CoacheeHomeViewModel(
         // The lists work without them, so a failure isn't shown.
         viewModelScope.launch {
             bookingRepository.nextFreeTimes().collect { result ->
-                result.onSuccess { times -> _state.update { it.copy(nextFree = times).filtered() } }
+                result.onSuccess { times -> _state.update { it.copy(nextFree = times, isNextFreeLoaded = true).filtered() } }
             }
         }
         // Live identity for the header: real name + onboarding selfie.
@@ -172,7 +172,14 @@ class CoacheeHomeViewModel(
                     // Without one from earlier, only the sessions tab says so, with a way to try again.
                     result
                         .onSuccess { sessions ->
-                            _state.update { it.copy(nextSession = sessions.firstOrNull(), sessionsFailed = false) }
+                            _state.update {
+                                it.copy(
+                                    nextSession = sessions.firstOrNull(),
+                                    sessionsFailed = false,
+                                    // By the time nothing is booked again, another one is the last.
+                                    lastSession = it.lastSession.takeIf { sessions.isEmpty() }
+                                )
+                            }
                             isLastLoaded = sessions.isEmpty() && (isLastLoaded || loadLastSession())
                         }
                         .onFailure { _state.update { it.copy(sessionsFailed = true) } }
