@@ -12,6 +12,8 @@ interface SelfieCaptureContract {
         /** The photo is saved and onboarding is over; the screen celebrates that until it is left. */
         val isDone: Boolean = false,
         val isCoach: Boolean = false,
+        /** For the congratulations. */
+        val firstName: String = "",
         val isConfirmingCancel: Boolean = false
     )
 

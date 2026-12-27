@@ -101,7 +101,15 @@ class SelfieCaptureViewModel(
 
                 session.saveOnboarded()
 
-                _state.update { it.copy(isLoading = false, isDone = true, isCoach = isCoach) }
+                val name = if (isCoach) coachProfileRepository.profile.value.name else coacheeProfileRepository.profile.value.name
+                _state.update {
+                    it.copy(
+                        isLoading = false,
+                        isDone = true,
+                        isCoach = isCoach,
+                        firstName = name.trim().substringBefore(' ')
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -87,7 +87,7 @@ class SessionManagerTest {
         runCurrent()
 
         assertEquals(listOf(UserRole.COACH), users.roles)
-        assertEquals(listOf<Routes>(Routes.Welcome, Routes.SelfieCapture), session.state.value.startStack())
+        assertEquals(listOf<Routes>(Routes.Welcome, Routes.YourName), session.state.value.startStack())
 
         session.completeOnboarding()
         assertEquals(listOf<Routes>(Routes.CoachHome), session.state.value.startStack())

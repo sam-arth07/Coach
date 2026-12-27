@@ -62,6 +62,7 @@ fun SelfieCaptureScreen(
         state.isDone -> OnboardingDoneScreen(
             photo = photo,
             isCoach = state.isCoach,
+            firstName = state.firstName,
             onContinue = { onIntent(SelfieCaptureContract.Intent.OnFinishClick) },
             modifier = modifier
         )

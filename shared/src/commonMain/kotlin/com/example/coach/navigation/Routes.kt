@@ -22,6 +22,9 @@ sealed interface Routes : NavKey {
     data class VerifyOtp(val phoneNumber: String) : Routes
 
     @Serializable
+    data object YourName : Routes
+
+    @Serializable
     data object SelfieCapture : Routes
 
     @Serializable

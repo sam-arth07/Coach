@@ -32,6 +32,7 @@ enum class OnboardingStep(val title: String) {
     Role("Your role"),
     Phone("Your number"),
     Code("Your code"),
+    Name("Your name"),
     Photo("Your photo")
 }
 
@@ -72,8 +73,8 @@ internal fun OnboardingStepScreen(
                 step = step.ordinal + 1,
                 stepCount = OnboardingStep.entries.size,
                 isDone = isDone,
-                // The code screen shows its own bar fill up before the photo comes.
-                isPreviousStepSeen = step == OnboardingStep.Photo,
+                // The code screen shows its own bar fill up before it is left.
+                isPreviousStepSeen = step == OnboardingStep.Name,
                 onBack = onBack,
                 isBackEnabled = canGoBack
             )

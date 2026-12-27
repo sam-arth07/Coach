@@ -47,7 +47,8 @@ fun EditCoachProfileScreen(
 
     CoachBaseScreen(
         modifier = modifier,
-        isLoading = state.isLoading,
+        // Also covers the form while it is being saved.
+        isLoading = state.isLoading || state.isSaving,
         error = state.error,
         onRetry = { onIntent(EditCoachProfileContract.Intent.Retry) },
         topBar = {

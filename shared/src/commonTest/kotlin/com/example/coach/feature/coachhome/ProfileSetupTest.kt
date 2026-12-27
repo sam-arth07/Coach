@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
@@ -52,7 +53,13 @@ class ProfileSetupTest {
     @Test
     fun eachStepIsSavedAndLeadsToTheNextOpenOne() = runTest {
         open(CoachProfile(), ProfileSection.PRICING)
-        send(EditCoachProfileContract.Intent.OnPriceChanged("500"), EditCoachProfileContract.Intent.OnSaveClicked)
+        send(EditCoachProfileContract.Intent.OnPriceChanged("500"))
+        viewModel.handleIntent(EditCoachProfileContract.Intent.OnSaveClicked)
+        runCurrent()
+        assertTrue(viewModel.state.value.isSaving)
+        // Too late, the first one is on its way.
+        viewModel.handleIntent(EditCoachProfileContract.Intent.OnPriceChanged("600"))
+        advanceTimeBy(5_000)
         assertEquals(500, profiles.profile.value.pricePerSession)
         assertEquals(ProfileSection.DELIVERY_MODE, section)
         assertFalse(viewModel.state.value.hasUnsavedChanges)

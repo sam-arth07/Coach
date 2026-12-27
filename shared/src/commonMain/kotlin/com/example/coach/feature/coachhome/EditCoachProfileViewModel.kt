@@ -35,10 +35,18 @@ class EditCoachProfileViewModel(
 
     private var loaded = false
 
+    private val leavingIntents = setOf(
+        EditCoachProfileContract.Intent.OnBackClicked,
+        EditCoachProfileContract.Intent.OnDiscardConfirmed,
+        EditCoachProfileContract.Intent.OnDiscardDismissed
+    )
+
     /** Steps the coach saved or skipped, which don't come again this time. */
     private val visited = mutableSetOf<ProfileSection>()
 
     fun handleIntent(intent: EditCoachProfileContract.Intent) {
+        // What is typed now would be neither saved nor asked about.
+        if (_state.value.isSaving && intent !in leavingIntents) return
         when (intent) {
             is EditCoachProfileContract.Intent.Load -> {
                 if (!loaded) {

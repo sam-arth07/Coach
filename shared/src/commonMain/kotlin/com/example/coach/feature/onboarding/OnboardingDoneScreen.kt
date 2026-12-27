@@ -39,6 +39,7 @@ import com.example.coach.designsystem.theme.CoachTheme
 internal fun OnboardingDoneScreen(
     photo: ImageBitmap?,
     isCoach: Boolean,
+    firstName: String,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -59,7 +60,7 @@ internal fun OnboardingDoneScreen(
                     DonePhoto(photo)
                     Spacer(modifier = Modifier.height(CoachTheme.spacing.extraLarge))
                     Text(
-                        text = "You're all set!",
+                        text = if (firstName.isBlank()) "You're all set!" else "You're all set, $firstName!",
                         modifier = Modifier.semantics { heading() },
                         style = CoachTheme.typography.displayLarge,
                         color = CoachTheme.colors.textPrimary,

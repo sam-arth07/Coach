@@ -81,7 +81,7 @@ Adding a screen requires touching four places:
 
 ### Onboarding
 
-`feature/onboarding/`: every step uses `OnboardingStepScreen`, which shows the progress from `OnboardingStep` and celebrates a finished step (`isDone`). A new step only needs an entry there. How long a celebration lasts is up to the screen, which then sends an intent, so it survives the activity being recreated.
+`feature/onboarding/`: every step uses `OnboardingStepScreen`, which shows the progress from `OnboardingStep` and celebrates a finished step (`isDone`). A new step only needs an entry there. `YourName*` is the only place that asks everyone for their name, which the other side sees everywhere. How long a celebration lasts is up to the screen, which then sends an intent, so it survives the activity being recreated.
 
 - The code from the text message: `core/auth/SmsCode.kt`. Android asks to read the message (SMS User Consent), iOS offers it above the keyboard through `PlatformImeOptions`, because Compose ignores `ContentType` there.
 - The selfie: `core/camera/`. `CoachCamera` is CameraX with ML Kit on Android and AVFoundation on iOS; both only report where faces are, and `AutoCapture` decides in common code. Taking a photo by hand must keep working, because some phones can't find faces.

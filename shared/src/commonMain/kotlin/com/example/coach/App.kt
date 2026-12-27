@@ -107,6 +107,9 @@ import com.example.coach.feature.onboarding.VerifyOtpViewModel
 import com.example.coach.feature.onboarding.WelcomeContract
 import com.example.coach.feature.onboarding.WelcomeScreen
 import com.example.coach.feature.onboarding.WelcomeViewModel
+import com.example.coach.feature.onboarding.YourNameContract
+import com.example.coach.feature.onboarding.YourNameScreen
+import com.example.coach.feature.onboarding.YourNameViewModel
 import com.example.coach.feature.practice.PracticeCardContract
 import com.example.coach.feature.practice.PracticeCardViewModel
 import com.example.coach.feature.practice.PracticeContract
@@ -339,7 +342,7 @@ private fun CoachApp() {
                                 verifyOtpViewModel.effect.collect { effect ->
                                     when (effect) {
                                         is VerifyOtpContract.Effect.SessionResolved -> {
-                                            // New accounts go on to the photo, returning ones that
+                                            // New accounts go on to their name and photo, returning ones that
                                             // already have it go straight home.
                                             navViewModel.resetTo(effect.session.startStack())
                                         }
@@ -359,6 +362,28 @@ private fun CoachApp() {
                                     verifyOtpViewModel.handleIntent(intent)
                                 }
                             )
+                        }
+                        entry<Routes.YourName> {
+                            val yourNameViewModel: YourNameViewModel = koinViewModel()
+                            val state by yourNameViewModel.state.collectAsState()
+
+                            LaunchedEffect(yourNameViewModel) {
+                                yourNameViewModel.effect.collect { effect ->
+                                    when (effect) {
+                                        YourNameContract.Effect.NavigateToPhoto -> {
+                                            navViewModel.navigateTo(Routes.SelfieCapture, popUpTo = Routes.Welcome)
+                                        }
+                                        YourNameContract.Effect.NavigateBack -> {
+                                            navViewModel.pop()
+                                        }
+                                        is YourNameContract.Effect.ShowSnackbar -> {
+                                            CoachSnackbarManager.show(effect.message, effect.type)
+                                        }
+                                    }
+                                }
+                            }
+
+                            YourNameScreen(state = state, onIntent = yourNameViewModel::handleIntent)
                         }
                         entry<Routes.SelfieCapture> {
                             val selfieViewModel: SelfieCaptureViewModel = koinViewModel()
