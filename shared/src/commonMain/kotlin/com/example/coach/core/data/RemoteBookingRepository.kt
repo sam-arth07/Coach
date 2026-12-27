@@ -4,6 +4,7 @@ import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
+import com.example.coach.core.model.NextFree
 import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.model.PastSummary
 import com.example.coach.core.model.Progress
@@ -71,8 +72,9 @@ class RemoteBookingRepository(
 
     override suspend fun getFreeTimes(coachId: String): FreeTimes = client.get("/coaches/$coachId/slots").bodyOrThrow()
 
-    override fun nextFreeTimes(): Flow<Result<Map<String, Long>>> = polled(NEXT_FREE_POLL_MS) {
-        client.get("/coaches/next-free").bodyOrThrow<List<NextFreeResponse>>().associate { it.coachId to it.startsAtEpochMs }
+    override fun nextFreeTimes(): Flow<Result<Map<String, NextFree>>> = polled(NEXT_FREE_POLL_MS) {
+        client.get("/coaches/next-free") { parameter("timeZone", TimeZone.currentSystemDefault().id) }
+            .bodyOrThrow<List<NextFreeResponse>>().associate { it.coachId to it.toNextFree() }
     }
 
     override suspend fun isAlertOn(coachId: String): Boolean =

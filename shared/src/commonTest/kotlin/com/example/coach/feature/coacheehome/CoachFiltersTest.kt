@@ -4,6 +4,8 @@ import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.NextFree
+import com.example.coach.core.model.PartOfWeek
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -67,9 +69,24 @@ class CoachFiltersTest {
     fun sortBySoonestFreePutsCoachesWithoutAFreeTimeLast() {
         val soonest = CoachFilters().toggleSoonestFree()
 
-        assertEquals(listOf("c", "b", "a"), coaches.applyFilters(soonest, mapOf("b" to 2L, "c" to 1L)).map { it.id })
+        assertEquals(listOf("c", "b", "a"), coaches.applyFilters(soonest, mapOf("b" to NextFree(2), "c" to NextFree(1))).map { it.id })
         assertEquals(coaches, coaches.applyFilters(soonest))
         assertEquals(CoachFilters(), soonest.toggleSoonestFree())
+    }
+
+    @Test
+    fun onlyCoachesWhoAreFreeWhenTheLearnerIsStay() {
+        val evenings = CoachFilters(freeAt = setOf(PartOfWeek.WEEKDAY_EVENING, PartOfWeek.WEEKEND_EVENING))
+        val nextFree = mapOf(
+            "a" to NextFree(1, setOf(PartOfWeek.WEEKDAY_MORNING)),
+            "b" to NextFree(2, setOf(PartOfWeek.WEEKDAY_MORNING, PartOfWeek.WEEKEND_EVENING))
+        )
+        assertEquals(listOf("b"), coaches.applyFilters(evenings, nextFree).map { it.id })
+        assertEquals(1, evenings.activeCount)
+
+        // Not loaded, or from a backend that doesn't say.
+        assertEquals(coaches, coaches.applyFilters(evenings))
+        assertEquals(coaches, coaches.applyFilters(evenings, mapOf("a" to NextFree(1))))
     }
 
     @Test

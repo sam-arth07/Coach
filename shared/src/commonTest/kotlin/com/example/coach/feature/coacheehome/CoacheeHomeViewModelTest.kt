@@ -10,6 +10,7 @@ import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.NextFree
 import com.example.coach.core.model.QueryThread
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
@@ -141,7 +142,7 @@ class CoacheeHomeViewModelTest {
         val home = loadedHome(signedInAs(UserRole.COACHEE), bookings)
         assertNull(home.state.value.sessionToRepeat)
 
-        bookings.nextFree.value = mapOf("c1" to FUTURE_MS)
+        bookings.nextFree.value = mapOf("c1" to NextFree(FUTURE_MS))
         bookings.cancel("next", "")
         advanceTimeBy(5_000)
         assertEquals("last", home.state.value.sessionToRepeat?.id)
@@ -150,7 +151,7 @@ class CoacheeHomeViewModelTest {
         bookings.nextFree.value = emptyMap()
         advanceTimeBy(5_000)
         assertNull(home.state.value.sessionToRepeat)
-        bookings.nextFree.value = mapOf("c1" to FUTURE_MS)
+        bookings.nextFree.value = mapOf("c1" to NextFree(FUTURE_MS))
         advanceTimeBy(5_000)
         assertEquals("last", home.state.value.sessionToRepeat?.id)
     }

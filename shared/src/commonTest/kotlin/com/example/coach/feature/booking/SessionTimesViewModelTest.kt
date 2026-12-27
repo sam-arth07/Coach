@@ -1,7 +1,9 @@
 package com.example.coach.feature.booking
 
 import com.example.coach.core.auth.AuthState
+import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.link.coachPageUrl
+import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.session.FakeAuthClient
@@ -15,6 +17,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +25,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -37,6 +41,7 @@ class SessionTimesViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private val bookings = FakeBookings()
+    private val profiles = MockCoachProfileRepository()
     private val auth = FakeAuthClient(AuthState.SignedIn("coach-1", null))
     private lateinit var viewModel: SessionTimesViewModel
 
@@ -44,10 +49,24 @@ class SessionTimesViewModelTest {
         val users = FakeUserRepository(listOf(UserRole.COACH), setOf(UserRole.COACH))
         val session = SessionManager(auth, users, InMemorySessionStore(), backgroundScope)
         runCurrent()
-        viewModel = SessionTimesViewModel(bookings, session, users)
+        viewModel = SessionTimesViewModel(bookings, session, users, profiles)
         viewModel.handleIntent(SessionTimesContract.Intent.Load)
         runCurrent()
     }
+
+    /** What is shared, or null. */
+    private fun TestScope.share(): String? {
+        val effects = mutableListOf<SessionTimesContract.Effect>()
+        val collecting = backgroundScope.launch { viewModel.effect.collect { effects += it } }
+        runCurrent()
+        viewModel.handleIntent(SessionTimesContract.Intent.OnShareClicked)
+        advanceTimeBy(1_000)
+        collecting.cancel()
+        return (effects.singleOrNull() as? SessionTimesContract.Effect.ShareText)?.text
+    }
+
+    private suspend fun MockCoachProfileRepository.setListed(isListed: Boolean) =
+        update(profile.value.copy(pricePerSession = 800, deliveryMode = DeliveryMode.REMOTE, availabilitySet = isListed))
 
     private fun first(): OwnTime = viewModel.state.value.shownTimes.first()
 
@@ -126,16 +145,21 @@ class SessionTimesViewModelTest {
     }
 
     @Test
-    fun sharingLeavesOutWhatIsClosed() = runTest {
+    fun sharingHasOnlyWhatCanBeBooked() = runTest {
         open()
-        val effects = mutableListOf<SessionTimesContract.Effect>()
-        backgroundScope.launch { viewModel.effect.collect { effects += it } }
         tapFirst()
-        viewModel.handleIntent(SessionTimesContract.Intent.OnShareClicked)
-        runCurrent()
-        val open = listOf(FUTURE_MS + HOUR_MS, FUTURE_MS + 48 * HOUR_MS)
-        val text = freeTimesText(open, coachPageUrl("1"), TimeZone.currentSystemDefault())
-        assertEquals<List<SessionTimesContract.Effect>>(listOf(SessionTimesContract.Effect.ShareText(text)), effects)
+        // Somebody books one while the screen is open.
+        bookings.freeTimes -= FUTURE_MS + HOUR_MS
+        profiles.setListed(true)
+        val open = listOf(FUTURE_MS + 48 * HOUR_MS)
+        assertEquals(freeTimesText(open, coachPageUrl("1"), TimeZone.currentSystemDefault()), share())
+
+        // A paused coach's page has nothing to book.
+        profiles.setListed(false)
+        assertEquals(freeTimesText(open, null, TimeZone.currentSystemDefault()), share())
+
+        bookings.freeTimes = emptyList()
+        assertNull(share())
         assertFalse(viewModel.state.value.isPreparingShare)
     }
 

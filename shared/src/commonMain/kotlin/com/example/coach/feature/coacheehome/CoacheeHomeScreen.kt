@@ -37,6 +37,7 @@ import com.composables.icons.lucide.Wrench
 import com.example.coach.BuildInfo
 import com.example.coach.core.model.Category
 import com.example.coach.core.model.Coach
+import com.example.coach.core.model.NextFree
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachCard
@@ -67,9 +68,10 @@ fun CoacheeHomeScreen(
     CoachBaseScreen { padding ->
         // Sheets must live inside the CoachBaseScreen content block so they
         // inherit the CoachTheme CompositionLocals provided by CoachBaseScreen.
-        if (state.isFilterSheetOpen) {
+        state.openFilterSection?.let { section ->
             FilterSortSheet(
                 current = state.filters,
+                openAt = section,
                 categories = state.categories,
                 onApply = { onIntent(CoacheeHomeContract.Intent.OnFiltersApplied(it)) },
                 onDismiss = { onIntent(CoacheeHomeContract.Intent.OnFilterSheetDismissed) }
@@ -238,7 +240,7 @@ private fun LazyListScope.searchResults(
         CoachListItem(
             coach = coach,
             isSaved = coach.id in savedIds,
-            nextFreeEpochMs = state.nextFree[coach.id],
+            nextFreeEpochMs = state.nextFree[coach.id]?.startsAtEpochMs,
             onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(coach.id)) },
             onSaveClick = { onIntent(CoacheeHomeContract.Intent.OnSaveClicked(coach)) },
             modifier = Modifier.padding(bottom = CoachTheme.spacing.small)
@@ -534,7 +536,7 @@ private fun FilterChipRow(
     state: CoacheeHomeContract.State,
     onIntent: (CoacheeHomeContract.Intent) -> Unit
 ) {
-    val openSheet = { onIntent(CoacheeHomeContract.Intent.OnFilterChipClicked) }
+    val open = { section: FilterSection -> onIntent(CoacheeHomeContract.Intent.OnFilterChipClicked(section)) }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
         item {
             CoachFilterChip(
@@ -544,7 +546,7 @@ private fun FilterChipRow(
                     "Filter & Sort"
                 },
                 selected = state.filters.activeCount > 0,
-                onClick = openSheet,
+                onClick = { open(FilterSection.SORT_BY) },
                 leadingIcon = Lucide.SlidersHorizontal
             )
         }
@@ -572,28 +574,35 @@ private fun FilterChipRow(
             CoachFilterChip(
                 label = "Category",
                 selected = state.filters.categoryIds.isNotEmpty(),
-                onClick = openSheet
+                onClick = { open(FilterSection.CATEGORY) }
+            )
+        }
+        item {
+            CoachFilterChip(
+                label = "When",
+                selected = state.filters.freeAt.isNotEmpty(),
+                onClick = { open(FilterSection.WHEN) }
             )
         }
         item {
             CoachFilterChip(
                 label = "Delivery",
                 selected = state.filters.deliveryModes.isNotEmpty(),
-                onClick = openSheet
+                onClick = { open(FilterSection.DELIVERY) }
             )
         }
         item {
             CoachFilterChip(
                 label = "Audience",
                 selected = state.filters.audienceTypes.isNotEmpty(),
-                onClick = openSheet
+                onClick = { open(FilterSection.AUDIENCE) }
             )
         }
         item {
             CoachFilterChip(
                 label = "Batch",
                 selected = state.filters.batchTypes.isNotEmpty(),
-                onClick = openSheet
+                onClick = { open(FilterSection.BATCH) }
             )
         }
     }
@@ -657,7 +666,7 @@ private fun LoadingRow(modifier: Modifier = Modifier) {
 private fun CoachRow(
     coaches: List<Coach>,
     savedIds: Set<String>,
-    nextFree: Map<String, Long>,
+    nextFree: Map<String, NextFree>,
     onIntent: (CoacheeHomeContract.Intent) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -666,7 +675,7 @@ private fun CoachRow(
             DiscoveryCoachCard(
                 coach = coach,
                 isSaved = coach.id in savedIds,
-                nextFreeEpochMs = nextFree[coach.id],
+                nextFreeEpochMs = nextFree[coach.id]?.startsAtEpochMs,
                 onClick = { onIntent(CoacheeHomeContract.Intent.OnCoachClicked(coach.id)) },
                 onSaveClick = { onIntent(CoacheeHomeContract.Intent.OnSaveClicked(coach)) },
                 modifier = Modifier.weight(1f)

@@ -109,14 +109,14 @@ class CoacheeHomeViewModel(
             CoacheeHomeContract.Intent.Refresh -> loadHome()
 
             // Filter sheet
-            CoacheeHomeContract.Intent.OnFilterChipClicked ->
-                _state.update { it.copy(isFilterSheetOpen = true) }
+            is CoacheeHomeContract.Intent.OnFilterChipClicked ->
+                _state.update { it.copy(openFilterSection = intent.section) }
 
             CoacheeHomeContract.Intent.OnFilterSheetDismissed ->
-                _state.update { it.copy(isFilterSheetOpen = false) }
+                _state.update { it.copy(openFilterSection = null) }
 
             is CoacheeHomeContract.Intent.OnFiltersApplied -> _state.update { s ->
-                s.copy(filters = intent.filters, isFilterSheetOpen = false).filtered()
+                s.copy(filters = intent.filters, openFilterSection = null).filtered()
             }
 
             is CoacheeHomeContract.Intent.OnSaveClicked -> toggleSaved(intent.coach)

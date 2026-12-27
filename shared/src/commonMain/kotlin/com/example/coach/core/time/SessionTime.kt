@@ -4,6 +4,7 @@ import com.example.coach.core.model.Booking
 import com.example.coach.core.model.MINUTES_PER_DAY
 import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -18,6 +19,10 @@ private val LocalDateTime.minuteOfDay: Int get() = hour * 60 + minute
 
 /** The day an instant falls on. */
 fun Long.dateIn(timeZone: TimeZone): LocalDate = inZone(timeZone).date
+
+fun Long.hourIn(timeZone: TimeZone): Int = inZone(timeZone).hour
+
+fun Long.isWeekendIn(timeZone: TimeZone): Boolean = dateIn(timeZone).dayOfWeek in setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
 
 /** "Mon 28" */
 fun LocalDate.dayLabel(): String = "${dayOfWeek.name.shortName()} $day"

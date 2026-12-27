@@ -8,6 +8,7 @@ import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
+import com.example.coach.core.model.NextFree
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.model.PastSummary
@@ -87,9 +88,9 @@ internal class FakeBookings(vararg bookings: Booking) : BookingRepository {
 
     override suspend fun getFreeTimes(coachId: String) = FreeTimes(60, freeTimes)
 
-    val nextFree = MutableStateFlow(emptyMap<String, Long>())
+    val nextFree = MutableStateFlow(emptyMap<String, NextFree>())
 
-    override fun nextFreeTimes(): Flow<Result<Map<String, Long>>> =
+    override fun nextFreeTimes(): Flow<Result<Map<String, NextFree>>> =
         nextFree.map { times -> failure?.let { Result.failure(it) } ?: Result.success(times) }
 
     var laterWeeks = emptyList<Long>()

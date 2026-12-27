@@ -3,8 +3,10 @@ package com.example.coach.feature.booking
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.BookingRepository
+import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.UserRepository
 import com.example.coach.core.link.coachPageUrl
+import com.example.coach.core.model.ListingStatus
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.session.SessionManager
@@ -29,7 +31,8 @@ import kotlinx.datetime.TimeZone
 class SessionTimesViewModel(
     private val bookingRepository: BookingRepository,
     private val session: SessionManager,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val profileRepository: CoachProfileRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SessionTimesContract.State())
@@ -78,11 +81,19 @@ class SessionTimesViewModel(
         _state.update { it.copy(isPreparingShare = true) }
         viewModelScope.launch {
             try {
-                val pageUrl = coachPageUrl(userRepository.getId())
+                // Some may have been booked since the screen was opened.
+                requests.withLock {
+                    val own = bookingRepository.getOwnTimes()
+                    _state.update { it.copy(times = own.times) }
+                }
                 val now = Clock.System.now().toEpochMilliseconds()
                 val times = _state.value.openTimes.filter { it > now }
-                val text = freeTimesText(times, pageUrl, _state.value.timeZone)
-                _effect.emit(SessionTimesContract.Effect.ShareText(text))
+                if (times.isEmpty()) {
+                    CoachSnackbarManager.show("You have no free times left to share", CoachSnackbarType.Info)
+                } else {
+                    val text = freeTimesText(times, bookablePageUrl(), _state.value.timeZone)
+                    _effect.emit(SessionTimesContract.Effect.ShareText(text))
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -91,6 +102,13 @@ class SessionTimesViewModel(
                 _state.update { it.copy(isPreparingShare = false) }
             }
         }
+    }
+
+    /** Null while nobody can book there, because the coach is paused or the profile lacks something. */
+    private suspend fun bookablePageUrl(): String? {
+        profileRepository.ensureLoaded()
+        if (profileRepository.profile.value.listingStatus != ListingStatus.LISTED) return null
+        return coachPageUrl(userRepository.getId())
     }
 
     /** Shows at once, and is taken back if saving it fails. */

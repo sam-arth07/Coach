@@ -30,6 +30,7 @@ import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.Category
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.PartOfWeek
 import com.example.coach.designsystem.components.CoachButton
 import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachCheckbox
@@ -37,31 +38,24 @@ import com.example.coach.designsystem.components.CoachModalBottomSheet
 import com.example.coach.designsystem.components.CoachRadioButton
 import com.example.coach.designsystem.theme.CoachTheme
 
-private enum class FilterSection(val label: String) {
-    SORT_BY("Sort By"),
-    CATEGORY("Category"),
-    DELIVERY("Delivery"),
-    AUDIENCE("Audience"),
-    BATCH("Batch")
-}
-
 /**
  * Playo-style master-detail filter sheet.
  *
  * Left rail: section labels. Right pane: options for the selected section.
  * Nothing applies until the user taps SEE RESULT; RESET reverts the draft to
- * a blank [CoachFilters].
+ * a blank [CoachFilters]. It opens with the options of [openAt].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilterSortSheet(
     current: CoachFilters,
+    openAt: FilterSection,
     categories: List<Category>,
     onApply: (CoachFilters) -> Unit,
     onDismiss: () -> Unit
 ) {
     var draft by remember(current) { mutableStateOf(current) }
-    var selectedSection by remember { mutableStateOf(FilterSection.SORT_BY) }
+    var selectedSection by remember { mutableStateOf(openAt) }
 
     CoachModalBottomSheet(onDismissRequest = onDismiss) {
         // Sheet title
@@ -121,6 +115,7 @@ fun FilterSortSheet(
                     FilterSection.CATEGORY -> CategoryPane(
                         draft = draft, categories = categories, onDraftChange = { draft = it }
                     )
+                    FilterSection.WHEN -> WhenPane(draft = draft, onDraftChange = { draft = it })
                     FilterSection.DELIVERY -> DeliveryPane(draft = draft, onDraftChange = { draft = it })
                     FilterSection.AUDIENCE -> AudiencePane(draft = draft, onDraftChange = { draft = it })
                     FilterSection.BATCH -> BatchPane(draft = draft, onDraftChange = { draft = it })
@@ -251,6 +246,25 @@ private fun CategoryPane(
                 onDraftChange(draft.copy(categoryIds = updated))
             },
             label = category.name,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun WhenPane(draft: CoachFilters, onDraftChange: (CoachFilters) -> Unit) {
+    Text(
+        text = "Coaches with a free time in the next two weeks on",
+        style = CoachTheme.typography.bodyMedium,
+        color = CoachTheme.colors.textSecondary
+    )
+    PartOfWeek.entries.forEach { part ->
+        CoachCheckbox(
+            checked = part in draft.freeAt,
+            onCheckedChange = { isPicked ->
+                onDraftChange(draft.copy(freeAt = if (isPicked) draft.freeAt + part else draft.freeAt - part))
+            },
+            label = part.label,
             modifier = Modifier.fillMaxWidth()
         )
     }
