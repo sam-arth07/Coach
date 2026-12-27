@@ -76,6 +76,9 @@ data class FreeTimeAlertBody(val on: Boolean)
 data class PaidRequestBody(val paid: Boolean)
 
 @Serializable
+data class NoteRequestBody(val note: String)
+
+@Serializable
 data class SummaryRequestBody(val summary: String)
 
 @Serializable

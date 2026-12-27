@@ -186,6 +186,38 @@ class SessionsViewModelTest {
     }
 
     @Test
+    fun theLearnerChangesTheirNoteUntilTheSessionStarts() = runTest {
+        val bookings = FakeBookings(booking("b1"), *past.toTypedArray())
+        val learner = SessionDetailViewModel(bookings, MockLearnerRepository(), signedInAs(UserRole.COACHEE))
+        val coach = SessionDetailViewModel(bookings, MockLearnerRepository(), signedInAs(UserRole.COACH))
+        listOf(learner, coach).forEach { it.handleIntent(SessionDetailContract.Intent.Load("b1")) }
+        runCurrent()
+        assertTrue(learner.state.value.canChangeNote)
+        assertFalse(coach.state.value.canChangeNote)
+
+        // A failure keeps what they typed, for another try.
+        bookings.noteFailure = ApiException("no connection")
+        learner.handleIntent(SessionDetailContract.Intent.OnChangeNoteClicked)
+        learner.handleIntent(SessionDetailContract.Intent.OnNoteChanged(" My knee hurts "))
+        learner.handleIntent(SessionDetailContract.Intent.OnNoteSaved)
+        runCurrent()
+        assertEquals(" My knee hurts ", learner.state.value.noteText)
+        assertFalse(learner.state.value.isEditingNote || learner.state.value.isSavingNote)
+
+        bookings.noteFailure = null
+        learner.handleIntent(SessionDetailContract.Intent.OnChangeNoteClicked)
+        learner.handleIntent(SessionDetailContract.Intent.OnNoteSaved)
+        runCurrent()
+        assertEquals("My knee hurts", coach.state.value.booking?.note)
+        assertNull(learner.state.value.noteDraft)
+        assertFalse(learner.state.value.isEditingNote)
+
+        learner.handleIntent(SessionDetailContract.Intent.Load("p1"))
+        runCurrent()
+        assertFalse(learner.state.value.canChangeNote)
+    }
+
+    @Test
     fun onlyTheLearnerBooksAgainOnceASessionIsOver() = runTest {
         val bookings = FakeBookings(booking("b1"), *past.toTypedArray())
         val learner = SessionDetailViewModel(bookings, MockLearnerRepository(), signedInAs(UserRole.COACHEE))

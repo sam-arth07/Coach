@@ -92,6 +92,8 @@ Adding a screen requires touching four places:
 
 A coach can open the chat with a reminder to pay typed in, and either side with "I'm running late" around the start (`PreparedMessages.kt`); `Routes.Queries(draft)` does that for any prepared message, and it is never sent on its own.
 
+The learner can change the note they booked with until the session starts (`setNote`, on `SessionDetail*`).
+
 After a session the coach can write a summary for the learner (`SessionSummary*`, `Booking.summary`), which both see on the session, followed by the ones of their earlier sessions. It is not the private note below.
 
 The next sessions are also kept on the phone (`SavedSessions`), because the backend can take a minute to wake up and people look up a session on the way to it. A screen shows `savedUpcoming()` until the newest arrive, and says so if they don't (`isOutOfDate`). The list of chats, a learner's practice tasks, the coaches on their home screen and the coach's profile on theirs do the same. The kept profile is only to look at: saving one built from it would undo later changes. All of it goes through `AccountCache`, which is forgotten with the account and isn't backed up; use it for anything else to show at launch.

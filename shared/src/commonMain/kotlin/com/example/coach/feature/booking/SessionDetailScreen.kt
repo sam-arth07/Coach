@@ -61,14 +61,7 @@ fun SessionDetailScreen(
             JoinSession(state, otherFirstName, onIntent)
             if (state.canSetPaid) PaidSwitch(state, onIntent)
             SummaryOfSession(state, booking, otherFirstName, onIntent)
-            if (booking.note.isNotBlank()) {
-                BookingSectionTitle(if (state.isCoachView) "Their note" else "Your note")
-                Text(
-                    text = booking.note,
-                    style = CoachTheme.typography.bodyMedium,
-                    color = CoachTheme.colors.textSecondary
-                )
-            }
+            LearnersNote(state, booking, otherFirstName, onIntent)
             if (!booking.accountDeleted) state.learner?.let { LearnerSoFar(it) }
             EarlierSummaries(state, onIntent)
             if (state.canRate) {
@@ -81,6 +74,7 @@ fun SessionDetailScreen(
             if (state.canBookAgain) BookAgainButtons(state, onIntent)
             SessionActions(state, booking, otherFirstName, onIntent)
         }
+        if (state.isEditingNote) NoteDialog(state, otherFirstName, onIntent)
         if (state.isConfirmingCancel) {
             val start = booking.startsAtEpochMs.startLabel(TimeZone.currentSystemDefault())
             CoachConfirmDialog(
@@ -101,6 +95,53 @@ fun SessionDetailScreen(
                 )
             }
         }
+    }
+}
+
+/** What the learner wants the coach to know. They can change it until the session starts. */
+@Composable
+private fun ColumnScope.LearnersNote(
+    state: SessionDetailContract.State,
+    booking: Booking,
+    coachFirstName: String,
+    onIntent: (SessionDetailContract.Intent) -> Unit
+) {
+    if (booking.note.isBlank() && !state.canChangeNote) return
+    BookingSectionTitle(if (state.isCoachView) "Their note" else "Your note")
+    SecondaryText(booking.note.ifBlank { "Tell $coachFirstName what you want to work on, or anything they should know." })
+    if (state.canChangeNote) {
+        CoachButton(
+            text = if (booking.note.isBlank()) "Add a note" else "Change note",
+            onClick = { onIntent(SessionDetailContract.Intent.OnChangeNoteClicked) },
+            variant = CoachButtonVariant.Outlined,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun NoteDialog(
+    state: SessionDetailContract.State,
+    coachFirstName: String,
+    onIntent: (SessionDetailContract.Intent) -> Unit
+) {
+    CoachConfirmDialog(
+        title = "Your note",
+        message = "$coachFirstName sees it on the session and gets a notification.",
+        confirmText = "Save",
+        dismissText = "Not now",
+        onConfirm = { onIntent(SessionDetailContract.Intent.OnNoteSaved) },
+        onDismiss = { onIntent(SessionDetailContract.Intent.OnNoteDismissed) },
+        isConfirming = state.isSavingNote
+    ) {
+        CoachCounterTextField(
+            value = state.noteText,
+            onValueChange = { onIntent(SessionDetailContract.Intent.OnNoteChanged(it)) },
+            maxLength = MAX_NOTE_LENGTH,
+            placeholder = "For example, your level or a goal",
+            minLines = 3,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

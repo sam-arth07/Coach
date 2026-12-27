@@ -27,6 +27,10 @@ interface SessionDetailContract {
         val isConfirmingCancel: Boolean = false,
         val cancelReason: String = "",
         val isCancelling: Boolean = false,
+        val isEditingNote: Boolean = false,
+        /** What the learner typed and didn't save, also after closing the dialog. Null when there is nothing. */
+        val noteDraft: String? = null,
+        val isSavingNote: Boolean = false,
         /** What the coach just switched to, until it is saved. */
         val savingPaid: Boolean? = null
     ) {
@@ -41,6 +45,10 @@ interface SessionDetailContract {
 
         /** Only the learner moves a session, because the coach doesn't know when they are free. */
         val canMove: Boolean get() = !isCoachView && canCancel && booking?.accountDeleted == false
+
+        /** The learner's own words, which the coach reads before the session. */
+        val canChangeNote: Boolean get() = canMove
+        val noteText: String get() = noteDraft ?: booking?.note.orEmpty()
 
         private val isAhead: Boolean get() = booking != null && booking.upcoming && !booking.accountDeleted
 
@@ -104,6 +112,13 @@ interface SessionDetailContract {
         data class OnCancelReasonChanged(val text: String) : CancelIntent
         data object OnCancelConfirmed : CancelIntent
         data object OnCancelDismissed : CancelIntent
+
+        /** The learner's note for the coach. */
+        sealed interface NoteIntent : Intent
+        data object OnChangeNoteClicked : NoteIntent
+        data class OnNoteChanged(val text: String) : NoteIntent
+        data object OnNoteSaved : NoteIntent
+        data object OnNoteDismissed : NoteIntent
 
         data object OnBackClicked : Intent
     }

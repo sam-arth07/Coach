@@ -12,6 +12,7 @@ import com.example.coach.core.network.CreateBookingRequestBody
 import com.example.coach.core.network.FreeTimeAlertBody
 import com.example.coach.core.network.MoveBookingRequestBody
 import com.example.coach.core.network.NextFreeResponse
+import com.example.coach.core.network.NoteRequestBody
 import com.example.coach.core.network.PagedResponse
 import com.example.coach.core.network.PaidRequestBody
 import com.example.coach.core.network.SummaryRequestBody
@@ -123,6 +124,10 @@ class RemoteBookingRepository(
 
     private val _edits = MutableSharedFlow<Booking>()
     override val edits = _edits.asSharedFlow()
+
+    override suspend fun setNote(id: String, note: String): Booking =
+        client.put("/bookings/$id/note") { setBody(NoteRequestBody(note)) }
+            .bodyOrThrow<Booking>().also { refresh() }
 
     override suspend fun setPaid(id: String, paid: Boolean): Booking =
         client.put("/bookings/$id/paid") { setBody(PaidRequestBody(paid)) }

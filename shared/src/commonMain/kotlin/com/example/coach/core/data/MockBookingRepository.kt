@@ -183,6 +183,8 @@ class MockBookingRepository(
     private val _edits = MutableSharedFlow<Booking>()
     override val edits = _edits.asSharedFlow()
 
+    override suspend fun setNote(id: String, note: String): Booking = edit(id) { it.copy(note = note) }
+
     override suspend fun setPaid(id: String, paid: Boolean): Booking = edit(id) { it.copy(paid = paid) }
 
     override suspend fun setSummary(id: String, summary: String): Booking = edit(id) { it.copy(summary = summary) }
