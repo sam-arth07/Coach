@@ -1165,6 +1165,8 @@ private fun CoachApp() {
                             val sessionTimesViewModel: SessionTimesViewModel = koinViewModel()
                             val state by sessionTimesViewModel.state.collectAsState()
 
+                            val shareText = rememberShareText()
+
                             LaunchedEffect(sessionTimesViewModel) {
                                 sessionTimesViewModel.handleIntent(SessionTimesContract.Intent.Load)
                             }
@@ -1178,6 +1180,7 @@ private fun CoachApp() {
                                         SessionTimesContract.Effect.NavigateToHours -> {
                                             navViewModel.navigateTo(Routes.SessionHours)
                                         }
+                                        is SessionTimesContract.Effect.ShareText -> shareText(effect.text)
                                     }
                                 }
                             }

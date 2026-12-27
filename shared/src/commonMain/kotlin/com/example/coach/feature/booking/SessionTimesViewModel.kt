@@ -3,12 +3,15 @@ package com.example.coach.feature.booking
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.BookingRepository
+import com.example.coach.core.data.UserRepository
+import com.example.coach.core.link.coachPageUrl
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.network.ApiException
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.time.startLabel
 import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachSnackbarType
+import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -25,7 +28,8 @@ import kotlinx.datetime.TimeZone
 /** ViewModel for closing single times, implementing MVI via [SessionTimesContract]. */
 class SessionTimesViewModel(
     private val bookingRepository: BookingRepository,
-    private val session: SessionManager
+    private val session: SessionManager,
+    private val userRepository: UserRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SessionTimesContract.State())
@@ -43,6 +47,7 @@ class SessionTimesViewModel(
             SessionTimesContract.Intent.Load -> load()
             is SessionTimesContract.Intent.OnDaySelected -> _state.update { it.copy(pickedDay = intent.day) }
             is SessionTimesContract.Intent.OnTimeClicked -> toggle(intent.time)
+            SessionTimesContract.Intent.OnShareClicked -> share()
             SessionTimesContract.Intent.OnHoursClicked -> emit(SessionTimesContract.Effect.NavigateToHours)
             SessionTimesContract.Intent.OnBackClicked -> emit(SessionTimesContract.Effect.NavigateBack)
         }
@@ -64,6 +69,26 @@ class SessionTimesViewModel(
                 throw e
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load your times") }
+            }
+        }
+    }
+
+    private fun share() {
+        if (_state.value.isPreparingShare) return
+        _state.update { it.copy(isPreparingShare = true) }
+        viewModelScope.launch {
+            try {
+                val pageUrl = coachPageUrl(userRepository.getId())
+                val now = Clock.System.now().toEpochMilliseconds()
+                val times = _state.value.openTimes.filter { it > now }
+                val text = freeTimesText(times, pageUrl, _state.value.timeZone)
+                _effect.emit(SessionTimesContract.Effect.ShareText(text))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                CoachSnackbarManager.show(e.message ?: "Couldn't share your times", CoachSnackbarType.Error)
+            } finally {
+                _state.update { it.copy(isPreparingShare = false) }
             }
         }
     }

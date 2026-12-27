@@ -187,7 +187,7 @@ private fun CoachShortcuts(onIntent: (SessionsContract.Intent) -> Unit) {
             modifier = Modifier.weight(1f)
         )
         CoachButton(
-            text = "Close a time",
+            text = "My free times",
             onClick = { onIntent(SessionsContract.Intent.OnCloseTimeClicked) },
             variant = CoachButtonVariant.Outlined,
             modifier = Modifier.weight(1f)
