@@ -6,6 +6,7 @@ import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.CircleX
 import com.composables.icons.lucide.Dumbbell
+import com.composables.icons.lucide.IndianRupee
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageCircle
 import com.composables.icons.lucide.StickyNote
@@ -44,6 +45,13 @@ private fun personActions(
         }
     )
     if (booking.accountDeleted) return@buildList
+    if (state.canRemindToPay) {
+        add(
+            CoachAction("Remind $otherFirstName to pay", Lucide.IndianRupee) {
+                onIntent(SessionDetailContract.Intent.OnRemindToPayClicked)
+            }
+        )
+    }
     add(
         CoachAction(if (state.isCoachView) "Practice for $otherFirstName" else "Your practice", Lucide.Dumbbell) {
             onIntent(SessionDetailContract.Intent.OnPracticeClicked)

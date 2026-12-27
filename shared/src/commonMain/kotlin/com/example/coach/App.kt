@@ -744,7 +744,7 @@ private fun CoachApp() {
                             val state by queriesViewModel.state.collectAsState()
 
                             LaunchedEffect(key) {
-                                queriesViewModel.handleIntent(QueriesContract.Intent.Load(key.threadId, key.rate))
+                                queriesViewModel.handleIntent(QueriesContract.Intent.Load(key.threadId, key.rate, key.draft))
                             }
 
                             DisposableEffect(state.selectedThread?.id) {
@@ -979,7 +979,7 @@ private fun CoachApp() {
                                 sessionDetailViewModel.effect.collect { effect ->
                                     when (effect) {
                                         is SessionDetailContract.Effect.NavigateToChat -> {
-                                            navViewModel.navigateTo(Routes.Queries(effect.threadId, effect.rate))
+                                            navViewModel.navigateTo(Routes.Queries(effect.threadId, effect.rate, effect.draft))
                                         }
                                         is SessionDetailContract.Effect.NavigateToBookSession -> {
                                             navViewModel.navigateTo(Routes.BookSession(effect.coachId, effect.startsAtEpochMs))

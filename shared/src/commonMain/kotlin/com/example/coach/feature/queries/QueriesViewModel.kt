@@ -86,7 +86,12 @@ class QueriesViewModel(
     private var hasLoaded = false
 
     /** @param isFromRoute The screen was opened for it, instead of being open already. */
-    private class Request(val threadId: String, val rate: Boolean = false, val isFromRoute: Boolean = false)
+    private class Request(
+        val threadId: String,
+        val rate: Boolean = false,
+        val draft: String = "",
+        val isFromRoute: Boolean = false
+    )
 
     fun handleIntent(intent: QueriesContract.Intent) {
         when (intent) {
@@ -147,7 +152,7 @@ class QueriesViewModel(
         loadJob?.cancel()
         // The screen loads again when it is recreated. By then the chat may have been closed.
         if (!hasLoaded && intent.threadId != null) {
-            requested = Request(intent.threadId, intent.rate, isFromRoute = true)
+            requested = Request(intent.threadId, intent.rate, intent.draft, isFromRoute = true)
             // It can be newer than the inbox that is already here.
             queriesRepository.refreshInbox()
         }
@@ -209,7 +214,7 @@ class QueriesViewModel(
         val thread = (_state.value.threads + listOfNotNull(fetched)).firstOrNull { it.id == request.threadId } ?: return
         val isFirstChat = _state.value.selectedThread == null
         openThread(thread)
-        _state.update { it.copy(isOnlyChat = isFirstChat && request.isFromRoute) }
+        _state.update { it.copy(isOnlyChat = isFirstChat && request.isFromRoute, draftMessage = request.draft) }
         if (request.rate) openRating()
     }
 
