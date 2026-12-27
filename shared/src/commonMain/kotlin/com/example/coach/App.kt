@@ -202,7 +202,7 @@ private fun CoachApp() {
             // A session can end on any screen, by choice or because it expired.
             LaunchedEffect(session) {
                 session.signOuts.collect { reason ->
-                    navViewModel.resetTo(Routes.Landing)
+                    navViewModel.signOut()
                     when (reason) {
                         SignOutReason.Requested -> Unit
                         SignOutReason.Expired -> CoachSnackbarManager.show(

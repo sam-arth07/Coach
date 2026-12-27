@@ -104,6 +104,12 @@ class NavViewModel : ViewModel() {
         resetTo(if (coachId != null && stack == listOf(Routes.CoacheeHome)) stack + Routes.CoachDetail(coachId) else stack)
     }
 
+    /** Back to where a guest starts, without what the last person wanted. */
+    fun signOut() {
+        coachAfterSignUp = null
+        resetTo(Routes.Landing)
+    }
+
     fun pop() {
         if (backStack.size > 1) backStack = backStack.dropLast(1)
     }
