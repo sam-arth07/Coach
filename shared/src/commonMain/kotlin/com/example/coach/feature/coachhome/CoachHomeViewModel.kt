@@ -5,15 +5,18 @@ import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.BookingRepository
 import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.QueriesRepository
+import com.example.coach.core.model.CoachProfile
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.ProfileSection
 import com.example.coach.core.session.AccountDataException
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -32,8 +35,17 @@ class CoachHomeViewModel(
     private val _effect = MutableSharedFlow<CoachHomeContract.Effect>()
     val effect = _effect.asSharedFlow()
 
+    private var profileJob: Job? = null
+    private var availabilityJob: Job? = null
+
+    /** The last one that came from the repository, saved or loaded. */
+    private var received = profileRepository.savedProfile()
+
+    /** Where the coach put the switch, until that is saved. */
+    private var wantedAvailability: Boolean? = null
+
     init {
-        _state.update { it.copy(profile = profileRepository.savedProfile()) }
+        showProfile()
         loadProfile()
         viewModelScope.launch {
             queriesRepository.coachStats().collect { stats -> _state.update { it.copy(stats = stats) } }
@@ -62,18 +74,27 @@ class CoachHomeViewModel(
     }
 
     private fun loadProfile() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = it.profile == null, error = null) }
+        profileJob?.cancel()
+        _state.update { it.copy(isLoading = it.profile == null, error = null) }
+        profileJob = viewModelScope.launch {
+            var hasFailed = false
             try {
                 profileRepository.ensureLoaded()
             } catch (e: AccountDataException) {
+                hasFailed = true
                 _state.update { it.copy(isLoading = false, error = e.message) }
-                return@launch
             }
-            profileRepository.profile.collect { profile ->
-                _state.update { it.copy(profile = profile, isLoading = false) }
+            // After a failure it is blank until another screen has loaded it.
+            profileRepository.profile.dropWhile { hasFailed && it == CoachProfile() }.collect { profile ->
+                received = profile
+                _state.update { it.copy(isLoading = false, error = null) }
+                showProfile()
             }
         }
+    }
+
+    private fun showProfile() = _state.update { state ->
+        state.copy(profile = received?.let { it.copy(availabilitySet = wantedAvailability ?: it.availabilitySet) })
     }
 
     fun handleIntent(intent: CoachHomeContract.Intent) {
@@ -104,15 +125,16 @@ class CoachHomeViewModel(
         viewModelScope.launch { _effect.emit(effect) }
     }
 
+    /** The switch moves at once, and goes back if it couldn't be saved. */
     private fun toggleAvailability() {
-        // The other way from what the switch shows, which may be from earlier.
-        val shown = _state.value.profile
-        viewModelScope.launch {
+        val shown = _state.value.profile ?: return
+        wantedAvailability = !shown.availabilitySet
+        showProfile()
+        if (availabilityJob?.isActive == true) return
+        availabilityJob = viewModelScope.launch {
             try {
                 profileRepository.ensureLoaded()
-                val profile = profileRepository.profile.value
-                profileRepository.update(profile.copy(availabilitySet = !(shown ?: profile).availabilitySet))
-                if (_state.value.error != null) loadProfile()
+                saveAvailability()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -122,7 +144,20 @@ class CoachHomeViewModel(
                         CoachSnackbarType.Error
                     )
                 )
+            } finally {
+                wantedAvailability = null
+                showProfile()
             }
         }
+    }
+
+    /** Again if the switch was moved meanwhile. */
+    private suspend fun saveAvailability() {
+        do {
+            val profile = profileRepository.profile.value
+            val wanted = wantedAvailability ?: return
+            if (profile.availabilitySet != wanted) profileRepository.update(profile.copy(availabilitySet = wanted))
+            received = profileRepository.profile.value
+        } while (wantedAvailability != wanted)
     }
 }
