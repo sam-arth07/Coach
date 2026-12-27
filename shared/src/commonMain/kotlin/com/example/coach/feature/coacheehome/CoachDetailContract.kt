@@ -37,7 +37,8 @@ interface CoachDetailContract {
 
         /** The learner's own goes first, since a notification brings them here for the answer to it. Then the ones that say something. */
         private val sortedReviews: List<Review>
-            get() = listOfNotNull(myReview) +
+            // The listed copy may be newer, for example with the answer.
+            get() = listOfNotNull(reviews.find { it.id == myReview?.id } ?: myReview) +
                 reviews.filter { it.id != myReview?.id }.sortedByDescending { it.comment.isNotBlank() }
 
         /** A few at first, so that the rest of the page stays within reach. */

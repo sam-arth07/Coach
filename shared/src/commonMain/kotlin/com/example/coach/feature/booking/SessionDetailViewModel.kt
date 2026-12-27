@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -209,13 +210,21 @@ class SessionDetailViewModel(
         learnerJob = viewModelScope.launch {
             try {
                 val learner = learnerRepository.get(booking.threadId)
-                _state.update { it.copy(learner = learner) }
+                val isFirst = learner.sessionsDone == 0 && isNextTogether(booking)
+                _state.update { it.copy(learner = learner, isFirstTogether = isFirst) }
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("SwallowedException") e: Exception) {
                 // The button to the notes shows the error if it is still there.
             }
         }
+    }
+
+    /** A learner can book several weeks at once. */
+    private suspend fun isNextTogether(booking: Booking): Boolean {
+        val upcoming = bookingRepository.upcoming(asCoach = true).first().getOrNull()
+            ?: bookingRepository.savedUpcoming(asCoach = true)
+        return upcoming.none { it.threadId == booking.threadId && it.startsAtEpochMs < booking.startsAtEpochMs }
     }
 
     /** The page works without them, so a failure isn't shown. Opening the page again tries again. */

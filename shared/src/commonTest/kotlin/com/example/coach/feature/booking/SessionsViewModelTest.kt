@@ -25,6 +25,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -180,6 +181,19 @@ class SessionsViewModelTest {
             SessionDetailContract.Effect.NavigateToSuggestTime(session.threadId, session.coachId, session.coacheeName),
             effect.await()
         )
+    }
+
+    @Test
+    fun onlyTheFirstOfSeveralNewSessionsIsForAWelcome() = runTest {
+        val bookings = FakeBookings(booking("week1"), booking("week2", FUTURE_MS + 7 * 24 * HOUR_MS))
+        suspend fun canWelcome(id: String): Boolean {
+            val detail = SessionDetailViewModel(bookings, MockLearnerRepository(), signedInAs(UserRole.COACH))
+            detail.handleIntent(SessionDetailContract.Intent.Load(id))
+            advanceTimeBy(1_000)
+            return detail.state.value.canWelcome
+        }
+        assertTrue(canWelcome("week1"))
+        assertFalse(canWelcome("week2"))
     }
 
     @Test

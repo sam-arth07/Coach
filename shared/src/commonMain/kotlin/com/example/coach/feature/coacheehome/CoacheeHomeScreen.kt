@@ -45,8 +45,8 @@ import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachEmptyState
 import com.example.coach.designsystem.components.CoachFilterChip
 import com.example.coach.designsystem.components.CoachProfileAvatar
+import com.example.coach.designsystem.components.CoachSearchField
 import com.example.coach.designsystem.components.CoachShimmerBox
-import com.example.coach.designsystem.components.CoachTextField
 import com.example.coach.designsystem.theme.CoachTheme
 import com.example.coach.feature.booking.NextSessionCard
 import com.example.coach.feature.booking.currentMinute
@@ -133,17 +133,10 @@ private fun HomeTop(
         }
 
         // Search bar
-        CoachTextField(
-            value = state.searchQuery,
-            onValueChange = { onIntent(CoacheeHomeContract.Intent.OnSearchQueryChanged(it)) },
-            placeholder = "What do you want to learn?",
-            leadingIcon = {
-                Icon(
-                    imageVector = Lucide.Search,
-                    contentDescription = "Search",
-                    tint = CoachTheme.colors.textSecondary
-                )
-            }
+        CoachSearchField(
+            query = state.searchQuery,
+            onQueryChange = { onIntent(CoacheeHomeContract.Intent.OnSearchQueryChanged(it)) },
+            placeholder = "What do you want to learn?"
         )
 
         Spacer(Modifier.height(CoachTheme.spacing.large))
@@ -276,12 +269,13 @@ private fun NoSearchResults(
                 onAction = { onIntent(CoacheeHomeContract.Intent.OnSearchRetried) }
             )
         } else {
-            Spacer(Modifier.height(CoachTheme.spacing.large))
-            Text(
-                text = "No coaches found for \"${state.searchQuery}\"",
-                style = CoachTheme.typography.bodyMedium,
-                color = CoachTheme.colors.textSecondary,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
+            CoachEmptyState(
+                icon = Lucide.Search,
+                title = "No coaches found for \"${state.searchQuery.trim()}\"",
+                message = "Try the name of a subject, like yoga or guitar.",
+                modifier = Modifier.fillMaxWidth(),
+                actionLabel = "Show all coaches",
+                onAction = { onIntent(CoacheeHomeContract.Intent.OnSearchQueryChanged("")) }
             )
         }
     }
