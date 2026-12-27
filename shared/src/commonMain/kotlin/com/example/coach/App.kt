@@ -1051,6 +1051,11 @@ private fun CoachApp() {
                                         SessionDetailContract.Effect.NavigateToSessionHours -> {
                                             navViewModel.navigateTo(Routes.SessionHours(atPlace = true))
                                         }
+                                        is SessionDetailContract.Effect.NavigateToSuggestTime -> {
+                                            // The chat below shows the suggestion once it is sent.
+                                            navViewModel.navigateTo(Routes.Queries(effect.threadId))
+                                            navViewModel.navigateTo(Routes.SuggestTime(effect.threadId, effect.coachId, effect.name))
+                                        }
                                         is SessionDetailContract.Effect.NavigateToMoveSession -> {
                                             navViewModel.navigateTo(Routes.MoveSession(effect.bookingId))
                                         }
