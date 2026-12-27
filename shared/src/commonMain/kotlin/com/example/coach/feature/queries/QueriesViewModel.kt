@@ -70,7 +70,6 @@ class QueriesViewModel(
 
     /** Looks up the earlier review for the open rating dialog. */
     private var ratingJob: Job? = null
-    private val requestIds = RequestIds()
     private val photoRequestIds = RequestIds()
 
     /** The open chat as the repository last gave it. */
@@ -201,7 +200,6 @@ class QueriesViewModel(
     }
 
     private fun changeDraft(text: String) {
-        if (text.isBlank()) requestIds.forget()
         _state.update { it.copy(draftMessage = text) }
         _state.value.selectedThread?.let { keepDraft(it.id, text) }
     }
@@ -362,7 +360,7 @@ class QueriesViewModel(
         if (!current.canSend) return
         val text = current.draftMessage.trim()
         val sentIn = visit
-        if (text.isNotEmpty()) drafts.startSending(thread.id, text)
+        val requestId = if (text.isEmpty()) "" else drafts.startSending(thread.id, text)
         _state.update { it.copy(isSending = true, drafts = drafts.all()) }
         viewModelScope.launch {
             val screen = coroutineContext
@@ -370,7 +368,7 @@ class QueriesViewModel(
             withContext(NonCancellable) {
                 try {
                     current.photoDraft?.let { sendPhoto(thread.id, it, current.isCoachView) }
-                    if (text.isNotEmpty()) sendText(thread.id, text, current.isCoachView) { screen.isActive && visit == sentIn }
+                    if (text.isNotEmpty()) sendText(thread.id, text, requestId) { screen.isActive && visit == sentIn }
                 } catch (e: Exception) {
                     if (text.isNotEmpty()) restoreUnsent(thread.id, text)
                     if ((e as? ApiException)?.isAccountDeleted == true) queriesRepository.refreshInbox()
@@ -410,10 +408,8 @@ class QueriesViewModel(
     }
 
     /** @param isSameVisit whether what is typed in the chat still begins with [text]. */
-    private suspend fun sendText(threadId: String, text: String, isCoachView: Boolean, isSameVisit: () -> Boolean) {
-        val requestId = requestIds.idFor(threadId to text)
-        val message = queriesRepository.sendMessage(threadId, text, isCoachView, requestId)
-        requestIds.confirm(requestId)
+    private suspend fun sendText(threadId: String, text: String, requestId: String, isSameVisit: () -> Boolean) {
+        val message = queriesRepository.sendMessage(threadId, text, _state.value.isCoachView, requestId)
         drafts.finishSending(threadId, text, isSent = true)
         if (isSameVisit()) {
             // Keep what was typed after it while it was on its way.

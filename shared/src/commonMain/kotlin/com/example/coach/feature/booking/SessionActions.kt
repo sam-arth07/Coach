@@ -1,6 +1,7 @@
 package com.example.coach.feature.booking
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.CalendarClock
@@ -10,6 +11,7 @@ import com.composables.icons.lucide.IndianRupee
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageCircle
 import com.composables.icons.lucide.StickyNote
+import com.composables.icons.lucide.Timer
 import com.example.coach.CalendarEvent
 import com.example.coach.core.model.Booking
 import com.example.coach.designsystem.components.CoachAction
@@ -24,13 +26,18 @@ internal fun SessionActions(
     onIntent: (SessionDetailContract.Intent) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val now by currentMinute()
     val addToCalendar = rememberAddToCalendar()
+    val late = CoachAction("I'm running late", Lucide.Timer) { onIntent(SessionDetailContract.Intent.OnRunningLateClicked) }
     val planning = planningActions(state, onIntent) {
         if (!addToCalendar(booking.calendarEvent(state.isCoachView))) {
             onIntent(SessionDetailContract.Intent.OnCalendarAppMissing)
         }
     }
-    CoachActionList(personActions(state, booking, otherFirstName, onIntent) + planning, modifier)
+    CoachActionList(
+        listOfNotNull(late.takeIf { booking.canSayLate(now) }) + personActions(state, booking, otherFirstName, onIntent) + planning,
+        modifier
+    )
 }
 
 private fun personActions(

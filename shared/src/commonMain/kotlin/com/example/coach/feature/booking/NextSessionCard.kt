@@ -91,7 +91,7 @@ internal fun NextSessionCard(
                 modifier = Modifier.size(20.dp)
             )
         }
-        booking.wayThere(isCoachView)?.takeIf { booking.isNear(now) }?.let { WayThereButton(it) }
+        booking.wayThere(isCoachView, now)?.takeIf { booking.isNear(now) }?.let { WayThereButton(it) }
     }
 }
 

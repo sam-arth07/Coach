@@ -1,5 +1,13 @@
 package com.example.coach.core.data
 
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
+import kotlinx.serialization.Serializable
+
+/** The last text sent in a chat, until the backend says that it has it. See [RequestIds] for the id. */
+@Serializable
+private data class Attempt(val text: String, val requestId: String)
+
 /**
  * What the signed-in person typed in each chat but hasn't sent, kept on this phone. One per process.
  *
@@ -17,24 +25,43 @@ class ChatDrafts(private val cache: AccountCache) {
     fun keep(threadId: String, text: String) {
         val others = stored() - threadId
         val kept = text.ifBlank { sending[threadId].orEmpty() }
+        // They gave up on it, so the same words later on are a new message.
+        if (kept.isBlank() && threadId in attempts()) saveAttempts(attempts() - threadId)
         val drafts = if (kept.isBlank()) others else others + (threadId to kept)
         cache.save(KEY, drafts.entries.toList().takeLast(MAX_CACHED).associate { it.toPair() })
     }
 
-    fun startSending(threadId: String, text: String) {
+    /**
+     * Gives the id to send it with. It is the one from before if [text] was sent already and no answer
+     * came, even if the app was closed since then, so that the message can't arrive twice.
+     */
+    @OptIn(ExperimentalUuidApi::class)
+    fun startSending(threadId: String, text: String): String {
         sending[threadId] = text
         keep(threadId, text)
+        attempts()[threadId]?.takeIf { it.text == text }?.let { return it.requestId }
+        val requestId = Uuid.random().toString()
+        saveAttempts(attempts() - threadId + (threadId to Attempt(text, requestId)))
+        return requestId
     }
 
     /** Unless [isSent], the message is a draft again. Something typed since then stays either way. */
     fun finishSending(threadId: String, text: String, isSent: Boolean) {
         if (sending[threadId] == text) sending -= threadId
-        if (isSent && stored()[threadId] == text) keep(threadId, "")
+        if (!isSent) return
+        if (stored()[threadId] == text) keep(threadId, "")
+        if (attempts()[threadId]?.text == text) saveAttempts(attempts() - threadId)
     }
 
     private fun stored(): Map<String, String> = cache.load<Map<String, String>>(KEY).orEmpty()
 
+    private fun attempts(): Map<String, Attempt> = cache.load<Map<String, Attempt>>(ATTEMPTS_KEY).orEmpty()
+
+    private fun saveAttempts(attempts: Map<String, Attempt>) =
+        cache.save(ATTEMPTS_KEY, attempts.entries.toList().takeLast(MAX_CACHED).associate { it.toPair() })
+
     private companion object {
         const val KEY = "drafts"
+        const val ATTEMPTS_KEY = "drafts_sent"
     }
 }

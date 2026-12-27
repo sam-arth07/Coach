@@ -597,6 +597,38 @@ class QueriesViewModelTest {
     }
 
     @Test
+    fun messageThatIsSentAgainAfterClosingTheAppIsTheSameOne() = runTest {
+        reopenWhileSending()
+        drafts = null
+        queries.sending = CompletableDeferred(message("m1"))
+        val viewModel = openChat("t1")
+        viewModel.handleIntent(QueriesContract.Intent.OnSendClicked)
+        runCurrent()
+        assertEquals(2, queries.requestIds.size)
+        assertEquals(1, queries.requestIds.distinct().size)
+
+        // It arrived, so the same words are a new message.
+        viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged("ok"))
+        viewModel.handleIntent(QueriesContract.Intent.OnSendClicked)
+        runCurrent()
+        assertEquals(2, queries.requestIds.distinct().size)
+    }
+
+    @Test
+    fun messageThatWasGivenUpIsANewOneLater() = runTest {
+        val viewModel = openChat("t1")
+        viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged("ok"))
+        queries.sending.completeExceptionally(IllegalStateException("offline"))
+        viewModel.handleIntent(QueriesContract.Intent.OnSendClicked)
+        runCurrent()
+        viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged(""))
+        viewModel.handleIntent(QueriesContract.Intent.OnDraftChanged("ok"))
+        viewModel.handleIntent(QueriesContract.Intent.OnSendClicked)
+        runCurrent()
+        assertEquals(2, queries.requestIds.distinct().size)
+    }
+
+    @Test
     fun chatThatIsTooOldForTheInboxOpensToo() = runTest {
         val viewModel = viewModel()
         queries.inbox.value = Inbox.Loaded(listOf(thread("t1")))
