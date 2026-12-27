@@ -123,7 +123,7 @@ class QueriesViewModel(
     private fun handleTakeBackIntent(intent: QueriesContract.Intent.TakeBackIntent) {
         when (intent) {
             is QueriesContract.Intent.OnTakeBackClicked ->
-                _state.update { it.copy(takingBack = QueriesContract.TakingBack(intent.startsAtEpochMs)) }
+                _state.update { it.copy(takingBack = QueriesContract.TakingBack(intent.startsAtEpochMs, intent.messageId)) }
             QueriesContract.Intent.OnTakeBackConfirmed -> takeBack()
             QueriesContract.Intent.OnTakeBackDismissed ->
                 _state.update { if (it.takingBack?.isSending == true) it else it.copy(takingBack = null) }
@@ -132,9 +132,11 @@ class QueriesViewModel(
 
     private fun takeBack() {
         val threadId = _state.value.selectedThread?.id ?: return
-        val time = _state.value.takingBack?.takeIf { !it.isSending }?.startsAtEpochMs ?: return
-        val requestId = takeBackRequestIds.idFor(threadId to time)
-        _state.update { it.copy(takingBack = QueriesContract.TakingBack(time, isSending = true)) }
+        val suggestion = _state.value.takingBack?.takeIf { !it.isSending } ?: return
+        val time = suggestion.startsAtEpochMs
+        // The same time can be suggested again, in another message.
+        val requestId = takeBackRequestIds.idFor(suggestion.messageId)
+        _state.update { it.copy(takingBack = suggestion.copy(isSending = true)) }
         viewModelScope.launch {
             try {
                 val message = queriesRepository.takeBackTime(threadId, time, requestId)
@@ -144,6 +146,8 @@ class QueriesViewModel(
                 throw e
             } catch (e: Exception) {
                 if ((e as? ApiException)?.isNotSuggested == true) {
+                    _state.update { it.copy(closedSuggestions = it.closedSuggestions + suggestion.messageId) }
+                    bookingRepository.refresh()
                     _effect.emit(QueriesContract.Effect.ShowSnackbar("This time was booked or taken back already"))
                 } else {
                     showError(e, "Couldn't take the time back")
@@ -373,6 +377,7 @@ class QueriesViewModel(
                 draftMessage = "",
                 photoDraft = null,
                 bookedTimes = emptySet(),
+                closedSuggestions = emptySet(),
                 takingBack = null,
                 isOnlyChat = false
             )

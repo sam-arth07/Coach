@@ -18,6 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -135,6 +136,7 @@ class BookSessionViewModel(
                     ).withPickedTime()
                 }
                 loadLaterWeeks()
+                loadPrepaid(coachId)
                 loadAlert(coachId)
             } catch (e: CancellationException) {
                 throw e
@@ -142,6 +144,12 @@ class BookSessionViewModel(
                 _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load the free times") }
             }
         }
+    }
+
+    /** Without an answer the form shows the price. The backend counts them either way. */
+    private suspend fun loadPrepaid(coachId: String) {
+        runCatching { bookingRepository.getPrepaidSessions() }
+            .onSuccess { prepaid -> _state.update { it.copy(prepaid = prepaid[coachId] ?: 0) } }
     }
 
     /** With the times that the coach suggested only to this learner. */
@@ -242,6 +250,7 @@ class BookSessionViewModel(
                 val booked = bookingRepository.book(CreateBookingRequestBody(coach.id, time, later, mode, note, requestId))
                 requestIds.confirm(requestId)
                 _state.update { it.copy(isBooking = false, booked = booked) }
+                if (booked.prepaid && later.isNotEmpty()) countPrepaid(coach.id, later + time)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -249,6 +258,13 @@ class BookSessionViewModel(
                 onBookingFailed(e, coach.id, coach.name, time)
             }
         }
+    }
+
+    /** What the form counted with may have changed before they were booked. */
+    private suspend fun countPrepaid(coachId: String, times: List<Long>) {
+        val upcoming = bookingRepository.upcoming(asCoach = false).first().getOrNull() ?: return
+        val count = upcoming.count { it.coachId == coachId && it.startsAtEpochMs in times && it.prepaid }
+        _state.update { it.copy(bookedPrepaid = count) }
     }
 
     private suspend fun onBookingFailed(cause: Exception, coachId: String, coachName: String, time: Long) {

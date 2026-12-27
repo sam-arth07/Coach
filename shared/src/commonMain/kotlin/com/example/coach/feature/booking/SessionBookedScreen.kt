@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import com.example.coach.core.model.Booking
-import com.example.coach.core.model.inRupees
 import com.example.coach.core.push.rememberNotificationsBlocked
 import com.example.coach.core.time.rangeLabel
 import com.example.coach.designsystem.components.CoachButton
@@ -21,6 +20,7 @@ import kotlinx.datetime.TimeZone
 internal fun SessionBookedScreen(
     booking: Booking,
     sessionCount: Int,
+    prepaidCount: Int?,
     onIntent: (BookSessionContract.Intent) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -57,7 +57,7 @@ internal fun SessionBookedScreen(
             textAlign = TextAlign.Center
         )
         Text(
-            text = booking.whatIsNext(sessionCount, willRemind),
+            text = booking.whatIsNext(sessionCount, prepaidCount, willRemind),
             style = CoachTheme.typography.bodyLarge,
             color = CoachTheme.colors.textSecondary,
             textAlign = TextAlign.Center
@@ -65,12 +65,10 @@ internal fun SessionBookedScreen(
     }
 }
 
-private fun Booking.whatIsNext(sessionCount: Int, willRemind: Boolean): String {
-    val price = price.toLong().inRupees()
-    return listOfNotNull(
+private fun Booking.whatIsNext(sessionCount: Int, prepaidCount: Int?, willRemind: Boolean): String =
+    listOfNotNull(
         "${placeLabel()}, with ${coachName.ifBlank { "your coach" }}.",
         "The other sessions are on My sessions.".takeIf { sessionCount > 1 },
-        "You pay $coachFirstName $price ${if (sessionCount > 1) "per session, " else ""}directly.",
+        paymentLabel(sessionCount, prepaidCount),
         "We'll remind you before it starts.".takeIf { willRemind }
     ).joinToString(" ")
-}

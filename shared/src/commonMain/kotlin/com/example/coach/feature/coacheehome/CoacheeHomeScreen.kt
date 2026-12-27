@@ -413,7 +413,8 @@ private fun TopCard(
         BookAgainCard(
             last = sessionToRepeat,
             onBook = { time -> onIntent(CoacheeHomeContract.Intent.OnBookAgainClicked(sessionToRepeat.coachId, time)) },
-            modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
+            modifier = Modifier.padding(bottom = CoachTheme.spacing.medium),
+            prepaid = state.prepaid[sessionToRepeat.coachId] ?: 0
         )
     } else if (state.isGuest) {
         SignUpCard(

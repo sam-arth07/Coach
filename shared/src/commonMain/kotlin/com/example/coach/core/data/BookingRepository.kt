@@ -43,6 +43,9 @@ interface BookingRepository {
      */
     suspend fun getSuggestedTimes(coachId: String): FreeTimes
 
+    /** What the signed-in learner has paid for in advance, by the coach's id. */
+    suspend fun getPrepaidSessions(): Map<String, Int>
+
     /** When each coach can be booked, by their id. Coaches without a free time are left out. */
     fun nextFreeTimes(): Flow<Result<Map<String, NextFree>>>
 

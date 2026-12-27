@@ -20,6 +20,7 @@ import com.example.coach.feature.booking.SecondaryText
 import com.example.coach.feature.booking.coachFirstName
 import com.example.coach.feature.booking.currentMinute
 import com.example.coach.feature.booking.sameTimeNextWeek
+import com.example.coach.feature.learner.prepaidLabel
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 
@@ -29,9 +30,15 @@ import kotlinx.datetime.TimeZone
  * a session the coach cancelled, which then needs another time.
  *
  * @param onBook With the time to book, null to pick one.
+ * @param prepaid How many sessions with this coach they have paid for already.
  */
 @Composable
-internal fun BookAgainCard(last: Booking, onBook: (startsAtEpochMs: Long?) -> Unit, modifier: Modifier = Modifier) {
+internal fun BookAgainCard(
+    last: Booking,
+    onBook: (startsAtEpochMs: Long?) -> Unit,
+    modifier: Modifier = Modifier,
+    prepaid: Int = 0
+) {
     val now by currentMinute()
     val timeZone = TimeZone.currentSystemDefault()
     val wasCancelled = last.status == BookingStatus.CANCELLED
@@ -52,6 +59,7 @@ internal fun BookAgainCard(last: Booking, onBook: (startsAtEpochMs: Long?) -> Un
             )
             val start = last.startsAtEpochMs.startLabel(timeZone)
             SecondaryText(if (wasCancelled) "They had to cancel $start." else "The last one was $start.")
+            if (prepaid > 0) SecondaryText("You have ${prepaidLabel(prepaid)}.")
             if (sameTime != null) {
                 CoachButton(
                     text = "Book ${sameTime.startLabel(timeZone)}",

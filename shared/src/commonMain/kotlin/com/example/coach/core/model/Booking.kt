@@ -46,6 +46,8 @@ data class Booking(
     val address: String = "",
     /** The coach noted that they got the money. Nothing in the app checks it. */
     val paid: Boolean = false,
+    /** It used up one of the sessions the learner had paid for in advance, so it is [paid] too. */
+    val prepaid: Boolean = false,
     /** What the coach wrote for the learner after the session. */
     val summary: String = ""
 ) {
@@ -73,6 +75,10 @@ data class Earnings(
     val monthSessions: Int = 0,
     val monthAmount: Long = 0
 )
+
+/** How many sessions a learner has paid a coach for and not booked yet. */
+@Serializable
+data class PrepaidWith(val coachId: String, val coachName: String, val sessions: Int)
 
 /** What someone's sessions that took place come to, as a coach or as a learner. Weeks begin on Monday. */
 @Serializable

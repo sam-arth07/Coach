@@ -102,12 +102,12 @@ internal fun ChatScreen(
                     ChatMessages(
                         state = state,
                         onPhotoClick = { openPhoto = it },
-                        onSuggestionClick = {
+                        onSuggestionClick = { time, messageId ->
                             onIntent(
                                 if (state.isCoachView) {
-                                    QueriesContract.Intent.OnTakeBackClicked(it)
+                                    QueriesContract.Intent.OnTakeBackClicked(time, messageId)
                                 } else {
-                                    QueriesContract.Intent.OnBookClicked(it)
+                                    QueriesContract.Intent.OnBookClicked(time)
                                 }
                             )
                         }
@@ -238,7 +238,7 @@ private fun QuickReplies(replies: List<String>, onPick: (String) -> Unit) {
 private fun ChatMessages(
     state: QueriesContract.State,
     onPhotoClick: (String) -> Unit,
-    onSuggestionClick: (Long) -> Unit
+    onSuggestionClick: (startsAtEpochMs: Long, messageId: String) -> Unit
 ) {
     val messages = state.messages
     val now by currentMinute()
@@ -286,8 +286,8 @@ private fun ChatMessages(
                 ) {
                     val suggested = item.message.suggestedStartsAtEpochMs
                     if (suggested != null && suggested > now && canBook) {
-                        val suggestion = suggestionAt(messages.indexOf(item.message), messages, state.bookedTimes)
-                        SuggestionAction(suggestion, state.isCoachView, onClick = { onSuggestionClick(suggested) })
+                        val suggestion = suggestionAt(messages.indexOf(item.message), messages, state.bookedTimes, state.closedSuggestions)
+                        SuggestionAction(suggestion, state.isCoachView, onClick = { onSuggestionClick(suggested, item.message.id) })
                     }
                 }
             }
@@ -367,6 +367,7 @@ private fun SuggestionAction(suggestion: Suggestion, isCoachView: Boolean, onCli
         }
         Suggestion.BOOKED -> SuggestionNote(if (isCoachView) "Booked" else "You booked this time")
         Suggestion.TAKEN_BACK -> SuggestionNote(if (isCoachView) "You took this back" else "Not offered any more")
+        Suggestion.CLOSED -> SuggestionNote("Not offered any more")
     }
 }
 

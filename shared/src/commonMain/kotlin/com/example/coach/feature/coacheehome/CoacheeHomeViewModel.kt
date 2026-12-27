@@ -158,7 +158,15 @@ class CoacheeHomeViewModel(
         viewModelScope.launch {
             session.userIdAs(UserRole.COACHEE).collectLatest { userId ->
                 val saved = bookingRepository.savedUpcoming(asCoach = false).firstOrNull()
-                _state.update { it.copy(nextSession = saved, sessionsFailed = false, progress = null, sessionsToRepeat = emptyList()) }
+                _state.update {
+                    it.copy(
+                        nextSession = saved,
+                        sessionsFailed = false,
+                        progress = null,
+                        sessionsToRepeat = emptyList(),
+                        prepaid = emptyMap()
+                    )
+                }
                 if (userId == null) return@collectLatest
                 launch {
                     // Nothing depends on it, so a failure isn't shown.
@@ -180,6 +188,7 @@ class CoacheeHomeViewModel(
                                     sessionsToRepeat = it.sessionsToRepeat.takeIf { sessions.isEmpty() }.orEmpty()
                                 )
                             }
+                            if (sessions.isEmpty()) loadPrepaid()
                             isLastLoaded = sessions.isEmpty() && (isLastLoaded || loadLastSession())
                         }
                         .onFailure { _state.update { it.copy(sessionsFailed = true) } }
@@ -188,11 +197,16 @@ class CoacheeHomeViewModel(
         }
     }
 
+    /** Every time, because a coach often notes new ones right after the last session. */
+    private suspend fun loadPrepaid() {
+        runCatching { bookingRepository.getPrepaidSessions() }
+            .onSuccess { prepaid -> _state.update { it.copy(prepaid = prepaid) } }
+    }
+
     /** Gives whether it worked. Nothing depends on it, so a failure isn't shown. */
-    private suspend fun loadLastSession(): Boolean =
-        runCatching { bookingRepository.getPast(asCoach = false, offset = 0) }
-            .onSuccess { page -> _state.update { it.copy(sessionsToRepeat = page.items.toRepeat(Clock.System.now())) } }
-            .isSuccess
+    private suspend fun loadLastSession(): Boolean = runCatching { bookingRepository.getPast(asCoach = false, offset = 0) }
+        .onSuccess { page -> _state.update { it.copy(sessionsToRepeat = page.items.toRepeat(Clock.System.now())) } }
+        .isSuccess
 
     private fun loadHome() {
         viewModelScope.launch { savedCoachRepository.tryRefresh() }

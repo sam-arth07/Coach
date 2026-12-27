@@ -3,6 +3,7 @@ package com.example.coach.feature.learner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.coach.core.data.LearnerRepository
+import com.example.coach.core.network.ApiException
 import com.example.coach.designsystem.components.CoachSnackbarType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -14,6 +15,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal const val MAX_LEARNER_NOTE_LENGTH = 2000
+
+/** What the backend accepts. */
+private const val MAX_PREPAID = 100
 
 /** ViewModel for a coach's notes about a learner, implementing MVI via [LearnerContract]. */
 class LearnerViewModel(private val learnerRepository: LearnerRepository) : ViewModel() {
@@ -42,6 +46,7 @@ class LearnerViewModel(private val learnerRepository: LearnerRepository) : ViewM
                 _state.update { if (it.isSaving) it else it.copy(note = intent.text.take(MAX_LEARNER_NOTE_LENGTH)) }
             LearnerContract.Intent.OnSaveClicked -> save()
             LearnerContract.Intent.OnPracticeClicked -> threadId?.let { emit(LearnerContract.Effect.NavigateToPractice(it)) }
+            is LearnerContract.Intent.PrepaidIntent -> handlePrepaidIntent(intent)
             LearnerContract.Intent.OnBackClicked -> goBack()
             LearnerContract.Intent.OnDiscardConfirmed -> {
                 _state.update { it.copy(isConfirmingDiscard = false) }
@@ -50,6 +55,68 @@ class LearnerViewModel(private val learnerRepository: LearnerRepository) : ViewM
             LearnerContract.Intent.OnDiscardDismissed -> _state.update { it.copy(isConfirmingDiscard = false) }
         }
     }
+
+    private fun handlePrepaidIntent(intent: LearnerContract.Intent.PrepaidIntent) {
+        when (intent) {
+            LearnerContract.Intent.OnPrepaidClicked ->
+                _state.update { it.copy(prepaidEdit = it.learner?.let { l -> LearnerContract.PrepaidEdit(l.prepaidSessions) }) }
+            is LearnerContract.Intent.OnPrepaidChanged -> _state.update {
+                val edit = it.prepaidEdit?.takeUnless { edit -> edit.isSaving }
+                val sessions = intent.sessions.coerceIn(0, MAX_PREPAID)
+                if (edit == null) it else it.copy(prepaidEdit = edit.copy(sessions = sessions, error = null))
+            }
+            LearnerContract.Intent.OnPrepaidConfirmed -> savePrepaid()
+            LearnerContract.Intent.OnPrepaidDismissed ->
+                _state.update { if (it.prepaidEdit?.isSaving == true) it else it.copy(prepaidEdit = null) }
+        }
+    }
+
+    private fun savePrepaid() {
+        val id = threadId
+        val edit = _state.value.prepaidEdit?.takeUnless { it.isSaving }
+        if (id == null || edit == null) return
+        if (edit.sessions == edit.was) _state.update { it.copy(prepaidEdit = null) } else savePrepaid(id, edit)
+    }
+
+    private fun savePrepaid(id: String, edit: LearnerContract.PrepaidEdit) {
+        _state.update { it.copy(prepaidEdit = edit.copy(isSaving = true, error = null)) }
+        viewModelScope.launch {
+            try {
+                learnerRepository.setPrepaidSessions(id, edit.sessions, edit.was)
+                _state.update { it.copy(learner = it.learner?.copy(prepaidSessions = edit.sessions), prepaidEdit = null) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val now = if ((e as? ApiException)?.isPrepaidChanged == true) prepaidNow(id) else null
+                _state.update { it.withFailedPrepaid(edit, now, e.message ?: "Couldn't save it") }
+            }
+        }
+    }
+
+    private suspend fun prepaidNow(id: String): Int? =
+        try {
+            learnerRepository.get(id).prepaidSessions
+        } catch (e: CancellationException) {
+            throw e
+        } catch (@Suppress("SwallowedException") e: Exception) {
+            null // The coach can try again, which ends here once more.
+        }
+
+    /** @param now The number that a booking or a cancellation made of the one in [edit] meanwhile. */
+    private fun LearnerContract.State.withFailedPrepaid(edit: LearnerContract.PrepaidEdit, now: Int?, message: String) =
+        if (now == null) {
+            copy(prepaidEdit = edit.copy(error = message))
+        } else {
+            copy(
+                learner = learner?.copy(prepaidSessions = now),
+                // The coach wanted to add some or take some off, which still holds.
+                prepaidEdit = LearnerContract.PrepaidEdit(
+                    was = now,
+                    sessions = (now + edit.sessions - edit.was).coerceIn(0, MAX_PREPAID),
+                    error = "A session was booked or cancelled meanwhile, so it was $now, not ${edit.was}. Please check the number."
+                )
+            )
+        }
 
     private fun emit(effect: LearnerContract.Effect) {
         viewModelScope.launch { _effect.send(effect) }

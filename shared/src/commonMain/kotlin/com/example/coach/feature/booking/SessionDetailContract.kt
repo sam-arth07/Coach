@@ -36,7 +36,7 @@ interface SessionDetailContract {
     ) {
         /** Only the coach knows whether the money arrived. It can be in advance, and paid back after a cancellation. */
         val canSetPaid: Boolean
-            get() = isCoachView && booking != null && (booking.paid || booking.status == BookingStatus.CONFIRMED)
+            get() = isCoachView && booking != null && !booking.prepaid && (booking.paid || booking.status == BookingStatus.CONFIRMED)
 
         val isPaid: Boolean get() = savingPaid ?: (booking?.paid == true)
         val canRemindToPay: Boolean get() = isCoachView && !isPaid && booking?.let { it.isUnpaid && it.price > 0 } == true

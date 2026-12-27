@@ -3,12 +3,14 @@ package com.example.coach.feature.learner
 import com.example.coach.core.data.LearnerRepository
 import com.example.coach.core.model.Learner
 import com.example.coach.core.model.ListedLearner
+import com.example.coach.core.network.ApiException
 import com.example.coach.core.network.PagedResponse
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,6 +42,12 @@ class LearnerViewModelTest {
             failure?.let { throw it }
             learner = learner.copy(note = text)
             return learner
+        }
+
+        override suspend fun setPrepaidSessions(threadId: String, sessions: Int, was: Int) {
+            failure?.let { throw it }
+            if (learner.prepaidSessions != was) throw ApiException("changed", code = "PREPAID_CHANGED", httpStatus = 409)
+            learner = learner.copy(prepaidSessions = sessions)
         }
     }
 
@@ -75,6 +83,42 @@ class LearnerViewModelTest {
         assertEquals(2, viewModel.state.value.learner?.tasksToDo)
         assertEquals("Works on", viewModel.state.value.note)
         assertTrue(viewModel.state.value.hasUnsavedChanges)
+    }
+
+    @Test
+    fun prepaidSessionsAreCountedAndTheNoteStays() = runTest {
+        open()
+        send(
+            LearnerContract.Intent.OnNoteChanged("Works on"),
+            LearnerContract.Intent.OnPrepaidClicked,
+            LearnerContract.Intent.OnPrepaidChanged(-1)
+        )
+        assertEquals(0, viewModel.state.value.prepaidEdit?.sessions)
+        send(LearnerContract.Intent.OnPrepaidChanged(10), LearnerContract.Intent.OnPrepaidConfirmed)
+        assertEquals(10, learners.learner.prepaidSessions)
+        assertEquals(10, viewModel.state.value.learner?.prepaidSessions)
+        assertNull(viewModel.state.value.prepaidEdit)
+        assertEquals("Works on", viewModel.state.value.note)
+    }
+
+    @Test
+    fun aSessionBookedMeanwhileIsNotOverlooked() = runTest {
+        learners.learner = learners.learner.copy(prepaidSessions = 2)
+        open()
+        send(LearnerContract.Intent.OnPrepaidClicked, LearnerContract.Intent.OnPrepaidChanged(12))
+        learners.learner = learners.learner.copy(prepaidSessions = 1)
+        // Back from their banking app, which loads the learner again.
+        send(LearnerContract.Intent.Load("t1"), LearnerContract.Intent.OnPrepaidConfirmed)
+        val edit = viewModel.state.value.prepaidEdit
+        assertEquals(11, edit?.sessions)
+        assertTrue(edit?.error.orEmpty().contains("it was 1, not 2"))
+
+        learners.failure = IllegalStateException("offline")
+        send(LearnerContract.Intent.OnPrepaidConfirmed)
+        assertEquals(LearnerContract.PrepaidEdit(1, 11, error = "offline"), viewModel.state.value.prepaidEdit)
+        learners.failure = null
+        send(LearnerContract.Intent.OnPrepaidConfirmed)
+        assertEquals(11, learners.learner.prepaidSessions)
     }
 
     @Test

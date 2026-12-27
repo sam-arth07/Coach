@@ -252,6 +252,7 @@ private fun BookingSummary(booking: Booking, isCoachView: Boolean, otherName: St
             )
             Text(
                 text = when {
+                    booking.prepaid -> "₹${booking.price}, prepaid"
                     !isCoachView && booking.paid -> "₹${booking.price}, paid"
                     isCoachView -> "₹${booking.price}, paid to you directly"
                     booking.accountDeleted -> "₹${booking.price}, paid to the coach directly"

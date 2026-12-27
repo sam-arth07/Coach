@@ -45,6 +45,8 @@ class ChatItemsTest {
         assertEquals(Suggestion.OPEN, suggestionAt(0, listOf(suggestion, withdrawal.copy(withdrawnStartsAtEpochMs = time + 1)), emptySet()))
         assertEquals(Suggestion.BOOKED, suggestionAt(2, messages, setOf(time)))
 
+        assertEquals(Suggestion.CLOSED, suggestionAt(2, messages, emptySet(), closed = setOf("m3")))
+
         assertEquals("How about Sat 5 Oct, 12:00 PM?", suggestion.shownText(TimeZone.UTC))
         assertEquals("Sat 5 Oct, 12:00 PM doesn't work for me after all.", withdrawal.shownText(TimeZone.UTC))
         assertEquals("text of m4", message("m4", now).shownText(TimeZone.UTC))
