@@ -21,7 +21,10 @@ interface BookSessionContract {
         val isBooking: Boolean = false,
         val isLoading: Boolean = true,
         val error: String? = null,
-        val isConfirmingDiscard: Boolean = false
+        val isConfirmingDiscard: Boolean = false,
+        /** With nothing free, the learner can ask to be told once there is. */
+        val isAlertOn: Boolean = false,
+        val isSavingAlert: Boolean = false
     ) {
         val sessionCount: Int get() = 1 + pickedWeeks.size
 
@@ -45,6 +48,7 @@ interface BookSessionContract {
         data class OnModeSelected(val mode: DeliveryMode) : Intent
         data class OnNoteChanged(val text: String) : Intent
         data object OnBookClicked : Intent
+        data object OnAlertClicked : Intent
         data object OnBackClicked : Intent
         data object OnDiscardConfirmed : Intent
         data object OnDiscardDismissed : Intent

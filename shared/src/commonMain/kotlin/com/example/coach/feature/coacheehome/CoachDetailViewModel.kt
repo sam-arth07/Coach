@@ -12,16 +12,14 @@ import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
-import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachSnackbarType
-import kotlinx.coroutines.NonCancellable
+import com.example.coach.feature.booking.trySetAlert
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private const val SHOWN_FREE_TIMES = 4
 
@@ -153,19 +151,8 @@ class CoachDetailViewModel(
         val coach = s.coach
         if (coach == null || s.isSavingAlert) return
         _state.update { it.copy(isSavingAlert = true) }
-        // Whoever leaves the page right away still expects it to be saved.
-        withContext(NonCancellable) {
-            runCatching { bookingRepository.setAlert(coach.id, !s.isAlertOn) }
-                .onSuccess { _state.update { it.copy(isAlertOn = !s.isAlertOn) } }
-                .onFailure {
-                    // Not an effect, because they may be on another screen by now.
-                    CoachSnackbarManager.show(
-                        "Couldn't change the notification about ${coach.name}. Try again.",
-                        CoachSnackbarType.Error
-                    )
-                }
-            _state.update { it.copy(isSavingAlert = false) }
-        }
+        val isOn = bookingRepository.trySetAlert(coach, !s.isAlertOn)
+        _state.update { it.copy(isSavingAlert = false, isAlertOn = isOn) }
     }
 
     private fun CoachDetailContract.State.with(free: FreeTimes) =

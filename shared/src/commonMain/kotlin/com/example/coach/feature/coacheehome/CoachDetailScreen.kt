@@ -59,14 +59,12 @@ import com.composables.icons.lucide.MapPin
 import com.composables.icons.lucide.Share2
 import com.composables.icons.lucide.Users
 import com.composables.icons.lucide.Zap
-import com.example.coach.core.camera.rememberOpenAppSettings
 import com.example.coach.core.link.coachPageUrl
 import com.example.coach.core.model.AudienceType
 import com.example.coach.core.model.BatchType
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.ResponsiveTier
 import com.example.coach.core.model.VerificationStatus
-import com.example.coach.core.push.rememberNotificationsBlocked
 import com.example.coach.core.time.dateIn
 import com.example.coach.core.time.dateLabel
 import com.example.coach.core.time.startLabel
@@ -87,6 +85,7 @@ import com.example.coach.designsystem.components.CoachSnackbar
 import com.example.coach.designsystem.components.CoachSnackbarManager
 import com.example.coach.designsystem.components.CoachStickyBottomBar
 import com.example.coach.designsystem.theme.CoachTheme
+import com.example.coach.feature.booking.FreeTimeAlert
 import com.example.coach.feature.booking.placeLabel
 import com.example.coach.feature.reviews.ReviewItem
 import com.example.coach.rememberShareText
@@ -385,7 +384,17 @@ private fun CoachDetailContent(
                 Spacer(Modifier.height(sp.medium))
             }
             if (state.canAskForAlert) {
-                FreeTimeAlert(state, coach, onIntent, Modifier.padding(horizontal = sp.medium))
+                SectionCard(
+                    title = if (coach.acceptingRequests) "Fully booked right now" else "Taking a break",
+                    modifier = Modifier.padding(horizontal = sp.medium)
+                ) {
+                    FreeTimeAlert(
+                        coachName = coach.name,
+                        isOn = state.isAlertOn,
+                        isSaving = state.isSavingAlert,
+                        onClick = { onIntent(CoachDetailContract.Intent.OnAlertClicked) }
+                    )
+                }
                 Spacer(Modifier.height(sp.medium))
             }
 
@@ -669,45 +678,6 @@ private fun FreeTimes(times: List<Long>, onIntent: (CoachDetailContract.Intent) 
         text = "See all times",
         onClick = { onIntent(CoachDetailContract.Intent.OnBookClicked()) }
     )
-}
-
-/** For a coach who can't be booked right now, so that the learner doesn't have to keep looking. */
-@Composable
-private fun FreeTimeAlert(
-    state: CoachDetailContract.State,
-    coach: Coach,
-    onIntent: (CoachDetailContract.Intent) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val firstName = coach.name.substringBefore(' ')
-    val isBlocked = rememberNotificationsBlocked()
-    val openSettings = rememberOpenAppSettings()
-    SectionCard(
-        title = if (coach.acceptingRequests) "Fully booked right now" else "Taking a break",
-        modifier = modifier
-    ) {
-        Text(
-            text = when {
-                state.isAlertOn && isBlocked -> "Notifications are off on this phone. Turn them on to hear when you can book $firstName."
-                state.isAlertOn -> "You'll get a notification once you can book $firstName."
-                else -> "Times become free when others cancel or $firstName adds new ones."
-            },
-            style = CoachTheme.typography.bodyMedium,
-            color = CoachTheme.colors.textSecondary
-        )
-        Spacer(Modifier.height(CoachTheme.spacing.small))
-        if (state.isAlertOn && isBlocked) {
-            CoachButton(text = "Open settings", onClick = openSettings, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(CoachTheme.spacing.small))
-        }
-        CoachButton(
-            text = if (state.isAlertOn) "Don't tell me any more" else "Tell me when a time is free",
-            onClick = { onIntent(CoachDetailContract.Intent.OnAlertClicked) },
-            loading = state.isSavingAlert,
-            variant = CoachButtonVariant.Outlined,
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
 }
 
 /** Booking and writing. A conversation that exists stays open to both, also when the coach takes nobody new. */

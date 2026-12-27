@@ -64,12 +64,7 @@ fun BookSessionScreen(
     ) { padding ->
         val coach = state.coach ?: return@CoachBaseScreen
         if (state.times.freeTimes.isEmpty()) {
-            CoachEmptyState(
-                modifier = Modifier.fillMaxSize(),
-                icon = Lucide.CalendarClock,
-                title = "No free times",
-                message = "${coach.name} has nothing free in the next two weeks. You can still send them a message."
-            )
+            NothingFree(state, coach, onIntent)
             return@CoachBaseScreen
         }
         Column(modifier = Modifier.fillMaxSize()) {
@@ -115,6 +110,37 @@ fun BookSessionScreen(
             onConfirm = { onIntent(BookSessionContract.Intent.OnDiscardConfirmed) },
             onDismiss = { onIntent(BookSessionContract.Intent.OnDiscardDismissed) }
         )
+    }
+}
+
+@Composable
+private fun NothingFree(
+    state: BookSessionContract.State,
+    coach: Coach,
+    onIntent: (BookSessionContract.Intent) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(CoachTheme.spacing.medium),
+        verticalArrangement = Arrangement.Center
+    ) {
+        CoachEmptyState(
+            icon = Lucide.CalendarClock,
+            title = "No free times",
+            message = "${coach.name} has nothing free in the next two weeks. You can still send them a message.",
+            modifier = Modifier.fillMaxWidth()
+        )
+        CoachCard(modifier = Modifier.fillMaxWidth()) {
+            FreeTimeAlert(
+                coachName = coach.name,
+                isOn = state.isAlertOn,
+                isSaving = state.isSavingAlert,
+                onClick = { onIntent(BookSessionContract.Intent.OnAlertClicked) },
+                modifier = Modifier.padding(CoachTheme.spacing.medium)
+            )
+        }
     }
 }
 
