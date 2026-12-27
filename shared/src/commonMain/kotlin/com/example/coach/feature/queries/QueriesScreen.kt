@@ -135,10 +135,14 @@ private fun ThreadList(
                                     onClick = { onIntent(QueriesContract.Intent.OnThreadClicked(thread)) }
                                 )
                             }
-                            if (state.isSearching || state.shownThreads.isEmpty()) {
+                            if (state.isSearching || state.isSearchFailed || state.shownThreads.isEmpty()) {
                                 item {
                                     Text(
-                                        text = if (state.isSearching) "Looking through your older chats" else "No chat with that name",
+                                        text = when {
+                                            state.isSearching -> "Looking through your older chats"
+                                            state.isSearchFailed -> "Couldn't look through your older chats"
+                                            else -> "No chat with that name"
+                                        },
                                         style = CoachTheme.typography.bodyMedium,
                                         color = CoachTheme.colors.textSecondary
                                     )

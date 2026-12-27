@@ -159,19 +159,24 @@ class QueriesViewModel(
         _state.value.selectedThread?.let { followChat(it.id) }
         loadJob = viewModelScope.launch {
             queriesRepository.inbox(isCoachView).collect { inbox ->
+                val loaded = inbox as? Inbox.Loaded
+                val wasSaved = _state.value.isSaved
                 _state.update {
-                    val threads = (inbox as? Inbox.Loaded)?.threads.orEmpty()
+                    val threads = loaded?.threads.orEmpty()
                     it.copy(
                         threads = threads,
                         // The other person may have deleted their account by now.
                         selectedThread = threads.firstOrNull { t -> t.id == it.selectedThread?.id }
                             ?: it.selectedThread,
                         isLoading = inbox == Inbox.Loading,
-                        isOutOfDate = (inbox as? Inbox.Loaded)?.isOutOfDate == true,
+                        isSaved = loaded?.isSaved == true,
+                        isOutOfDate = loaded?.isOutOfDate == true,
                         error = (inbox as? Inbox.Failed)?.message
                     )
                 }
                 openRequested()
+                // Now it may not need the backend, or the backend is back.
+                if (wasSaved && loaded?.isSaved == false) search(_state.value.query)
             }
         }
     }
@@ -227,12 +232,12 @@ class QueriesViewModel(
         }
     }
 
-    /** What is in the inbox shows at once. The backend is only asked for what is too old for it. */
+    /** What is in the inbox shows at once. The backend is only asked for what may be missing from it. */
     private fun search(query: String) {
         searchJob?.cancel()
         val name = query.trim()
-        val isSearching = name.isNotEmpty() && _state.value.threads.size >= INBOX_SIZE
-        _state.update { it.copy(query = query, isSearching = isSearching) }
+        val isSearching = name.isNotEmpty() && _state.value.let { it.isSaved || it.threads.size >= INBOX_SIZE }
+        _state.update { it.copy(query = query, isSearching = isSearching, isSearchFailed = false) }
         if (!isSearching) return
         searchJob = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE_MS)
@@ -241,8 +246,9 @@ class QueriesViewModel(
                 _state.update { it.copy(found = found) }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                showError(e, "Couldn't look through your older chats")
+            } catch (@Suppress("SwallowedException") e: Exception) {
+                // Said in the list, where it stays for as long as the name is there.
+                _state.update { it.copy(isSearchFailed = true) }
             }
             _state.update { it.copy(isSearching = false) }
         }

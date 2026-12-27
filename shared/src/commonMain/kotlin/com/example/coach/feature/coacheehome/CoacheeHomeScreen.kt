@@ -39,6 +39,7 @@ import com.example.coach.core.model.Category
 import com.example.coach.core.model.Coach
 import com.example.coach.designsystem.components.CoachBaseScreen
 import com.example.coach.designsystem.components.CoachButton
+import com.example.coach.designsystem.components.CoachButtonVariant
 import com.example.coach.designsystem.components.CoachCard
 import com.example.coach.designsystem.components.CoachCardVariant
 import com.example.coach.designsystem.components.CoachEmptyState
@@ -62,23 +63,7 @@ fun CoacheeHomeScreen(
     practice: PracticeCardContract.State = PracticeCardContract.State(),
     onPracticeIntent: (PracticeCardContract.Intent) -> Unit = {}
 ) {
-    val next = state.nextSession
-    CoachBaseScreen(
-        error = state.error,
-        onRetry = { onIntent(CoacheeHomeContract.Intent.Refresh) },
-        topBar = {
-            // It is what people open the app for, so it doesn't wait for the rest.
-            if (next != null && state.error != null) {
-                NextSessionCard(
-                    booking = next,
-                    isCoachView = false,
-                    onClick = { onIntent(CoacheeHomeContract.Intent.OnSessionClicked(next.id)) },
-                    modifier = Modifier.padding(CoachTheme.spacing.medium),
-                    isOutOfDate = state.sessionsFailed
-                )
-            }
-        }
-    ) { padding ->
+    CoachBaseScreen { padding ->
         // Sheets must live inside the CoachBaseScreen content block so they
         // inherit the CoachTheme CompositionLocals provided by CoachBaseScreen.
         if (state.isFilterSheetOpen) {
@@ -364,11 +349,14 @@ private fun BrowseTop(
                 color = CoachTheme.colors.textPrimary,
                 modifier = Modifier.weight(1f)
             )
-            Text(
-                text = "${state.filteredCoaches.size}",
-                style = CoachTheme.typography.bodyMedium,
-                color = CoachTheme.colors.textSecondary
-            )
+            // Without any, how many there are isn't known yet.
+            if (state.allCoaches.isNotEmpty()) {
+                Text(
+                    text = "${state.filteredCoaches.size}",
+                    style = CoachTheme.typography.bodyMedium,
+                    color = CoachTheme.colors.textSecondary
+                )
+            }
         }
 
         Spacer(Modifier.height(CoachTheme.spacing.small))
@@ -608,8 +596,14 @@ private fun LazyListScope.discoveryGrid(
     state: CoacheeHomeContract.State,
     onIntent: (CoacheeHomeContract.Intent) -> Unit
 ) {
+    if (state.error != null) {
+        item { CoachesNotLoaded(state.error, onRetry = { onIntent(CoacheeHomeContract.Intent.Refresh) }) }
+    }
     when {
         state.isLoading -> items(2) { LoadingRow(Modifier.padding(bottom = CoachTheme.spacing.medium)) }
+
+        // The error above says why there are none.
+        state.error != null && state.allCoaches.isEmpty() && !state.isShowingSaved -> Unit
 
         state.filteredCoaches.isEmpty() -> item { NoCoaches(state) }
 
@@ -624,6 +618,28 @@ private fun LazyListScope.discoveryGrid(
                     modifier = Modifier.padding(bottom = CoachTheme.spacing.medium)
                 )
             }
+        }
+    }
+}
+
+/** Only the coaches need it, so the rest of the screen stays. */
+@Composable
+private fun CoachesNotLoaded(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    CoachCard(
+        modifier = modifier.fillMaxWidth().padding(bottom = CoachTheme.spacing.medium),
+        variant = CoachCardVariant.Outlined
+    ) {
+        Column(
+            modifier = Modifier.padding(CoachTheme.spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)
+        ) {
+            Text(
+                text = "Couldn't load the latest coaches",
+                style = CoachTheme.typography.titleMedium,
+                color = CoachTheme.colors.textPrimary
+            )
+            Text(text = message, style = CoachTheme.typography.bodyMedium, color = CoachTheme.colors.textSecondary)
+            CoachButton(text = "Try again", onClick = onRetry, variant = CoachButtonVariant.Outlined)
         }
     }
 }

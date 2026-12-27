@@ -124,7 +124,7 @@ val appModule = module {
     single(named("media")) { createMediaHttpClient() }
 
     single<CoachRepository> {
-        if (NetworkConfig.useRemoteBackend) RemoteCoachRepository(get()) else MockCoachRepository(get())
+        if (NetworkConfig.useRemoteBackend) RemoteCoachRepository(get(), get()) else MockCoachRepository(get())
     }
     single<CoachProfileRepository> {
         if (NetworkConfig.useRemoteBackend) RemoteCoachProfileRepository(get(), get(), get()) else MockCoachProfileRepository()

@@ -7,6 +7,7 @@ import com.example.coach.core.data.CoachRepository
 import com.example.coach.core.data.CoacheeProfileRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.data.SavedCoachRepository
+import com.example.coach.core.model.Category
 import com.example.coach.core.model.Coach
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.session.AccountDataException
@@ -15,6 +16,8 @@ import com.example.coach.core.session.UserRole
 import com.example.coach.core.session.userIdAs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,8 +51,11 @@ class CoacheeHomeViewModel(
     val effect = _effect.asSharedFlow()
 
     private var searchJob: Job? = null
+    private var coachesJob: Job? = null
 
     init {
+        val savedCoaches = coachRepository.savedCoaches()
+        if (savedCoaches.isNotEmpty()) showCoaches(coachRepository.savedCategories(), savedCoaches)
         loadHome()
         // A guest can sign in from here and come back to this same screen.
         viewModelScope.launch {
@@ -176,27 +182,38 @@ class CoacheeHomeViewModel(
                 // Tried again on the next refresh or when the profile is opened.
             }
         }
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+        loadCoaches()
+    }
+
+    private fun loadCoaches() {
+        coachesJob?.cancel()
+        _state.update { it.copy(isLoading = it.allCoaches.isEmpty(), error = null) }
+        coachesJob = viewModelScope.launch {
             try {
-                val categories = coachRepository.getCategories()
-                val featured = coachRepository.getFeaturedCoaches()
-                val all = coachRepository.getRankedCoaches(categoryId = null)
-                val locations = all.inPersonLocations()
-                _state.update { s ->
-                    val selected = s.selectedLocation?.takeIf { name -> locations.any { it.name.equals(name, ignoreCase = true) } }
-                    s.copy(
-                        isLoading = false,
-                        locations = locations,
-                        selectedLocation = selected,
-                        categories = categories,
-                        featuredCoaches = featured,
-                        allCoaches = all
-                    ).filtered()
+                coroutineScope {
+                    val categories = async { coachRepository.getCategories() }
+                    val coaches = async { coachRepository.getRankedCoaches(categoryId = null) }
+                    showCoaches(categories.await(), coaches.await())
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load coaches") }
             }
+        }
+    }
+
+    private fun showCoaches(categories: List<Category>, coaches: List<Coach>) {
+        val locations = coaches.inPersonLocations()
+        _state.update { s ->
+            val selected = s.selectedLocation?.takeIf { name -> locations.any { it.name.equals(name, ignoreCase = true) } }
+            s.copy(
+                isLoading = false,
+                locations = locations,
+                selectedLocation = selected,
+                categories = categories,
+                allCoaches = coaches
+            ).filtered()
         }
     }
 

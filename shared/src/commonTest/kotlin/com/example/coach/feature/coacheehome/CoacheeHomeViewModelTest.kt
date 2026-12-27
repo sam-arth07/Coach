@@ -54,7 +54,12 @@ class CoacheeHomeViewModelTest {
         val searches = mutableListOf<String>()
         var isOffline = false
 
-        override suspend fun getRankedCoaches(categoryId: String?) = coaches
+        override suspend fun getRankedCoaches(categoryId: String?) = if (isOffline) error("offline") else coaches
+
+        /** What the phone kept from earlier. */
+        var saved = emptyList<Coach>()
+
+        override fun savedCoaches() = saved
 
         override suspend fun searchCoaches(query: String): List<Coach> {
             searches += query
@@ -97,6 +102,22 @@ class CoacheeHomeViewModelTest {
         home.handleIntent(CoacheeHomeContract.Intent.OnLocationSelected("Bandra, Mumbai"))
         // delhi2 also teaches online.
         assertEquals(listOf("delhi2", "mumbai", "online"), home.shownIds())
+    }
+
+    @Test
+    fun coachesFromEarlierStayUntilTheNewestLoad() = runTest {
+        repository.saved = repository.coaches.take(1)
+        repository.isOffline = true
+        val home = loadedHome()
+        assertEquals(listOf("delhi"), home.shownIds())
+        assertEquals("offline", home.state.value.error)
+        assertFalse(home.state.value.isLoading)
+
+        repository.isOffline = false
+        home.handleIntent(CoacheeHomeContract.Intent.Refresh)
+        advanceTimeBy(5_000)
+        assertEquals(repository.coaches.map { it.id }, home.shownIds())
+        assertNull(home.state.value.error)
     }
 
     @Test

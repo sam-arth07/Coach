@@ -5,6 +5,9 @@ import com.example.coach.core.model.Coach
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.network.PagedResponse
 import com.example.coach.core.network.configureCoachClient
+import com.example.coach.core.session.InMemorySessionStore
+import com.example.coach.core.session.UserRole
+import com.example.coach.feature.booking.signedInAs
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -13,6 +16,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -30,7 +34,7 @@ class RemoteCoachRepositoryTest {
 
     private val requests = mutableListOf<String>()
 
-    private fun repository(page: (offset: Int) -> PagedResponse<Coach>): RemoteCoachRepository {
+    private fun TestScope.repository(page: (offset: Int) -> PagedResponse<Coach>): RemoteCoachRepository {
         val engine = MockEngine { request ->
             requests += request.url.encodedPathAndQuery
             val answer = page(request.url.parameters["offset"]?.toInt() ?: 0)
@@ -39,7 +43,21 @@ class RemoteCoachRepositoryTest {
                 headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
             )
         }
-        return RemoteCoachRepository(HttpClient(engine) { configureCoachClient(NoOpAuthTokenProvider()) })
+        val client = HttpClient(engine) { configureCoachClient(NoOpAuthTokenProvider()) }
+        return RemoteCoachRepository(client, AccountCache(InMemorySessionStore(), signedInAs(UserRole.COACHEE)))
+    }
+
+    @Test
+    fun keepsTheFirstCoachesOnThePhone() = runTest {
+        val all = List(40, ::coach)
+        val repository = repository { PagedResponse(all, all.size) }
+        assertEquals(emptyList(), repository.savedCoaches())
+
+        repository.getRankedCoaches("music")
+        assertEquals(emptyList(), repository.savedCoaches())
+
+        repository.getRankedCoaches(null)
+        assertEquals(all.take(MAX_CACHED), repository.savedCoaches())
     }
 
     @Test

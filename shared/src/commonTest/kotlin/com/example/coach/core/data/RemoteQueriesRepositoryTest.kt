@@ -267,12 +267,12 @@ class RemoteQueriesRepositoryTest {
         backgroundScope.launch { inbox.collect {} }
         runCurrent()
         assertEquals("t1", inbox.threads().single().id)
-        assertTrue((inbox.value as Inbox.Loaded).isOutOfDate)
+        assertEquals(Inbox.Loaded(inbox.threads(), isSaved = true, isOutOfDate = true), inbox.value)
 
         backend.isDown = false
         repository.refreshInbox()
         runCurrent()
-        assertFalse((inbox.value as Inbox.Loaded).isOutOfDate)
+        assertEquals(Inbox.Loaded(inbox.threads()), inbox.value)
     }
 
     @Test

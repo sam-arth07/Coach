@@ -25,8 +25,12 @@ interface QueriesContract {
         /** What the backend found last, for conversations that are too old for [threads]. */
         val found: List<QueryThread> = emptyList(),
         val isSearching: Boolean = false,
+        /** The backend couldn't be asked, so older conversations may be missing. */
+        val isSearchFailed: Boolean = false,
         val isLoading: Boolean = true,
-        /** [threads] are from earlier, and the newest couldn't be loaded. */
+        /** [threads] are the few this phone kept from earlier. */
+        val isSaved: Boolean = false,
+        /** And the newest couldn't be loaded. */
         val isOutOfDate: Boolean = false,
         val error: String? = null,
         val selectedThread: QueryThread? = null,
