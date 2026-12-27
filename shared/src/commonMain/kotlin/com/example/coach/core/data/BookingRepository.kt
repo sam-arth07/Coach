@@ -4,6 +4,7 @@ import com.example.coach.core.model.Booking
 import com.example.coach.core.model.BookingHours
 import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
+import com.example.coach.core.model.NextFree
 import com.example.coach.core.model.OwnTimes
 import com.example.coach.core.model.PastSummary
 import com.example.coach.core.model.Progress
@@ -36,8 +37,8 @@ interface BookingRepository {
     /** The times in the next two weeks at which [coachId] can be booked. */
     suspend fun getFreeTimes(coachId: String): FreeTimes
 
-    /** When each coach can be booked next, by their id. Coaches without a free time are left out. */
-    fun nextFreeTimes(): Flow<Result<Map<String, Long>>>
+    /** When each coach can be booked, by their id. Coaches without a free time are left out. */
+    fun nextFreeTimes(): Flow<Result<Map<String, NextFree>>>
 
     /** Whether the learner will get a notification once [coachId] has a free time. They get one, then it is off again. */
     suspend fun isAlertOn(coachId: String): Boolean

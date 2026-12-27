@@ -78,16 +78,16 @@ class CoachListViewModel(
             }
 
             // Filter sheet
-            CoachListContract.Intent.OnFilterChipClicked ->
-                _state.update { it.copy(isFilterSheetOpen = true) }
+            is CoachListContract.Intent.OnFilterChipClicked ->
+                _state.update { it.copy(openFilterSection = intent.section) }
 
             CoachListContract.Intent.OnFilterSheetDismissed ->
-                _state.update { it.copy(isFilterSheetOpen = false) }
+                _state.update { it.copy(openFilterSection = null) }
 
             is CoachListContract.Intent.OnFiltersApplied -> _state.update { s ->
                 s.copy(
                     filters = intent.filters,
-                    isFilterSheetOpen = false,
+                    openFilterSection = null,
                     filteredCoaches = s.coaches.applyFilters(intent.filters, s.nextFree)
                 )
             }

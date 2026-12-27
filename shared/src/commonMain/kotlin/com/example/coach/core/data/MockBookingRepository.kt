@@ -6,8 +6,10 @@ import com.example.coach.core.model.BookingStatus
 import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.Earnings
 import com.example.coach.core.model.FreeTimes
+import com.example.coach.core.model.NextFree
 import com.example.coach.core.model.OwnTime
 import com.example.coach.core.model.OwnTimes
+import com.example.coach.core.model.PartOfWeek
 import com.example.coach.core.model.PastSummary
 import com.example.coach.core.model.Progress
 import com.example.coach.core.network.ApiException
@@ -92,10 +94,12 @@ class MockBookingRepository(
         return FreeTimes(SESSION_MINUTES, freeTimes - taken.toSet())
     }
 
-    override fun nextFreeTimes(): Flow<Result<Map<String, Long>>> = bookings.map {
+    override fun nextFreeTimes(): Flow<Result<Map<String, NextFree>>> = bookings.map {
         Result.success(
             coachRepository.getAllCoaches().mapNotNull { coach ->
-                getFreeTimes(coach.id).startsAtEpochMs.firstOrNull()?.let { coach.id to it }
+                val times = getFreeTimes(coach.id).startsAtEpochMs
+                val parts = times.mapTo(mutableSetOf()) { PartOfWeek.of(it, TimeZone.currentSystemDefault()) }
+                times.firstOrNull()?.let { coach.id to NextFree(it, parts) }
             }.toMap()
         )
     }

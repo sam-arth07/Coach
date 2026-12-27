@@ -3,6 +3,7 @@ package com.example.coach.feature.coacheehome
 import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.data.MockCoachRepository
 import com.example.coach.core.data.MockSavedCoachRepository
+import com.example.coach.core.model.NextFree
 import com.example.coach.core.session.FakeAuthClient
 import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.InMemorySessionStore
@@ -69,7 +70,7 @@ class CoachListViewModelTest {
         list.handleIntent(CoachListContract.Intent.OnFiltersApplied(CoachFilters(sort = SortOption.SOONEST_FREE)))
         assertEquals(ids, list.state.value.filteredCoaches.map { it.id })
 
-        bookings.nextFree.value = mapOf(ids[1] to 2L, ids[2] to 1L)
+        bookings.nextFree.value = mapOf(ids[1] to NextFree(2), ids[2] to NextFree(1))
         runCurrent()
 
         assertEquals(listOf(ids[2], ids[1], ids[0]), list.state.value.filteredCoaches.map { it.id }.take(3))

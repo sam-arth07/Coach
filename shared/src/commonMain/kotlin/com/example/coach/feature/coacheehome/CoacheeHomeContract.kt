@@ -3,6 +3,7 @@ package com.example.coach.feature.coacheehome
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.Category
 import com.example.coach.core.model.Coach
+import com.example.coach.core.model.NextFree
 import com.example.coach.core.model.Progress
 import com.example.coach.core.model.QueryThread
 import com.example.coach.designsystem.components.CoachSnackbarType
@@ -40,13 +41,14 @@ interface CoacheeHomeContract {
         val filteredCoaches: List<Coach> = emptyList(),
         val savedCoaches: List<Coach> = emptyList(),
         /** When each coach can be booked next, by their id. Empty until it has loaded. */
-        val nextFree: Map<String, Long> = emptyMap(),
+        val nextFree: Map<String, NextFree> = emptyMap(),
         val isNextFreeLoaded: Boolean = false,
         /** Whether the grid has only the saved coaches, filtered like the others. */
         val isShowingSaved: Boolean = false,
         val filters: CoachFilters = CoachFilters(),
         // Sheet visibility
-        val isFilterSheetOpen: Boolean = false,
+        /** What the sheet with the filters shows first, null while it is closed. */
+        val openFilterSection: FilterSection? = null,
         val isLocationSheetOpen: Boolean = false,
         // Location picker: where the loaded coaches teach in person; null means anywhere
         val locations: List<CoachLocation> = emptyList(),
@@ -105,7 +107,7 @@ interface CoacheeHomeContract {
         data object Refresh : Intent
 
         // Filter / sort
-        data object OnFilterChipClicked : Intent
+        data class OnFilterChipClicked(val section: FilterSection) : Intent
         data object OnFilterSheetDismissed : Intent
         data class OnFiltersApplied(val filters: CoachFilters) : Intent
 

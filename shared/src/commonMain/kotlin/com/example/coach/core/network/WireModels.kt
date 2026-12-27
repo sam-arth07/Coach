@@ -1,6 +1,8 @@
 package com.example.coach.core.network
 
 import com.example.coach.core.model.DeliveryMode
+import com.example.coach.core.model.NextFree
+import com.example.coach.core.model.PartOfWeek
 import com.example.coach.core.model.Review
 import com.example.coach.core.session.UserRole
 import kotlinx.serialization.Serializable
@@ -94,7 +96,14 @@ data class PresignRequestBody(val contentType: String)
 data class PresignResponse(val uploadUrl: String, val ref: String)
 
 @Serializable
-data class NextFreeResponse(val coachId: String, val startsAtEpochMs: Long)
+data class NextFreeResponse(
+    val coachId: String,
+    val startsAtEpochMs: Long,
+    /** Names of [PartOfWeek]. */
+    val freeAt: List<String> = emptyList()
+) {
+    fun toNextFree() = NextFree(startsAtEpochMs, PartOfWeek.entries.filterTo(mutableSetOf()) { it.name in freeAt })
+}
 
 @Serializable
 data class CreateBookingRequestBody(

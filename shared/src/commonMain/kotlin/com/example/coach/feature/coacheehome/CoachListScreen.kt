@@ -133,7 +133,7 @@ fun CoachListScreen(
                             CoachListItem(
                                 coach = coach,
                                 isSaved = coach.id in state.savedIds,
-                                nextFreeEpochMs = state.nextFree[coach.id],
+                                nextFreeEpochMs = state.nextFree[coach.id]?.startsAtEpochMs,
                                 onClick = {
                                     onIntent(CoachListContract.Intent.OnCoachClicked(coach.id))
                                 },
@@ -149,9 +149,10 @@ fun CoachListScreen(
     }
 
     // Filter sheet overlay
-    if (state.isFilterSheetOpen) {
+    state.openFilterSection?.let { section ->
         FilterSortSheet(
             current = state.filters,
+            openAt = section,
             categories = emptyList(), // category filter not applicable in list context
             onApply = { onIntent(CoachListContract.Intent.OnFiltersApplied(it)) },
             onDismiss = { onIntent(CoachListContract.Intent.OnFilterSheetDismissed) }
@@ -164,7 +165,7 @@ private fun ListFilterChipRow(
     state: CoachListContract.State,
     onIntent: (CoachListContract.Intent) -> Unit
 ) {
-    val openSheet = { onIntent(CoachListContract.Intent.OnFilterChipClicked) }
+    val open = { section: FilterSection -> onIntent(CoachListContract.Intent.OnFilterChipClicked(section)) }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.small)) {
         item {
             CoachFilterChip(
@@ -174,7 +175,7 @@ private fun ListFilterChipRow(
                     "Filter & Sort"
                 },
                 selected = state.filters.activeCount > 0,
-                onClick = openSheet,
+                onClick = { open(FilterSection.SORT_BY) },
                 leadingIcon = Lucide.SlidersHorizontal
             )
         }
@@ -190,23 +191,30 @@ private fun ListFilterChipRow(
         }
         item {
             CoachFilterChip(
+                label = "When",
+                selected = state.filters.freeAt.isNotEmpty(),
+                onClick = { open(FilterSection.WHEN) }
+            )
+        }
+        item {
+            CoachFilterChip(
                 label = "Delivery",
                 selected = state.filters.deliveryModes.isNotEmpty(),
-                onClick = openSheet
+                onClick = { open(FilterSection.DELIVERY) }
             )
         }
         item {
             CoachFilterChip(
                 label = "Audience",
                 selected = state.filters.audienceTypes.isNotEmpty(),
-                onClick = openSheet
+                onClick = { open(FilterSection.AUDIENCE) }
             )
         }
         item {
             CoachFilterChip(
                 label = "Batch",
                 selected = state.filters.batchTypes.isNotEmpty(),
-                onClick = openSheet
+                onClick = { open(FilterSection.BATCH) }
             )
         }
     }
