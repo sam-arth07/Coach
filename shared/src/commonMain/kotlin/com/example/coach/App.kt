@@ -818,8 +818,10 @@ private fun CoachApp() {
                             val bookSessionViewModel: BookSessionViewModel = koinViewModel()
                             val state by bookSessionViewModel.state.collectAsState()
 
-                            LaunchedEffect(key) {
+                            // Again whenever it is shown: a time may have become free meanwhile.
+                            LifecycleStartEffect(key) {
                                 bookSessionViewModel.handleIntent(BookSessionContract.Intent.Load(key.coachId, key.startsAtEpochMs))
+                                onStopOrDispose {}
                             }
 
                             LaunchedEffect(bookSessionViewModel) {

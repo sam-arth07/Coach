@@ -77,7 +77,10 @@ class BookSessionViewModel(
     }
 
     private fun open(intent: BookSessionContract.Intent.Load) {
-        if (loadedCoachId == intent.coachId) return
+        if (loadedCoachId == intent.coachId) {
+            refreshIfNothingFree(intent.coachId)
+            return
+        }
         loadedCoachId = intent.coachId
         pickedTime = intent.startsAtEpochMs
         load(intent.coachId)
@@ -116,6 +119,18 @@ class BookSessionViewModel(
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load the free times") }
             }
+        }
+    }
+
+    /** Whoever comes back to "No free times" may have just been told that there are some. */
+    private fun refreshIfNothingFree(coachId: String) {
+        val s = _state.value
+        if (s.isLoading || s.coach == null || s.times.freeTimes.isNotEmpty()) return
+        viewModelScope.launch {
+            runCatching { bookingRepository.getFreeTimes(coachId) }.onSuccess { free ->
+                _state.update { it.copy(times = it.times.withFreeTimes(free)) }
+            }
+            loadAlert(coachId)
         }
     }
 

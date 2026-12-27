@@ -132,14 +132,16 @@ private fun NothingFree(
             message = "${coach.name} has nothing free in the next two weeks. You can still send them a message.",
             modifier = Modifier.fillMaxWidth()
         )
-        CoachCard(modifier = Modifier.fillMaxWidth()) {
-            FreeTimeAlert(
-                coachName = coach.name,
-                isOn = state.isAlertOn,
-                isSaving = state.isSavingAlert,
-                onClick = { onIntent(BookSessionContract.Intent.OnAlertClicked) },
-                modifier = Modifier.padding(CoachTheme.spacing.medium)
-            )
+        if (state.canAskForAlert) {
+            CoachCard(modifier = Modifier.fillMaxWidth()) {
+                FreeTimeAlert(
+                    coachName = coach.name,
+                    isOn = state.isAlertOn,
+                    isSaving = state.isSavingAlert,
+                    onClick = { onIntent(BookSessionContract.Intent.OnAlertClicked) },
+                    modifier = Modifier.padding(CoachTheme.spacing.medium)
+                )
+            }
         }
     }
 }

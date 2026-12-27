@@ -30,6 +30,9 @@ interface BookSessionContract {
 
         val hasToPickMode: Boolean get() = coach?.deliveryMode == DeliveryMode.BOTH
 
+        /** Without session hours no time can become free. */
+        val canAskForAlert: Boolean get() = coach != null && times.freeTimes.isEmpty() && times.sessionMinutes > 0
+
         val canBook: Boolean
             get() = coach != null && times.selectedTime != null && deliveryMode != null && !isBooking
 
