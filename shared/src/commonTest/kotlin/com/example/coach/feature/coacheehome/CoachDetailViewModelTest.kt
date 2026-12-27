@@ -9,12 +9,14 @@ import com.example.coach.core.data.MockUserRepository
 import com.example.coach.core.data.QueriesRepository
 import com.example.coach.core.model.Inbox
 import com.example.coach.core.model.QueryThread
+import com.example.coach.core.model.SessionPackage
 import com.example.coach.core.session.FakeUserRepository
 import com.example.coach.core.session.UserRole
 import com.example.coach.feature.booking.FUTURE_MS
 import com.example.coach.feature.booking.FakeBookings
 import com.example.coach.feature.booking.HOUR_MS
 import com.example.coach.feature.booking.signedInAs
+import com.example.coach.feature.sendinterest.MAX_MESSAGE_LENGTH
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -103,10 +105,28 @@ class CoachDetailViewModelTest {
     @Test
     fun messageOpensTheChatThatExistsAndTheFormOtherwise() = runTest {
         assertEquals(CoachDetailContract.Effect.NavigateToChat("t1"), messageFrom("c1"))
-        assertEquals(CoachDetailContract.Effect.NavigateToSendInterest("1"), messageFrom("1"))
+        assertEquals(CoachDetailContract.Effect.NavigateToSendInterest("c2"), messageFrom("c2"))
     }
 
-    private suspend fun TestScope.messageFrom(coachId: String): CoachDetailContract.Effect {
+    @Test
+    fun askingForAPackageTypesTheMessageForThem() = runTest {
+        val wanted = SessionPackage("Songwriting", hourlyPrice = 1200, monthlyPrice = 13_500)
+        val ask = CoachDetailContract.Intent.OnMessageClicked(wanted)
+
+        val chat = assertIs<CoachDetailContract.Effect.NavigateToChat>(messageFrom("c1", ask))
+        assertEquals("t1", chat.threadId)
+        assertTrue("\"Songwriting\" for ₹13,500 a month" in chat.draft, chat.draft)
+
+        val long = ask.copy(wanted.copy(name = "A very long name ".repeat(20)))
+        val form = assertIs<CoachDetailContract.Effect.NavigateToSendInterest>(messageFrom("c2", long))
+        assertTrue(form.draft.endsWith("How do we start?"))
+        assertTrue(form.draft.length <= MAX_MESSAGE_LENGTH, form.draft)
+    }
+
+    private suspend fun TestScope.messageFrom(
+        coachId: String,
+        intent: CoachDetailContract.Intent = CoachDetailContract.Intent.OnMessageClicked()
+    ): CoachDetailContract.Effect {
         val inbox = MutableStateFlow<Inbox>(Inbox.Loaded(listOf(QueryThread("t1", "c1", "Asha", "Ravi", "", 0))))
         val queries = object : QueriesRepository by MockQueriesRepository() {
             override fun inbox(asCoach: Boolean) = inbox
@@ -122,7 +142,8 @@ class CoachDetailViewModelTest {
         )
         val effect = async { viewModel.effect.first() }
         viewModel.handleIntent(CoachDetailContract.Intent.Load(coachId))
-        viewModel.handleIntent(CoachDetailContract.Intent.OnMessageClicked)
+        advanceUntilIdle()
+        viewModel.handleIntent(intent)
         return effect.await()
     }
 

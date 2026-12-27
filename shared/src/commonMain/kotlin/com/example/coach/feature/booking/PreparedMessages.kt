@@ -2,6 +2,7 @@ package com.example.coach.feature.booking
 
 import com.example.coach.core.model.Booking
 import com.example.coach.core.model.Coach
+import com.example.coach.core.model.SessionPackage
 import com.example.coach.core.model.inRupees
 import com.example.coach.core.time.dateIn
 import com.example.coach.core.time.dateLabel
@@ -10,6 +11,9 @@ import kotlinx.datetime.TimeZone
 private const val MINUTE_MS = 60_000L
 private const val LATE_FROM_MS = 60 * MINUTE_MS
 private const val LATE_UNTIL_MS = 15 * MINUTE_MS
+
+/** Longer names would push the question out of the first message, which has a limit. */
+private const val MAX_PACKAGE_NAME = 60
 
 private fun greeting(name: String): String = name.trim().substringBefore(' ').let { if (it.isEmpty()) "Hi!" else "Hi $it!" }
 
@@ -26,6 +30,13 @@ internal fun Coach.askForTime(hasFreeTimes: Boolean): String {
     val problem = if (hasFreeTimes) "none of your free times work for me" else "you have no free times right now"
     return "${greeting(name)} I'd like to book a session, but $problem. Could we find another time?"
 }
+
+/** From a learner who wants one of the coach's packages. */
+internal fun Coach.askForPackage(wanted: SessionPackage): String =
+    "${greeting(name)} I'm interested in \"${wanted.name.shortened()}\" for " +
+        "${wanted.monthlyPrice.toLong().inRupees()} a month. How do we start?"
+
+private fun String.shortened(): String = if (length <= MAX_PACKAGE_NAME) this else take(MAX_PACKAGE_NAME).trimEnd() + "…"
 
 /** How a coach welcomes someone new, who may not have said yet what they are after. */
 internal fun Booking.welcome(goal: String): String {

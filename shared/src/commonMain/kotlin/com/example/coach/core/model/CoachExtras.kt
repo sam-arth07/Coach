@@ -26,4 +26,6 @@ data class SessionPackage(
     val hourlyPrice: Int,
     val monthlyPrice: Int,
     val note: String? = null
-)
+) {
+    val priceLabel: String get() = "${hourlyPrice.toLong().inRupees()} an hour · ${monthlyPrice.toLong().inRupees()} a month"
+}

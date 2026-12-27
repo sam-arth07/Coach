@@ -10,9 +10,11 @@ import com.example.coach.core.data.SavedCoachRepository
 import com.example.coach.core.data.UserRepository
 import com.example.coach.core.model.FreeTimes
 import com.example.coach.core.model.Inbox
+import com.example.coach.core.model.SessionPackage
 import com.example.coach.core.session.SessionManager
 import com.example.coach.core.session.UserRole
 import com.example.coach.designsystem.components.CoachSnackbarType
+import com.example.coach.feature.booking.askForPackage
 import com.example.coach.feature.booking.trySetAlert
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,10 +76,7 @@ class CoachDetailViewModel(
             is CoachDetailContract.Intent.OnBookClicked -> leaveFor("Sign in to book a session") {
                 CoachDetailContract.Effect.NavigateToBookSession(it, intent.startsAtEpochMs)
             }
-            CoachDetailContract.Intent.OnMessageClicked -> leaveFor("Sign in to message a coach") {
-                _state.value.threadId?.let(CoachDetailContract.Effect::NavigateToChat)
-                    ?: CoachDetailContract.Effect.NavigateToSendInterest(it)
-            }
+            is CoachDetailContract.Intent.OnMessageClicked -> write(intent.wanted)
             CoachDetailContract.Intent.OnAlertClicked ->
                 asLearner("Sign in to hear when a time is free") { toggleAlert() }
             CoachDetailContract.Intent.OnSaveClicked -> asLearner("Sign in to save coaches") { toggleSaved() }
@@ -165,6 +164,13 @@ class CoachDetailViewModel(
 
     private fun CoachDetailContract.State.with(free: FreeTimes) =
         copy(freeTimes = free.startsAtEpochMs.take(SHOWN_FREE_TIMES), hasHours = free.sessionMinutes != null)
+
+    /** With [wanted] the message is typed in for them. They still send it on their own. */
+    private fun write(wanted: SessionPackage?) = leaveFor("Sign in to message a coach") { coachId ->
+        val draft = wanted?.let { _state.value.coach?.askForPackage(it) }.orEmpty()
+        _state.value.threadId?.let { CoachDetailContract.Effect.NavigateToChat(it, draft) }
+            ?: CoachDetailContract.Effect.NavigateToSendInterest(coachId, draft)
+    }
 
     /** Opens a screen about this coach. */
     private fun leaveFor(guestMessage: String, screen: (String) -> CoachDetailContract.Effect) {

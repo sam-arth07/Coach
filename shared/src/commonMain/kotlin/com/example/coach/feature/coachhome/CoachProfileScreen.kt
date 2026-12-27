@@ -243,7 +243,7 @@ fun CoachProfileScreen(
                                     color = CoachTheme.colors.textPrimary
                                 )
                                 Text(
-                                    text = "₹${pkg.hourlyPrice} Per Hour  ·  ₹${pkg.monthlyPrice} Monthly",
+                                    text = pkg.priceLabel,
                                     style = CoachTheme.typography.bodyMedium,
                                     color = CoachTheme.colors.textSecondary
                                 )

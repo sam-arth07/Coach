@@ -226,8 +226,11 @@ class BookSessionViewModelTest {
         bookings.prepaid = mapOf("c1" to 1)
         openReview()
         send(BookSessionContract.Intent.OnWeekToggled(FUTURE_MS + WEEK_MS))
-        // The coach counts more before it is booked.
+        assertEquals(1, viewModel.state.value.prepaidCount)
+        // The learner pays in another app and comes back.
         bookings.prepaid = mapOf("c1" to 10)
+        send(BookSessionContract.Intent.Load("c1"))
+        assertEquals(2, viewModel.state.value.prepaidCount)
         send(BookSessionContract.Intent.OnModeSelected(DeliveryMode.REMOTE), BookSessionContract.Intent.OnBookClicked)
         assertEquals(2, viewModel.state.value.bookedPrepaid)
     }
