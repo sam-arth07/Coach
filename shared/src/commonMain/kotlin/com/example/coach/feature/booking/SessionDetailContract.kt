@@ -18,6 +18,8 @@ interface SessionDetailContract {
         val isOutOfDate: Boolean = false,
         /** What the coach knows about the learner. Null in the learner's view, and until it has loaded. */
         val learner: Learner? = null,
+        /** Nothing took place yet with the learner, and none of their sessions comes before this one. */
+        val isFirstTogether: Boolean = false,
         /** What the coach wrote after the sessions before this one, latest first, and how many there are. */
         val earlierSummaries: List<PastSummary> = emptyList(),
         val earlierTotal: Int = 0,
@@ -53,7 +55,7 @@ interface SessionDetailContract {
 
         /** Someone new, before they meet. */
         val canWelcome: Boolean
-            get() = isCoachView && canCancel && booking?.accountDeleted == false && learner?.sessionsDone == 0
+            get() = isCoachView && canCancel && booking?.accountDeleted == false && isFirstTogether
 
         /** Once it has started, since it is about what they did. */
         val canWriteSummary: Boolean

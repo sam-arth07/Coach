@@ -45,10 +45,9 @@ class PreparedMessagesTest {
         assertEquals(hello, ahead.welcome(goal = "Run 10 km"))
         assertEquals(hello, ahead.copy(note = "My back hurts").welcome(goal = ""))
 
-        val state = SessionDetailContract.State(isCoachView = true, booking = ahead, learner = Learner())
+        val state = SessionDetailContract.State(isCoachView = true, booking = ahead, learner = Learner(), isFirstTogether = true)
         assertTrue(state.canWelcome)
-        assertFalse(state.copy(learner = null).canWelcome)
-        assertFalse(state.copy(learner = Learner(sessionsDone = 1)).canWelcome)
+        assertFalse(state.copy(isFirstTogether = false).canWelcome)
         assertFalse(state.copy(isCoachView = false).canWelcome)
         assertFalse(state.copy(booking = ahead.copy(status = BookingStatus.CANCELLED)).canWelcome)
     }
