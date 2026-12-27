@@ -9,8 +9,8 @@ fun SessionState.startStack(): List<Routes> = when (this) {
     SessionState.SignedOut -> listOf(Routes.Landing)
     SessionState.NeedsRole -> listOf(Routes.Welcome)
     is SessionState.Active -> when {
-        // Welcome sits underneath so "cancel" on the selfie has somewhere to go.
-        !account.isOnboarded -> listOf(Routes.Welcome, Routes.SelfieCapture)
+        // Welcome sits underneath so "back" has somewhere to go.
+        !account.isOnboarded -> listOf(Routes.Welcome, Routes.YourName)
         account.role == UserRole.COACH -> listOf(Routes.CoachHome)
         else -> listOf(Routes.CoacheeHome)
     }

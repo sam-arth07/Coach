@@ -32,7 +32,6 @@
     <ID>ModifierMissing:CoacheeProfileScreen.kt:@Composable fun CoacheeProfileScreen</ID>
     <ID>ModifierMissing:ComponentGalleryScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ComponentGalleryScreen</ID>
     <ID>ModifierMissing:CountryPickerSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun CountryPickerSheet</ID>
-    <ID>ModifierMissing:EditCoachProfileScreen.kt:@OptIn(ExperimentalLayoutApi::class) @Composable fun EditCoachProfileScreen</ID>
     <ID>ModifierMissing:FilterSortSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun FilterSortSheet</ID>
     <ID>ModifierMissing:LandingScreen.kt:@Composable fun LandingScreen</ID>
     <ID>ModifierMissing:LocationPickerSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun LocationPickerSheet</ID>
@@ -44,11 +43,9 @@
     <ID>ParameterNaming:CoachRadioGroup.kt:onOptionSelected: (T) -&gt; Unit</ID>
     <ID>ParameterNaming:CoachRatingStars.kt:onRatingChanged: ((Int) -&gt; Unit)? = null</ID>
     <ID>ParameterNaming:CoachTabGroup.kt:onTabSelected: (Int) -&gt; Unit</ID>
-    <ID>ParameterNaming:EditCoachProfileScreen.kt:onPicked: (List&lt;ByteArray&gt;) -&gt; Unit</ID>
     <ID>ParameterNaming:QueriesScreen.kt:onCommentChanged: (String) -&gt; Unit</ID>
     <ID>ParameterNaming:QueriesScreen.kt:onRatingChanged: (Int) -&gt; Unit</ID>
     <ID>ParameterNaming:QueriesScreen.kt:onRatingChanged: (Int) -&gt; Unit = {}</ID>
-    <ID>ReturnCount:EditCoachProfileViewModel.kt:EditCoachProfileViewModel$private fun addPackage</ID>
     <ID>SwallowedException:SendInterestViewModel.kt:SendInterestViewModel$e: Exception</ID>
     <ID>ThrowsCount:ClerkFactory.android.kt:ClerkPhoneAuthClient$override suspend fun verifyOtp: String</ID>
     <ID>TooGenericExceptionCaught:CoachDetailViewModel.kt:CoachDetailViewModel$e: Exception</ID>

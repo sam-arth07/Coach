@@ -330,7 +330,7 @@ private fun NextStepCard(
 }
 
 @Composable
-private fun StepsBar(done: Int, total: Int) {
+internal fun StepsBar(done: Int, total: Int) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(CoachTheme.spacing.extraSmall)

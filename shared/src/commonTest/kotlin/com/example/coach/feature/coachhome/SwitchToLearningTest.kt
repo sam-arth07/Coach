@@ -61,7 +61,7 @@ class SwitchToLearningTest {
 
         assertEquals(listOf(UserRole.COACH, UserRole.COACHEE), users.roles)
         assertEquals(UserRole.COACHEE, switches.single().role)
-        assertEquals(listOf(Routes.Welcome, Routes.SelfieCapture), session.state.value.startStack())
+        assertEquals(listOf(Routes.Welcome, Routes.YourName), session.state.value.startStack())
     }
 
     @Test

@@ -90,13 +90,21 @@ data class CoachProfile(
             else -> ListingStatus.LISTED
         }
 
-    /** What to fill in next: first what keeps the coach out of the lists. Being paused is a choice, not a gap. */
-    val nextStep: ChecklistItem?
+    /**
+     * What is still open, in the order to go through it: first what keeps the coach out of the lists. Taking
+     * coachees and the hours for them come last, once there is something to show them.
+     */
+    val setupSteps: List<ProfileSection>
         get() {
-            val open = checklist().filter {
-                !it.done && it.section != null && it.section != ProfileSection.AVAILABILITY
-            }
-            return open.firstOrNull { it.section in missingForListing } ?: open.firstOrNull()
+            val open = checklist().filter { !it.done }.mapNotNull { it.section }
+            val last = listOf(ProfileSection.AVAILABILITY, ProfileSection.SESSION_DAYS)
+            return missingForListing + (open - missingForListing.toSet() - last.toSet()) + last.filter { it in open }
+        }
+
+    /** What to fill in next. Being paused is a choice, not a gap. */
+    val nextStep: ChecklistItem?
+        get() = setupSteps.firstOrNull { it != ProfileSection.AVAILABILITY }?.let { next ->
+            checklist().first { it.section == next }
         }
 
     val completionPercent: Int
