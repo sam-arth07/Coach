@@ -60,6 +60,7 @@ import kotlinx.datetime.TimeZone
 fun CoacheeHomeScreen(
     state: CoacheeHomeContract.State,
     onIntent: (CoacheeHomeContract.Intent) -> Unit,
+    afterSession: @Composable (Modifier) -> Unit = {},
     practice: PracticeCardContract.State = PracticeCardContract.State(),
     onPracticeIntent: (PracticeCardContract.Intent) -> Unit = {}
 ) {
@@ -90,6 +91,7 @@ fun CoacheeHomeScreen(
             if (state.searchQuery.isNotBlank()) {
                 searchResults(state = state, onIntent = onIntent)
             } else {
+                item { afterSession(Modifier.padding(bottom = CoachTheme.spacing.medium)) }
                 if (practice.items.isNotEmpty()) {
                     item {
                         PracticeCard(practice, onPracticeIntent, Modifier.padding(bottom = CoachTheme.spacing.large))

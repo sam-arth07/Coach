@@ -121,6 +121,7 @@ import com.example.coach.feature.reviews.MyReviewsViewModel
 import com.example.coach.feature.sendinterest.SendInterestContract
 import com.example.coach.feature.sendinterest.SendInterestScreen
 import com.example.coach.feature.sendinterest.SendInterestViewModel
+import com.example.coach.navigation.AfterSessionHost
 import com.example.coach.navigation.HomeTab
 import com.example.coach.navigation.NavViewModel
 import com.example.coach.navigation.Routes
@@ -449,6 +450,7 @@ private fun CoachApp() {
                                 onIntent = { intent ->
                                     coacheeHomeViewModel.handleIntent(intent)
                                 },
+                                afterSession = { AfterSessionHost(navViewModel, isAppVisible, it) },
                                 practice = practice,
                                 onPracticeIntent = { intent ->
                                     practiceViewModel.handleIntent(intent)
@@ -572,11 +574,14 @@ private fun CoachApp() {
                                 }
                             }
 
+                            val isAppVisible by visibility.isVisible.collectAsState()
+
                             CoachHomeScreen(
                                 state = state,
                                 onIntent = { intent ->
                                     coachHomeViewModel.handleIntent(intent)
-                                }
+                                },
+                                afterSession = { AfterSessionHost(navViewModel, isAppVisible) }
                             )
                         }
                         entry<Routes.CoachProfile> {
@@ -747,7 +752,7 @@ private fun CoachApp() {
                             val state by queriesViewModel.state.collectAsState()
 
                             LaunchedEffect(key) {
-                                queriesViewModel.handleIntent(QueriesContract.Intent.Load(key.threadId, key.rate, key.draft))
+                                queriesViewModel.handleIntent(QueriesContract.Intent.Load(key.threadId, key.rate, key.draft, key.rating))
                             }
 
                             DisposableEffect(state.selectedThread?.id) {

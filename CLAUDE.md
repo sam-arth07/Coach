@@ -104,6 +104,8 @@ My sessions groups what is coming up by day (`byDay`), and the coach's home scre
 
 A learner can ask on a coach's page for a notification once the coach can be booked again (`isAlertOn`, `setAlert`). The backend sends it once.
 
+For two days after a session, `AfterSessionCard` (`feature/aftersession/`) on both home screens asks the learner to rate it and the coach to write the summary and note the payment. It has a ViewModel of its own, and `AfterSessionHost` puts it on a screen.
+
 ### Notes about learners
 
 `feature/learner/` is for coaches: the sessions with one learner so far and the coach's private note, both found by the conversation's id. `Learners*` lists everyone they teach, loaded again whenever it is shown. Who hasn't come for two weeks and has nothing booked gets "Ask them back" there (`LearnerLabels.kt`). Never show the note in the learner's view. The learner's goal above it is from their own profile (`CoacheeProfile.goal`).
