@@ -50,6 +50,11 @@ fun BookSessionScreen(
         onBackCompleted = { onIntent(BookSessionContract.Intent.OnBackClicked) }
     )
 
+    state.booked?.let {
+        SessionBookedScreen(it, state.sessionCount, onIntent, modifier)
+        return
+    }
+
     CoachBaseScreen(
         modifier = modifier,
         isLoading = state.isLoading,

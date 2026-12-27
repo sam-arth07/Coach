@@ -95,7 +95,7 @@ private fun planningActions(
     }
 }
 
-private fun Booking.calendarEvent(isCoachView: Boolean) = CalendarEvent(
+internal fun Booking.calendarEvent(isCoachView: Boolean) = CalendarEvent(
     title = "Session with ${otherName(isCoachView).ifBlank { if (isCoachView) "a coachee" else "your coach" }}",
     startsAtEpochMs = startsAtEpochMs,
     endsAtEpochMs = endsAtEpochMs,

@@ -12,6 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
@@ -100,7 +101,13 @@ class BookSessionViewModelTest {
             BookSessionContract.Intent.OnBookClicked
         )
         assertEquals(1, bookings.requestIds.size)
-        assertEquals(BookSessionContract.Effect.NavigateToSessions, effects.last())
+        assertEquals(FUTURE_MS, viewModel.state.value.booked?.startsAtEpochMs)
+        assertEquals(emptyList(), effects)
+
+        // From here on nothing is booked twice, and back doesn't return to the form.
+        send(BookSessionContract.Intent.OnBookClicked, BookSessionContract.Intent.OnBackClicked)
+        assertEquals(1, bookings.requestIds.size)
+        assertEquals<List<BookSessionContract.Effect>>(listOf(BookSessionContract.Effect.NavigateToSessions), effects)
     }
 
     @Test
@@ -145,7 +152,7 @@ class BookSessionViewModelTest {
         send(BookSessionContract.Intent.OnBookClicked)
         assertEquals(listOf(weeks.sorted(), weeks.take(1)), bookings.requests.map { it.laterStartsAtEpochMs })
         assertEquals(2, bookings.requestIds.distinct().size)
-        assertEquals(BookSessionContract.Effect.NavigateToSessions, effects.last())
+        assertNotNull(viewModel.state.value.booked)
     }
 
     @Test
@@ -236,6 +243,6 @@ class BookSessionViewModelTest {
 
         backgroundScope.launch { viewModel.effect.collect { effects += it } }
         runCurrent()
-        assertEquals(BookSessionContract.Effect.NavigateToSessions, effects.last())
+        assertNotNull(viewModel.state.value.booked)
     }
 }
