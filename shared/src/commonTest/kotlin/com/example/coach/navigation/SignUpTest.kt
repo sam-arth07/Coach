@@ -35,6 +35,15 @@ class SignUpTest {
     }
 
     @Test
+    fun theNextPersonToSignInStartsAtHome() {
+        nav.signUp("c1")
+        nav.signOut()
+        assertEquals(listOf<Routes>(Routes.Landing), nav.backStack)
+        nav.openStart(listOf(Routes.CoacheeHome))
+        assertEquals(listOf<Routes>(Routes.CoacheeHome), nav.backStack)
+    }
+
+    @Test
     fun aCoachSeenEarlierIsForgotten() {
         nav.signUp("c1")
         nav.pop()

@@ -78,6 +78,9 @@ import com.example.coach.feature.coachhome.CoachHomeViewModel
 import com.example.coach.feature.coachhome.CoachProfileContract
 import com.example.coach.feature.coachhome.CoachProfileScreen
 import com.example.coach.feature.coachhome.CoachProfileViewModel
+import com.example.coach.feature.coachhome.CoachReadyContract
+import com.example.coach.feature.coachhome.CoachReadyScreen
+import com.example.coach.feature.coachhome.CoachReadyViewModel
 import com.example.coach.feature.coachhome.EditCoachProfileContract
 import com.example.coach.feature.coachhome.EditCoachProfileScreen
 import com.example.coach.feature.coachhome.EditCoachProfileViewModel
@@ -199,7 +202,7 @@ private fun CoachApp() {
             // A session can end on any screen, by choice or because it expired.
             LaunchedEffect(session) {
                 session.signOuts.collect { reason ->
-                    navViewModel.resetTo(Routes.Landing)
+                    navViewModel.signOut()
                     when (reason) {
                         SignOutReason.Requested -> Unit
                         SignOutReason.Expired -> CoachSnackbarManager.show(
@@ -729,6 +732,10 @@ private fun CoachApp() {
                                         EditCoachProfileContract.Effect.NavigateToSessionHours -> {
                                             navViewModel.navigateTo(Routes.SessionHours())
                                         }
+                                        EditCoachProfileContract.Effect.NavigateToReady -> {
+                                            navViewModel.pop()
+                                            navViewModel.navigateTo(Routes.CoachReady)
+                                        }
                                         EditCoachProfileContract.Effect.ContinueWithSessionHours -> {
                                             navViewModel.pop()
                                             navViewModel.navigateTo(Routes.SessionHours())
@@ -1182,6 +1189,11 @@ private fun CoachApp() {
                                         SessionHoursContract.Effect.NavigateBack -> {
                                             navViewModel.pop()
                                         }
+                                        SessionHoursContract.Effect.NavigateToReady -> {
+                                            // Below may be a form with unsaved changes, or a chat.
+                                            navViewModel.pop()
+                                            navViewModel.navigateTo(Routes.CoachReady)
+                                        }
                                         SessionHoursContract.Effect.NavigateToSessionTimes -> {
                                             navViewModel.navigateTo(Routes.SessionTimes)
                                         }
@@ -1199,6 +1211,28 @@ private fun CoachApp() {
                                 },
                                 atPlace = route.atPlace
                             )
+                        }
+                        entry<Routes.CoachReady> {
+                            val coachReadyViewModel: CoachReadyViewModel = koinViewModel()
+                            val state by coachReadyViewModel.state.collectAsState()
+
+                            val shareText = rememberShareText()
+
+                            LaunchedEffect(coachReadyViewModel) {
+                                coachReadyViewModel.effect.collect { effect ->
+                                    when (effect) {
+                                        CoachReadyContract.Effect.NavigateBack -> {
+                                            navViewModel.pop()
+                                        }
+                                        is CoachReadyContract.Effect.ShareText -> shareText(effect.text)
+                                        is CoachReadyContract.Effect.ShowSnackbar -> {
+                                            CoachSnackbarManager.show(effect.message, effect.type)
+                                        }
+                                    }
+                                }
+                            }
+
+                            CoachReadyScreen(state = state, onIntent = coachReadyViewModel::handleIntent)
                         }
                         entry<Routes.SessionTimes> {
                             val sessionTimesViewModel: SessionTimesViewModel = koinViewModel()

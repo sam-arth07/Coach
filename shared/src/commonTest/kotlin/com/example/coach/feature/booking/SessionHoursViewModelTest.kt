@@ -1,7 +1,10 @@
 package com.example.coach.feature.booking
 
+import com.example.coach.core.data.CoachProfileRepository
 import com.example.coach.core.data.MockCoachProfileRepository
 import com.example.coach.core.model.BookingHours
+import com.example.coach.core.model.CoachProfile
+import com.example.coach.core.model.DeliveryMode
 import com.example.coach.core.model.HoursWindow
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -14,6 +17,8 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -35,7 +40,14 @@ class SessionHoursViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private val bookings = FakeBookings()
-    private val viewModel by lazy { SessionHoursViewModel(bookings, MockCoachProfileRepository()) }
+
+    /** The backend takes the days of the profile from the hours. */
+    private val profiles = object : CoachProfileRepository by MockCoachProfileRepository() {
+        override val profile = MutableStateFlow(CoachProfile())
+        override suspend fun reload() =
+            profile.update { it.copy(sessionDays = bookings.hours.windows.map(HoursWindow::day).distinct()) }
+    }
+    private val viewModel by lazy { SessionHoursViewModel(bookings, profiles) }
     private val state get() = viewModel.state.value
     private val effects = mutableListOf<SessionHoursContract.Effect>()
 
@@ -57,6 +69,19 @@ class SessionHoursViewModelTest {
         assertFalse(state.hasUnsavedChanges || state.canSave)
         send(SessionHoursContract.Intent.OnBackClicked)
         assertEquals<List<SessionHoursContract.Effect>>(listOf(SessionHoursContract.Effect.NavigateBack), effects)
+    }
+
+    @Test
+    fun theFirstHoursOfAListedCoachAreCelebratedOnce() = runTest {
+        profiles.profile.value =
+            CoachProfile(pricePerSession = 500, deliveryMode = DeliveryMode.REMOTE, availabilitySet = true)
+        open()
+        repeat(2) { day ->
+            send(SessionHoursContract.Intent.OnDayAdded(DayOfWeek.entries[day]), SessionHoursContract.Intent.OnSaveClicked)
+        }
+        assertEquals(1, effects.count { it == SessionHoursContract.Effect.NavigateToReady })
+        assertEquals(SessionHoursContract.Effect.NavigateToReady, effects.first())
+        assertEquals(SessionHoursContract.Effect.NavigateBack, effects.last())
     }
 
     @Test
